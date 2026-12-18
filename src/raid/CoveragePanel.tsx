@@ -76,7 +76,6 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
   return (
     <section className="coverage" aria-label="Coverage">
       <h2 className="panel-title">Coverage</h2>
-      <p className="muted small coverage-hint">The rest of the buffs and debuffs; the support track and raid stats are under the raid.</p>
       {preview && (
         <p className="preview-note small">
           <strong>{preview.name}</strong> would add {preview.adds.size} {preview.adds.size === 1 ? 'buff' : 'buffs'}
@@ -94,8 +93,9 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
           )
         })}
       </div>
+      <hr className="coverage-rule" />
       <label className="coverage-filter small muted">
-        Show{' '}
+        Show
         <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
           <option value="all">All</option>
           <option value="missing">Missing only</option>

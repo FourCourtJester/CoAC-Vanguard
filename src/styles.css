@@ -406,10 +406,75 @@ button:disabled {
   grid-area: palette;
 }
 
-.planner .side-box {
+/* The changelog over the support links, as under Masterwork's left column. */
+.planner .side-boxes {
   grid-area: support;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.side-boxes .side-box {
+  flex: 1;
   justify-content: center;
-  gap: 10px;
+  padding: 6px 12px;
+  gap: 4px;
+}
+
+.side-box-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.side-box-clickable:hover,
+.side-box-clickable:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.side-box-date {
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.side-box-text {
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-box-links {
+  display: flex;
+  gap: 14px;
+  font-size: 0.82em;
+}
+
+.side-box-links a {
+  color: var(--muted);
+}
+
+.side-box-links a:hover {
+  color: var(--text);
+}
+
+.modal.changelog {
+  width: min(640px, 100%);
+}
+
+.changelog-entry h3 {
+  margin: 0 0 6px;
+  font-size: 1em;
+}
+
+.changelog-entry ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 .planner .raid {
@@ -815,9 +880,21 @@ button:disabled {
   padding-right: 8px;
 }
 
-.coverage-hint,
 .preview-note {
   margin: 0 0 8px;
+}
+
+/* The coverage list gets room under its title, and a rule between the tabs and the filter. */
+.coverage > .panel-title {
+  margin-bottom: 12px;
+}
+
+/* Between the tabs and the filter, so the list's controls don't run together. */
+.coverage-rule {
+  width: 100%;
+  margin: 8px 0 12px;
+  border: 0;
+  border-top: 1px solid var(--border);
 }
 
 .preview-note {
@@ -847,11 +924,15 @@ button:disabled {
 }
 
 .coverage-filter {
-  display: block;
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .coverage-filter select {
+  flex: 1;
+  min-width: 0;
   padding: 2px 6px;
 }
 
@@ -1179,15 +1260,16 @@ button:disabled {
 /* ---------- Coverage strip: a tile for each track family and raid stat ---------- */
 
 .strip {
+  justify-content: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px 12px 10px 10px;
 }
 
 .strip-row {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* The row's name over its count. */

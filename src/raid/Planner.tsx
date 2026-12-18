@@ -9,6 +9,7 @@ import { MemberPanel } from './MemberPanel.tsx'
 import { addMember, groupIsFull, moveMember, removeMember } from './members.ts'
 import { Palette, pickKey } from './Palette.tsx'
 import { RaidGrid } from './RaidGrid.tsx'
+import { ChangelogBox } from '../ui/ChangelogBox.tsx'
 import { SupportBox } from '../ui/SupportBox.tsx'
 import { CoverageStrip } from './CoverageStrip.tsx'
 import { familyKey } from './rowText.ts'
@@ -132,7 +133,10 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
         providers={providers}
         onRemove={remove}
       />
-      <SupportBox />
+      <div className="side-boxes">
+        <ChangelogBox />
+        <SupportBox />
+      </div>
       <RaidGrid
         data={data}
         plan={plan}

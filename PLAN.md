@@ -83,9 +83,10 @@ All agreed, and built in the alpha; to be iterated on from there.
 - A full-screen app, as Masterwork is: the page never scrolls, and each panel scrolls inside
   itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
   measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
-  16px apart, at most 1680px wide. The raid's slots share the panel's height. The support links are
-  a side box under the palette, as under Masterwork's left column, in one row with the coverage
-  strip. Smaller screens come after;
+  16px apart, at most 1680px wide. The raid's slots share the panel's height. Under the palette,
+  as under Masterwork's left column and in one row with the coverage strip, are two side boxes: the
+  changelog's latest entry (click it for them all; `src/changelog.ts`, an entry for each change
+  players would notice) and the support links. Smaller screens come after;
   under 1201px wide the page scrolls for now.
 
 **Buffs**
