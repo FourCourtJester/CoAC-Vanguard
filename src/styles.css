@@ -1,16 +1,107 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, sans-serif;
-  background: #15171c;
-  color: #e6e6e6;
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-2: #1f232c;
+  --border: #2c313c;
+  --text: #e6e6e6;
+  --muted: #9aa1ad;
+  --accent: #f0c75e;
+  --focus: #6aa9ff;
+
+  --header-height: 48px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-logo {
+  width: 24px;
+  height: 24px;
+}
+
+.app-title-rest {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.app-nav {
+  display: flex;
+  gap: 16px;
+}
+
+.app-nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.app-nav a:hover,
+.app-nav a[aria-current='page'] {
+  color: var(--text);
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 32px 16px;
+}
+
+.app-main h1 {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 1.75rem;
+}
+
+.app-main p {
+  margin: 0;
+  color: var(--muted);
 }
