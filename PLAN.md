@@ -56,6 +56,12 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The side panel shows a member's group, track and talents, not its spec: the spec is chosen in the
   palette. Only a member added from a class icon, with no spec yet, gets a spec dropdown there.
   Either-or talents are boxed together.
+- Coverage is split. A strip under the raid, beside the support box, has a tile for each support
+  track family and each raid stat: dark while missing, lit green when covered, amber when a source
+  is wasted, dashed while a hovered spec would add it. Clicking a tile shows its details in the side
+  panel (who in the raid brings it and, for a family, every support's option of it) and dims the
+  specs that don't bring it. The side panel lists the rest: the other raid buffs, party buffs and
+  debuffs.
 - Each coverage row is: its status, the icons of the classes in the raid that bring it (click one
   for that member), its name and value; then what it does, from the text of the aura that counts
   (or the largest it could have), cut where the text stops being about the raid, its numbers picked
@@ -78,7 +84,8 @@ All agreed, and built in the alpha; to be iterated on from there.
   itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
   measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
   16px apart, at most 1680px wide. The raid's slots share the panel's height. The support links are
-  a side box under the palette, as under Masterwork's left column. Smaller screens come after;
+  a side box under the palette, as under Masterwork's left column, in one row with the coverage
+  strip. Smaller screens come after;
   under 1201px wide the page scrolls for now.
 
 **Buffs**

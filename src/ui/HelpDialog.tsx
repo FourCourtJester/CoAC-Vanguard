@@ -83,17 +83,19 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <h3>Coverage</h3>
         <ul>
           <li>
-            The families are the support track&rsquo;s 8 kinds of buff: one support brings 4, two can bring them all.
+            The strip under the raid has a tile for each of the support track&rsquo;s 8 families (one support brings 4, two can
+            bring them all) and each raid stat. A tile lights green when the raid has it, amber when a second source is wasted,
+            and stays dark while it&rsquo;s missing. Click one for its details on the right.
           </li>
           <li>
-            Each row is a buff or debuff: grey when missing, green when covered, amber when a second source is wasted. Buff names
-            are coloured by the class that brings them.
+            The panel on the right lists the rest: the raid&rsquo;s other buffs, party buffs and debuffs. Each says what it does,
+            then every aura that could bring it, coloured by class (hover one for the class).
           </li>
           <li>
-            <strong>Stats</strong> stack on the server, but only the largest of each counts; of a <strong>family</strong> one is
-            enough; <strong>other buffs</strong> are one spell each.
+            <strong>Stats</strong> stack on the server, but only the largest of each counts; of the buffs under{' '}
+            <strong>one of each</strong> a single source is enough; <strong>other buffs</strong> are one spell each.
           </li>
-          <li>Click a row to dim the specs that don&rsquo;t bring it. Hovering a spec shows what adding it would change.</li>
+          <li>Clicking a tile or a row dims the specs that don&rsquo;t bring it. Hovering a spec shows what adding it would change.</li>
         </ul>
       </section>
     </Dialog>

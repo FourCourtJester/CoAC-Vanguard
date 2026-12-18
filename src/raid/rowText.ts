@@ -1,8 +1,46 @@
 /** What a coverage row says about itself: its description and the auras that could fill it. */
-import type { RaidAura, RaidFile } from '../data/raidFile.ts'
-import type { RowCoverage } from './coverage.ts'
+import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
+import type { Coverage, RowCoverage } from './coverage.ts'
 import { plainText, textColor } from './format.ts'
-import { auraValue } from './rows.ts'
+import { auraValue, rowKind } from './rows.ts'
+
+/** The rows the coverage strip shows as tiles: the raid's stats, the largest of each counting. */
+export function stripRows(coverage: Coverage): RowCoverage[] {
+  return coverage.rows.filter((r) => r.row.scope === 'raid' && rowKind(r.row) === 'stat')
+}
+
+/** The key a family's tile highlights with, beside the rows' keys. */
+export const familyKey = (family: TrackFamily) => `family:${family}`
+
+/** Whether a highlight key is one of the strip's tiles: a family or a raid stat. */
+export function isStripKey(coverage: Coverage, key: string | undefined): boolean {
+  if (!key) return false
+  if (key.startsWith('family:')) return true
+  const rc = coverage.byRow.get(key)
+  return rc !== undefined && rc.row.scope === 'raid' && rowKind(rc.row) === 'stat'
+}
+
+export interface FamilyOption {
+  classId: number
+  specId: number
+  option: TrackOption
+  color?: string
+  /** The class and the support spec. */
+  tip: string
+}
+
+/** Every support track option of a family, in the class dropdown's order. */
+export function familyOptions(data: RaidFile, family: TrackFamily): FamilyOption[] {
+  return data.classes.flatMap((cls) =>
+    cls.specs.flatMap((spec) =>
+      (spec.track ?? []).flatMap((tier) =>
+        tier.options
+          .filter((option) => option.family === family)
+          .map((option) => ({ classId: cls.id, specId: spec.id, option, color: textColor(cls.color), tip: `${cls.name}: ${spec.name}` })),
+      ),
+    ),
+  )
+}
 
 /** Where a spell's text turns from what it does for the raid to the rest. */
 const TEXT_END = /\s+(?=Does not stack|In addition|Additionally|Players may only)/i

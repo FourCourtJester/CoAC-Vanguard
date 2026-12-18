@@ -10,6 +10,8 @@ import { addMember, groupIsFull, moveMember, removeMember } from './members.ts'
 import { Palette, pickKey } from './Palette.tsx'
 import { RaidGrid } from './RaidGrid.tsx'
 import { SupportBox } from '../ui/SupportBox.tsx'
+import { CoverageStrip } from './CoverageStrip.tsx'
+import { familyKey } from './rowText.ts'
 
 /** The first group with room, where a palette entry would go when previewed. */
 function firstOpenGroup(plan: Plan): number | undefined {
@@ -30,9 +32,15 @@ function withPick(data: RaidFile, plan: Plan, pick: Pick): { coverage: Coverage;
   return added && { coverage: coverageOf(data, added.plan), index: added.index }
 }
 
-/** The palette entries that bring any aura of a row. */
+/** The palette entries that bring any aura of a row, or for a family's key, an option of it. */
 function providersOf(data: RaidFile, rowKey: string): Set<string> {
   const keys = new Set<string>()
+  if (rowKey.startsWith('family:')) {
+    for (const c of data.classes)
+      for (const s of c.specs)
+        if (s.track?.some((t) => t.options.some((o) => familyKey(o.family!) === rowKey))) keys.add(pickKey({ classId: c.id, specId: s.id }))
+    return keys
+  }
   const row = rowsOf(data).rows.find((r) => r.key === rowKey)
   for (const a of row?.auras ?? [])
     for (const p of a.providers) {
@@ -112,21 +120,19 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
 
   return (
     <div className="planner">
-      <div className="planner-col">
-        <Palette
-          data={data}
-          armed={armed}
-          onArm={(pick) => {
-            setArmed(pick)
-            if (pick) setSelected(undefined)
-          }}
-          onPreview={setPreviewPick}
-          gains={gainsByPick}
-          providers={providers}
-          onRemove={remove}
-        />
-        <SupportBox />
-      </div>
+      <Palette
+        data={data}
+        armed={armed}
+        onArm={(pick) => {
+          setArmed(pick)
+          if (pick) setSelected(undefined)
+        }}
+        onPreview={setPreviewPick}
+        gains={gainsByPick}
+        providers={providers}
+        onRemove={remove}
+      />
+      <SupportBox />
       <RaidGrid
         data={data}
         plan={plan}
@@ -141,6 +147,17 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
           else setSelected(undefined)
         }}
         onDrop={onDrop}
+      />
+      <CoverageStrip
+        data={data}
+        plan={plan}
+        coverage={coverage}
+        preview={preview}
+        highlight={highlight}
+        onHighlight={(key) => {
+          setHighlight(key)
+          if (key) setSelected(undefined)
+        }}
       />
       <aside className="side panel">
         {selected !== undefined && plan.members[selected] ? (

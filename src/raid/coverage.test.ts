@@ -4,7 +4,7 @@ import type { Member, Plan } from '../plan/plan.ts'
 import { coverageOf, gains } from './coverage.ts'
 import { kitOf, talentGroups, talentOn } from './kit.ts'
 import { buildRows } from './rows.ts'
-import { raidText, rowDescription, rowSourceNames, splitNumbers } from './rowText.ts'
+import { familyOptions, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
 
 // Two classes: Warrior-like class 1 (spec 10 support, spec 11 not) and class 2 (spec 20).
 const aura = (id: number, name: string, value: number, extra: Partial<RaidAura> = {}): RaidAura => ({
@@ -245,5 +245,17 @@ describe('row text', () => {
     )
     expect(raidText(withText(data.auras[0]!, 'Big Crit'))).toBeUndefined()
     expect(splitNumbers('by 3% within 40 yards').filter((p) => p.number).map((p) => p.text)).toEqual(['3%', '40'])
+  })
+})
+
+describe('coverage strip', () => {
+  it('tiles the raid stats and families, and finds every option of a family', () => {
+    const coverage = coverageOf(data, plan([]))
+    const stats = stripRows(coverage)
+    expect(stats.map((r) => r.row.title)).toEqual(['Critical strike'])
+    expect(isStripKey(coverage, stats[0]!.row.key)).toBe(true)
+    expect(isStripKey(coverage, 'family:crit')).toBe(true)
+    expect(isStripKey(coverage, row(plan([]), 'Party Song').row.key)).toBe(false)
+    expect(familyOptions(data, 'burstHaste').map((o) => [o.option.name, o.tip])).toEqual([['Lust', 'One: Support']])
   })
 })
