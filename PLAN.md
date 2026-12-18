@@ -73,7 +73,7 @@ All agreed, and built in the alpha; to be iterated on from there.
   left.
 - The member panel: spec and class in the class colour, the group as a full-width dropdown,
   section headings in gold, and room between the lines.
-- The top bar is Masterwork's: the title, the companion sites, then a help button (how to use the
+- The top bar is Masterwork's: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`) and the title in gold, the companion sites, then a help button (how to use the
   planner, the fan-project note and the links to the source and issues), CoAC's crest linking to its
   site, and GitHub. Action buttons are icons with tooltips, as in Masterwork: New plan is the gold
   primary button, red on hover marks delete, close and remove, blue marks sharing.

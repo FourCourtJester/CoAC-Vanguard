@@ -56,6 +56,7 @@ export function App() {
     <div className="app">
       <header className="app-header">
         <a className="app-title" href={import.meta.env.BASE_URL}>
+          <img className="app-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
           <span>
             Vanguard<span className="app-title-rest"> Raid Planner</span>
           </span>

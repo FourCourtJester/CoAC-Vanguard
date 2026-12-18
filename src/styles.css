@@ -75,18 +75,21 @@ a {
   border-bottom: 1px solid var(--border);
 }
 
+/* Gold and bold, with our mark before it, as Masterwork's and Hourglass's titles are. */
 .app-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--text);
-  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent);
+  font-weight: 700;
   text-decoration: none;
 }
 
-.app-title-rest {
-  color: var(--muted);
-  font-weight: 400;
+.app-logo {
+  flex: none;
+  width: 26px;
+  height: 26px;
 }
 
 .alpha-badge {
