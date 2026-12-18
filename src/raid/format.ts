@@ -54,3 +54,18 @@ export function auraState(data: RaidFile, plan: Plan, coverage: Coverage, member
       return { state: 'outclassed', text: `Outclassed by ${other} (${formatValue(row, rc.best)})` }
   }
 }
+
+/**
+ * A class colour for small text on the dark panels: the darkest (Barbarian, Bloodmage, Witch
+ * Hunter) are mixed toward white so they stay readable, the rest are kept as they are.
+ */
+export function textColor(hex: string | undefined): string | undefined {
+  const m = hex && /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
+  if (!m) return hex
+  const [r, g, b] = [m[1]!, m[2]!, m[3]!].map((c) => {
+    const v = parseInt(c, 16) / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return luminance < 0.15 ? `color-mix(in srgb, ${hex} 60%, white)` : hex
+}

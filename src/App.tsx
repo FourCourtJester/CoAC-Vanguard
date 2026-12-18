@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRaidData } from './data/raidData.ts'
-import { HOURGLASS_URL, MASTERWORK_URL, REPO_URL } from './data/links.ts'
+import { COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_URL, MASTERWORK_URL, REPO_URL } from './data/links.ts'
+import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
 import { SupportBox } from './ui/SupportBox.tsx'
 import { TipLayer } from './ui/TipLayer.tsx'
@@ -30,6 +31,7 @@ export function App() {
     return shared ? upsertPlan(stored, shared) : stored
   })
   const raidData = useRaidData()
+  const [help, setHelp] = useState(false)
 
   useEffect(() => saveStore(store), [store])
 
@@ -75,11 +77,25 @@ export function App() {
               Data {raidData.data.release}
             </span>
           )}
+          <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>
+            <Icon name="question" size={20} />
+          </button>
+          <a
+            className="app-site"
+            href={COAC_SITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Conquest of AzerothCore's site, ${COAC_DOMAIN}`}
+            data-tip={`Conquest of AzerothCore (${COAC_DOMAIN})`}
+          >
+            <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          </a>
           <a className="app-github" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Vanguard on GitHub" data-tip="Vanguard on GitHub">
             <Icon name="github" size={20} />
           </a>
         </div>
       </header>
+      {help && <HelpDialog onClose={() => setHelp(false)} />}
       <main className="app-main">
         <PlanBar store={store} onChange={setStore} />
         {plan && raidData.status === 'ready' ? (

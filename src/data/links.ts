@@ -20,8 +20,17 @@ export function iconUrl(name: string): string {
 /** Hourglass, the raid sim. */
 export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
 
+/** Conquest of AzerothCore's website domain, as in Masterwork: change it here when CoAC moves its site. */
+export const COAC_DOMAIN = 'coa-core.org'
+
 /** Conquest of AzerothCore's site. */
-export const COAC_SITE = 'https://coa-core.org/'
+export const COAC_SITE = `https://${COAC_DOMAIN}/`
+
+/** CoAC's crest, from their site (hotlinked, as Masterwork does). */
+export const COAC_CREST = `${COAC_SITE}assets/crest.svg`
+
+/** The video on CoAC's landing page, shown dimmed behind the raid groups as Masterwork does behind its stats. Hotlinked: it plays while CoAC's site serves it. */
+export const COA_LANDING_VIDEO = `${COAC_SITE}assets/media/landing2.webm`
 
 /** Where to support Vanguard, as for Masterwork and Hourglass (the same author). */
 export const SUPPORT_LINKS = {

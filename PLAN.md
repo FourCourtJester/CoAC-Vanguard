@@ -53,6 +53,18 @@ All agreed, and built in the alpha; to be iterated on from there.
   would add). Each class shown has a heading with its icon (drag it for a member with no spec yet),
   its name and a close button, then its specs as icons with the buffs each would add and their
   names. The classes shown are kept in the browser (`vanguard-palette`), not in the plan.
+- The side panel shows a member's group, track and talents, not its spec: the spec is chosen in the
+  palette. Only a member added from a class icon, with no spec yet, gets a spec dropdown there.
+  Either-or talents are boxed together.
+- Coverage colours each buff's name by the class that brings it (the darkest class colours are
+  lightened for text, there, in the palette and on the slots); a buff several classes bring keeps
+  the text colour.
+- The top bar is Masterwork's: the title, the companion sites, then a help button (how to use the
+  planner, the fan-project note and the links to the source and issues), CoAC's crest linking to its
+  site, and GitHub. Action buttons are icons with tooltips, as in Masterwork: New plan is the gold
+  primary button, red on hover marks delete, close and remove, blue marks sharing.
+- CoAC's landing video plays, dimmed, behind the raid groups, as behind Masterwork's stats
+  (hotlinked from CoAC's site, left out for reduced motion, hidden if it fails to load).
 - Tooltips are the site's own (`data-tip`), as Masterwork's are.
 - Native drag and drop (palette to slot, slot to slot to move or swap, off the grid to remove), and
   click a spec then a slot, for touch screens and keyboards. No drag and drop library.
@@ -61,8 +73,7 @@ All agreed, and built in the alpha; to be iterated on from there.
   itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
   measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
   16px apart, at most 1680px wide. The raid's slots share the panel's height. The support links are
-  a side box under the side panel, as at the foot of Masterwork's sheet, so the palette has the
-  whole left column. Smaller screens come after;
+  a side box under the palette, as under Masterwork's left column. Smaller screens come after;
   under 1201px wide the page scrolls for now.
 
 **Buffs**

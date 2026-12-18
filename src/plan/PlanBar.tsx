@@ -61,26 +61,35 @@ export function PlanBar({ store, onChange }: { store: PlanStore; onChange: (stor
             }}
           />
         )}
-        <button type="button" onClick={() => onChange(upsertPlan(store, newPlan()))}>
-          <Icon name="plus" /> New plan
-        </button>
         {plan && (
           <>
-            <button type="button" onClick={copyLink}>
-              <Icon name={copied ? 'check' : 'link'} /> {copied ? 'Copied' : 'Copy link'}
+            <button
+              type="button"
+              className="icon-button icon-button-share"
+              onClick={copyLink}
+              aria-label={copied ? 'Link copied' : 'Copy a link to this plan'}
+              data-tip={copied ? 'Copied' : 'Copy a link to this plan'}
+            >
+              <Icon name={copied ? 'check' : 'link'} />
             </button>
             <button
               type="button"
+              className="icon-button icon-button-danger"
+              aria-label="Delete this plan"
+              data-tip="Delete this plan"
               onClick={() => {
                 if (window.confirm(`Delete "${plan.name}"? This can't be undone, unless you have its link.`)) {
                   onChange(removePlan(store, plan.id))
                 }
               }}
             >
-              <Icon name="trash" /> Delete
+              <Icon name="trash" />
             </button>
           </>
         )}
+        <button type="button" className="button-primary" onClick={() => onChange(upsertPlan(store, newPlan()))}>
+          <Icon name="plus" /> New plan
+        </button>
       </div>
       <form
         className="plan-row"

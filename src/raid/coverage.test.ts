@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Member, Plan } from '../plan/plan.ts'
 import { coverageOf, gains } from './coverage.ts'
-import { kitOf, talentOn } from './kit.ts'
+import { kitOf, talentGroups, talentOn } from './kit.ts'
 import { buildRows } from './rows.ts'
 
 // Two classes: Warrior-like class 1 (spec 10 support, spec 11 not) and class 2 (spec 20).
@@ -210,5 +210,15 @@ describe('gains', () => {
     const before = coverageOf(data, plan([]))
     const after = coverageOf(data, plan([{ classId: 1, specId: 10, group: 1 }]))
     expect(gains(before, after)).toContain('family:burstHaste')
+  })
+})
+
+describe('talent groups', () => {
+  it('puts an either-or pair together, and names a partner that adds nothing', () => {
+    const kit = kitOf(data, { classId: 2, specId: 20, group: 1 })
+    const groups = talentGroups(data, kit.optional).map((g) => ({ talents: g.talents.map((o) => o.talent.id), partner: g.partner?.id }))
+    expect(groups).toContainEqual({ talents: [203, 201], partner: undefined })
+    const alone = talentGroups(data, kit.optional.filter((o) => o.talent.id === 201))
+    expect(alone).toEqual([{ talents: [expect.objectContaining({ talent: expect.objectContaining({ id: 201 }) })], partner: data.talents[203] }])
   })
 })

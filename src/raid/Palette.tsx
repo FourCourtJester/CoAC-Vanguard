@@ -3,6 +3,7 @@ import type { RaidClass, RaidFile } from '../data/raidFile.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { isOurDrag, readDrag, startDrag } from './dnd.ts'
+import { textColor } from './format.ts'
 import { isSupport, pickName, type Pick } from './labels.ts'
 import { useShownClasses } from './shownClasses.ts'
 
@@ -136,7 +137,7 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
                 >
                   <GameIcon icon={c.icon} name={c.name} color={c.color} size={22} />
                 </span>
-                <h3 style={{ color: c.color }}>{c.name}</h3>
+                <h3 style={{ color: textColor(c.color) }}>{c.name}</h3>
                 <button
                   type="button"
                   className="palette-close"

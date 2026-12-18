@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react'
-import type { RaidFile } from '../data/raidFile.ts'
+import type { RaidAura, RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { FAMILY_LABELS, FAMILY_SHORT, type Coverage } from './coverage.ts'
-import { formatValue, optionText } from './format.ts'
+import { formatValue, optionText, textColor } from './format.ts'
 import { classOf, memberName, pickIcon } from './labels.ts'
 import { rowKind, type RowKind, type RowScope } from './rows.ts'
 
@@ -37,6 +37,18 @@ const KIND_HEADINGS: Record<RowKind, { label: string; hint: string }> = {
   stat: { label: 'Stats: the largest counts', hint: 'The server lets these stack, but only the largest of each counts.' },
   family: { label: 'Families: one of each', hint: "These won't stack: one source of each is enough." },
   single: { label: 'Other buffs', hint: 'One spell each. A second copy from another caster is wasted.' },
+}
+
+/** The colour of the class that brings an aura, when one class does; several classes keep the text colour. */
+function auraColor(data: RaidFile, aura: RaidAura): string | undefined {
+  const classes = new Set(aura.providers.map((p) => p.classId))
+  return classes.size === 1 ? textColor(classOf(data, [...classes][0]!)?.color) : undefined
+}
+
+/** A row's auras, one per name (ranks and copies share one), as the row's detail lists them. */
+function namedAuras(auras: RaidAura[]): RaidAura[] {
+  const seen = new Set<string>()
+  return auras.filter((a) => !seen.has(a.name) && seen.add(a.name))
 }
 
 /** The raid's coverage, row by row: who brings what, and what's missing or wasted. */
@@ -133,11 +145,22 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
                   data-tip={`${rc.row.title}\n${rc.row.detail}\n\nClick to show which specs bring it.`}
                 >
                   <span className={`status-dot ${rc.status}`} aria-label={rc.status} />
-                  <span className="coverage-title">{rc.row.title}</span>
+                  <span className="coverage-title" style={rc.row.auras.length === 1 ? { color: auraColor(data, rc.row.auras[0]!) } : undefined}>
+                    {rc.row.title}
+                  </span>
                   {rc.status !== 'missing' && <span className="coverage-value">{formatValue(rc.row, rc.best)}</span>}
                   {rc.groups && <span className="coverage-groups small muted">G{rc.groups.join(', G')}</span>}
                 </button>
-                {rc.row.auras.length > 1 && rc.row.detail !== rc.row.title && <span className="coverage-detail small muted">{rc.row.detail}</span>}
+                {rc.row.auras.length > 1 && rc.row.detail !== rc.row.title && (
+                  <span className="coverage-detail small muted">
+                    {namedAuras(rc.row.auras).map((a, n) => (
+                      <Fragment key={a.id}>
+                        {n > 0 && ', '}
+                        <span style={{ color: auraColor(data, a) }}>{a.name}</span>
+                      </Fragment>
+                    ))}
+                  </span>
+                )}
                 {rc.sources.length > 0 && (
                   <span className="coverage-sources">
                     {rc.sources.map((s) => {

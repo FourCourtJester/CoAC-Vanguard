@@ -2,9 +2,11 @@ import { useState } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import { GROUP_COUNT, GROUP_SIZE, type Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
+import { PanelVideo } from '../ui/PanelVideo.tsx'
 import type { Coverage } from './coverage.ts'
 import { isOurDrag, readDrag, startDrag, type Drag } from './dnd.ts'
 import { classOf, isSupport, pickIcon, pickName, specOf } from './labels.ts'
+import { textColor } from './format.ts'
 import { groupsOf } from './members.ts'
 
 export interface RaidGridProps {
@@ -31,6 +33,7 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
 
   return (
     <section className="raid panel" aria-label="Raid groups">
+      <PanelVideo />
       <div className="raid-head">
         <h2 className="panel-title">Raid</h2>
         <span className="raid-count">
@@ -96,7 +99,7 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
                         <GameIcon icon={pickIcon(data, placed.member)} name={spec?.name ?? cls.name} color={cls.color} size={28} />
                         <span className="slot-label">
                           <span className="slot-spec">{spec?.name ?? 'Any spec'}</span>
-                          <span className="slot-class" style={{ color: cls.color }}>
+                          <span className="slot-class" style={{ color: textColor(cls.color) }}>
                             {cls.name}
                           </span>
                         </span>

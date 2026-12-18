@@ -5,7 +5,7 @@ import { Icon } from '../ui/icons.tsx'
 import { FAMILY_LABELS, rowsOf, type Coverage } from './coverage.ts'
 import { auraValue } from './rows.ts'
 import { auraState, formatValue, optionText, plainText } from './format.ts'
-import { optionAuras, partnerOf, talentOn } from './kit.ts'
+import { optionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
 import { classOf, pickIcon, pickName } from './labels.ts'
 import { groupIsFull, removeMember, updateMember } from './members.ts'
 
@@ -45,6 +45,36 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
     )
   }
 
+  const talentItem = (o: OptionalTalent) => {
+    const partnerId = partnerOf(data, o.talent.id)
+    const on = talentOn(data, member, kit, o.talent.id)
+    return (
+      <li key={o.talent.id}>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(e) => {
+              const next = new Set(member.off ?? [])
+              if (e.target.checked) {
+                next.delete(o.talent.id)
+                // Its either-or partner goes, as in the game's talent window.
+                if (partnerId !== undefined) next.add(partnerId)
+              } else {
+                next.add(o.talent.id)
+              }
+              const { off: _old, ...rest } = member
+              update(next.size ? { ...rest, off: [...next].sort((a, b) => a - b) } : rest)
+            }}
+          />
+          <GameIcon icon={o.talent.icon} name={o.talent.name} size={20} />
+          {o.talent.name}
+        </label>
+        <ul className="aura-lines">{o.auras.map(auraLine)}</ul>
+      </li>
+    )
+  }
+
   return (
     <section className="member-panel" aria-label="Member">
       <div className="member-head">
@@ -53,31 +83,46 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
           <strong>{pickName(data, member)}</strong>
           <span className="muted small">Group {member.group}</span>
         </div>
-        <button type="button" onClick={onClose} data-tip="Back to the raid's coverage">
-          <Icon name="x" /> Close
+        <button
+          type="button"
+          className="icon-button icon-button-danger"
+          onClick={() => {
+            onChange(removeMember(plan, index))
+            onClose()
+          }}
+          aria-label="Take out of the raid"
+          data-tip="Take out of the raid"
+        >
+          <Icon name="trash" />
+        </button>
+        <button type="button" className="icon-button icon-button-danger" onClick={onClose} aria-label="Close" data-tip="Back to the raid's coverage">
+          <Icon name="x" />
         </button>
       </div>
 
       <div className="member-fields">
-        <label>
-          Spec{' '}
-          <select
-            value={member.specId ?? ''}
-            onChange={(e) => {
-              // Talents and track picks belong to a spec: a new spec starts from its defaults.
-              const { off: _off, track: _track, specId: _spec, ...rest } = member
-              update(e.target.value ? { ...rest, specId: Number(e.target.value) } : rest)
-            }}
-          >
-            <option value="">Not chosen</option>
-            {cls?.specs.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.track ? ' (support)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* The spec is chosen in the palette; a member added from the class icon picks one here. */}
+        {member.specId === undefined && (
+          <label>
+            Spec{' '}
+            <select
+              value=""
+              onChange={(e) => {
+                // Talents and track picks belong to a spec: it starts from its defaults.
+                const { off: _off, track: _track, ...rest } = member
+                if (e.target.value) update({ ...rest, specId: Number(e.target.value) })
+              }}
+            >
+              <option value="">Not chosen</option>
+              {cls?.specs.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.track ? ' (support)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Group{' '}
           <select value={member.group} onChange={(e) => update({ ...member, group: Number(e.target.value) })}>
@@ -89,15 +134,6 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          onClick={() => {
-            onChange(removeMember(plan, index))
-            onClose()
-          }}
-        >
-          <Icon name="trash" /> Remove
-        </button>
       </div>
 
       {kit.track.length > 0 && (
@@ -163,37 +199,16 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
         <h3>Optional talents</h3>
         {kit.optional.length ? (
           <ul className="optional-talents">
-            {kit.optional.map((o) => {
-              const partnerId = partnerOf(data, o.talent.id)
-              const partner = partnerId !== undefined ? data.talents[partnerId] : undefined
-              const on = talentOn(data, member, kit, o.talent.id)
-              return (
-                <li key={o.talent.id}>
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      onChange={(e) => {
-                        const next = new Set(member.off ?? [])
-                        if (e.target.checked) {
-                          next.delete(o.talent.id)
-                          // Its either-or partner goes, as in the game's talent window.
-                          if (partnerId !== undefined) next.add(partnerId)
-                        } else {
-                          next.add(o.talent.id)
-                        }
-                        const { off: _old, ...rest } = member
-                        update(next.size ? { ...rest, off: [...next].sort((a, b) => a - b) } : rest)
-                      }}
-                    />
-                    <GameIcon icon={o.talent.icon} name={o.talent.name} size={20} />
-                    {o.talent.name}
-                  </label>
-                  {partner && <span className="either-or muted small">Either this or {partner.name}</span>}
-                  <ul className="aura-lines">{o.auras.map(auraLine)}</ul>
+            {talentGroups(data, kit.optional).map(({ talents, partner }) =>
+              talents.length > 1 || partner ? (
+                <li key={talents[0]!.talent.id} className="either-or-group">
+                  <span className="either-or muted small">{partner ? `Either this or ${partner.name}` : 'Either one or the other'}</span>
+                  <ul className="optional-talents">{talents.map(talentItem)}</ul>
                 </li>
-              )
-            })}
+              ) : (
+                talentItem(talents[0]!)
+              ),
+            )}
           </ul>
         ) : (
           <p className="muted small">{member.specId === undefined ? 'Choose a spec to see its talents.' : 'No talents that add to the raid.'}</p>

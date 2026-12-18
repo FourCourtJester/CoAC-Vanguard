@@ -104,3 +104,24 @@ export function activeAuras(data: RaidFile, member: Member, kit: Kit, trackPicks
   for (const pick of trackPicks) for (const a of optionAuras(data, pick)) auras.add(a)
   return [...auras]
 }
+
+/**
+ * The optional talents in order, an either-or pair together: both when both add to the raid,
+ * else the one that does with its partner's name.
+ */
+export function talentGroups(data: RaidFile, optional: OptionalTalent[]): { talents: OptionalTalent[]; partner?: RaidTalent }[] {
+  const byId = new Map(optional.map((o) => [o.talent.id, o]))
+  const placed = new Set<number>()
+  const out: { talents: OptionalTalent[]; partner?: RaidTalent }[] = []
+  for (const o of optional) {
+    if (placed.has(o.talent.id)) continue
+    placed.add(o.talent.id)
+    const partnerId = partnerOf(data, o.talent.id)
+    const other = partnerId !== undefined ? byId.get(partnerId) : undefined
+    if (other) {
+      placed.add(other.talent.id)
+      out.push({ talents: [o, other] })
+    } else out.push({ talents: [o], partner: partnerId !== undefined ? data.talents[partnerId] : undefined })
+  }
+  return out
+}
