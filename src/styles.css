@@ -62,11 +62,6 @@ a {
   text-decoration: none;
 }
 
-.app-logo {
-  width: 24px;
-  height: 24px;
-}
-
 .app-title-rest {
   color: var(--muted);
   font-weight: 400;
