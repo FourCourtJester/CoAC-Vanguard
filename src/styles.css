@@ -427,8 +427,6 @@ button:disabled {
 
 .palette {
   flex: 1;
-  padding-top: 12px;
-  padding-bottom: 10px;
 }
 
 .palette.dropping {
@@ -436,8 +434,12 @@ button:disabled {
 }
 
 .palette-hint {
-  margin-left: 6px;
-  font-weight: 400;
+  margin: 0 0 8px;
+}
+
+.palette-add {
+  width: 100%;
+  margin-bottom: 10px;
 }
 
 .palette-list {
@@ -449,45 +451,88 @@ button:disabled {
   padding: 0 8px 0 0;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.palette-empty {
+  padding: 8px 0;
+}
+
+/* A class: its icon (a member with no spec yet), its name and a close button, then its specs. */
+.palette-class {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.palette-class:last-child {
+  border-bottom: none;
+}
+
+.palette-class-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.palette-class-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 0.92em;
+}
+
+.palette-class-icon {
+  display: inline-flex;
+  border-radius: 5px;
+  cursor: grab;
+}
+
+.palette-class-icon.armed {
+  outline: 2px solid var(--accent);
+}
+
+.palette-class-icon.dim {
+  opacity: 0.25;
+}
+
+.palette-close {
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+}
+
+.palette-close:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* Up to four specs a row: icon, buffs it adds, name. A div, not a button: Chromium won't start a
+   drag on a button. */
+.palette-specs {
+  display: flex;
   gap: 4px;
 }
 
-/* One row a class: its icon (a member with no spec yet), a rule, then its specs. Names are in
-   the tooltips. */
-.palette-class {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.palette-specs {
-  flex: 1;
-  display: grid;
-  /* Four specs at most: spread evenly, so the icons line up in columns. */
-  grid-template-columns: repeat(4, auto);
-  justify-content: space-between;
-  gap: 8px;
-  padding-left: 12px;
-  border-left: 1px solid var(--border);
-}
-
-/* A div, not a button: Chromium won't start a drag on a button. */
 .palette-entry {
-  position: relative;
-  display: inline-flex;
-  padding: 1px;
-  border: 1px solid var(--border);
+  /* A quarter of the row, grown just enough for its longest word, which its neighbours give up;
+     two-word names wrap. */
+  flex: 0 1 calc((100% - 12px) / 4);
+  min-width: min-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 0 4px;
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: transparent;
   cursor: grab;
 }
 
 .palette-entry:hover {
-  border-color: var(--accent);
-}
-
-.palette-class-entry {
-  margin-right: 0;
+  border-color: var(--border);
+  background: var(--surface-2);
 }
 
 .palette-entry.armed {
@@ -497,6 +542,19 @@ button:disabled {
 
 .palette-entry.dim {
   opacity: 0.25;
+}
+
+.palette-entry-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.palette-entry-name {
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 0.7em;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .gain-badge {

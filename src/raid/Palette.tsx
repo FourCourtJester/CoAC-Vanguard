@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import type { RaidFile } from '../data/raidFile.ts'
+import type { RaidClass, RaidFile } from '../data/raidFile.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
+import { Icon } from '../ui/icons.tsx'
 import { isOurDrag, readDrag, startDrag } from './dnd.ts'
 import { isSupport, pickName, type Pick } from './labels.ts'
+import { useShownClasses } from './shownClasses.ts'
 
 export interface PaletteProps {
   data: RaidFile
@@ -22,53 +24,57 @@ export interface PaletteProps {
 export const pickKey = (p: Pick) => `${p.classId}:${p.specId ?? ''}`
 const samePick = (a: Pick | undefined, b: Pick) => a !== undefined && pickKey(a) === pickKey(b)
 
-/** The classes and their specs, to drag into the groups or click and then click a slot. */
+/**
+ * The classes chosen from the dropdown, each with its specs, to drag into the groups or click and
+ * then click a slot. Each spec shows how many buffs it would add to the raid.
+ */
 export function Palette({ data, armed, onArm, onPreview, gains, providers, onRemove }: PaletteProps) {
   const [dropping, setDropping] = useState(false)
+  const [shownIds, setShownIds] = useShownClasses()
+  const shown = shownIds.flatMap((id) => data.classes.filter((c) => c.id === id))
+  const picks = (c: RaidClass): Pick[] => [{ classId: c.id }, ...c.specs.map((s) => ({ classId: c.id, specId: s.id }))]
+  const bestGain = (c: RaidClass) => Math.max(0, ...picks(c).map((p) => gains.get(pickKey(p)) ?? 0))
+  const provides = (c: RaidClass) => providers !== undefined && picks(c).some((p) => providers.has(pickKey(p)))
 
-  const entry = (pick: Pick, icon: string | undefined, label: string, color: string | undefined, isClass: boolean) => {
-    const key = pickKey(pick)
-    const gain = gains.get(key) ?? 0
-    const dim = providers !== undefined && !providers.has(key)
-    return (
-      <div
-        key={key}
-        role="button"
-        tabIndex={0}
-        className={`palette-entry${isClass ? ' palette-class-entry' : ''}${samePick(armed, pick) ? ' armed' : ''}${dim ? ' dim' : ''}`}
-        draggable
-        onDragStart={(e) => {
-          startDrag(e, { kind: 'new', ...pick })
-          onPreview(pick)
-        }}
-        onDragEnd={() => onPreview(undefined)}
-        onMouseEnter={() => onPreview(pick)}
-        onMouseLeave={() => onPreview(undefined)}
-        onFocus={() => onPreview(pick)}
-        onBlur={() => onPreview(undefined)}
-        onClick={() => onArm(samePick(armed, pick) ? undefined : pick)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            onArm(samePick(armed, pick) ? undefined : pick)
-          }
-        }}
-        aria-label={pickName(data, pick)}
-        aria-pressed={samePick(armed, pick)}
-        data-tip={[
-          pickName(data, pick),
-          isClass ? `No spec chosen yet: counts only what every ${label} spec brings.` : isSupport(data, pick) ? 'Support: brings the support track.' : '',
-          gain ? `Fills or raises ${gain} ${gain === 1 ? 'buff' : 'buffs'} the raid lacks.` : '',
-          'Drag into a group, or click it and then a slot.',
-        ]
-          .filter(Boolean)
-          .join('\n')}
-      >
-        <GameIcon icon={icon} name={label} color={color} size={28} />
-        {gain > 0 && <span className="gain-badge">+{gain}</span>}
-      </div>
-    )
+  /** What makes an icon a palette entry: drag it, or click it and then a slot. */
+  const entryProps = (pick: Pick) => ({
+    role: 'button',
+    tabIndex: 0,
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      startDrag(e, { kind: 'new', ...pick })
+      onPreview(pick)
+    },
+    onDragEnd: () => onPreview(undefined),
+    onMouseEnter: () => onPreview(pick),
+    onMouseLeave: () => onPreview(undefined),
+    onFocus: () => onPreview(pick),
+    onBlur: () => onPreview(undefined),
+    onClick: () => onArm(samePick(armed, pick) ? undefined : pick),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        onArm(samePick(armed, pick) ? undefined : pick)
+      }
+    },
+    'aria-label': pickName(data, pick),
+    'aria-pressed': samePick(armed, pick),
+  })
+
+  const tip = (pick: Pick, extra: string) => {
+    const gain = gains.get(pickKey(pick)) ?? 0
+    return [
+      pickName(data, pick),
+      extra,
+      gain ? `Fills or raises ${gain} ${gain === 1 ? 'buff' : 'buffs'} the raid lacks.` : 'Adds nothing the raid lacks.',
+      'Drag into a group, or click it and then a slot.',
+    ]
+      .filter(Boolean)
+      .join('\n')
   }
+
+  const stateClass = (pick: Pick) =>
+    `${samePick(armed, pick) ? ' armed' : ''}${providers !== undefined && !providers.has(pickKey(pick)) ? ' dim' : ''}`
 
   return (
     <section
@@ -89,16 +95,82 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
         }
       }}
     >
-      <h2 className="panel-title" data-tip="Drag a spec into a group, or click it and then a slot. Drop a member here to take them out of the raid.">
-        Classes <span className="muted small palette-hint">{dropping ? 'drop to remove' : 'drag or click'}</span>
-      </h2>
+      <h2 className="panel-title">Classes</h2>
+      <p className="muted small palette-hint">
+        {dropping ? 'Drop here to take them out of the raid.' : 'Drag a spec into a group, or click it, then a slot.'}
+      </p>
+      <select
+        className="palette-add"
+        aria-label="Add a class"
+        value=""
+        onChange={(e) => {
+          const id = Number(e.target.value)
+          if (id && !shownIds.includes(id)) setShownIds([...shownIds, id])
+        }}
+      >
+        <option value="">Add a class…</option>
+        {data.classes
+          .filter((c) => !shownIds.includes(c.id))
+          .map((c) => {
+            const best = bestGain(c)
+            return (
+              <option key={c.id} value={c.id}>
+                {c.name}
+                {best ? ` (up to +${best})` : ''}
+                {provides(c) ? ' · brings it' : ''}
+              </option>
+            )
+          })}
+      </select>
+
       <ul className="palette-list">
-        {data.classes.map((c) => (
-          <li key={c.id} className="palette-class">
-            {entry({ classId: c.id }, c.icon, c.name, c.color, true)}
-            <span className="palette-specs">{c.specs.map((s) => entry({ classId: c.id, specId: s.id }, s.icon, s.name, c.color, false))}</span>
-          </li>
-        ))}
+        {shown.map((c) => {
+          const classPick: Pick = { classId: c.id }
+          return (
+            <li key={c.id} className="palette-class">
+              <div className="palette-class-head">
+                <span
+                  className={`palette-class-icon${stateClass(classPick)}`}
+                  {...entryProps(classPick)}
+                  data-tip={tip(classPick, `No spec chosen yet: counts only what every ${c.name} spec brings.`)}
+                >
+                  <GameIcon icon={c.icon} name={c.name} color={c.color} size={22} />
+                </span>
+                <h3 style={{ color: c.color }}>{c.name}</h3>
+                <button
+                  type="button"
+                  className="palette-close"
+                  onClick={() => setShownIds(shownIds.filter((id) => id !== c.id))}
+                  aria-label={`Take ${c.name} off the panel`}
+                  data-tip={`Take ${c.name} off the panel`}
+                >
+                  <Icon name="x" />
+                </button>
+              </div>
+              <div className="palette-specs">
+                {c.specs.map((s) => {
+                  const pick: Pick = { classId: c.id, specId: s.id }
+                  const gain = gains.get(pickKey(pick)) ?? 0
+                  return (
+                    <div
+                      key={s.id}
+                      className={`palette-entry${stateClass(pick)}`}
+                      {...entryProps(pick)}
+                      data-tip={tip(pick, isSupport(data, pick) ? 'Support: brings the support track.' : '')}
+                    >
+                      <span className="palette-entry-icon">
+                        <GameIcon icon={s.icon} name={s.name} color={c.color} size={32} />
+                        {gain > 0 && <span className="gain-badge">+{gain}</span>}
+                      </span>
+                      <span className="palette-entry-name">{s.name}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </li>
+          )
+        })}
+        {!shown.length && <li className="muted small palette-empty">Add a class from the list to see its specs here.</li>}
       </ul>
     </section>
   )
