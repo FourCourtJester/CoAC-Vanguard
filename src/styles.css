@@ -424,10 +424,12 @@ button:disabled {
   gap: 8px;
 }
 
-/* Dotted, to set them apart from the planner's panels. */
+/* Masterwork's side boxes: dashed, tinted toward the accent, a little see-through. */
 .side-boxes .side-box {
   flex: 1;
-  border-style: dotted;
+  border: 1px dashed color-mix(in srgb, var(--border) 85%, var(--accent));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
   justify-content: center;
   padding: 6px 12px;
   gap: 4px;
