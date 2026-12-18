@@ -1,0 +1,276 @@
+/**
+ * The raid's coverage: for each row, who brings it, and which of them count. A row's best value
+ * counts; another source at the same value doubles it, and a smaller one is outclassed. Party rows
+ * count group by group. Supports' track picks are made here too, so that together they bring as
+ * many of the track's families as they can.
+ */
+import type { RaidAura, RaidFile, TrackFamily, TrackOption, TrackTier } from '../data/raidFile.ts'
+import type { Plan } from '../plan/plan.ts'
+import { activeAuras, kitOf, optionAuras, trackOption, type Kit } from './kit.ts'
+import { auraValue, buildRows, type Row, type Rows } from './rows.ts'
+
+export type SourceState = 'counts' | 'doubles' | 'outclassed'
+
+export interface Source {
+  /** The member's index in `plan.members`. */
+  member: number
+  aura: RaidAura
+  value: number
+  state: SourceState
+}
+
+export interface RowCoverage {
+  row: Row
+  status: 'missing' | 'covered' | 'redundant'
+  /** The value that counts (the largest), 0 when missing. */
+  best: number
+  sources: Source[]
+  /** Party rows: the groups (1 to 8) that have it. */
+  groups?: number[]
+}
+
+export interface Coverage {
+  rows: RowCoverage[]
+  byRow: Map<string, RowCoverage>
+  /** The support track's families, in `FAMILIES` order. */
+  families: FamilyCoverage[]
+  /** Each member's kit and its track picks (by hand or made here), by member index. */
+  kits: Kit[]
+  picks: number[][]
+  /** Which picks Vanguard made, rather than the player. */
+  autoPicks: Set<number>[]
+}
+
+/** The rows, built once per data file. */
+const rowsCache = new WeakMap<RaidFile, Rows>()
+export function rowsOf(data: RaidFile): Rows {
+  let rows = rowsCache.get(data)
+  if (!rows) rowsCache.set(data, (rows = buildRows(data)))
+  return rows
+}
+
+/** The track families, in the order they're shown: the level 50 ones first. */
+export const FAMILIES: TrackFamily[] = ['burstHaste', 'raidCooldown', 'damageTaken', 'power', 'crit', 'haste', 'hit', 'armor']
+
+export const FAMILY_LABELS: Record<TrackFamily, string> = {
+  burstHaste: 'Burst haste',
+  raidCooldown: 'Raid cooldown',
+  damageTaken: 'Damage taken',
+  power: 'Attack and spell power',
+  crit: 'Critical strike',
+  haste: 'Haste',
+  hit: 'Hit',
+  armor: 'Armor',
+}
+
+/** Short names, for the coverage panel's grid. */
+export const FAMILY_SHORT: Record<TrackFamily, string> = {
+  burstHaste: 'Burst haste',
+  raidCooldown: 'Cooldown',
+  damageTaken: 'Damage taken',
+  power: 'Power',
+  crit: 'Crit',
+  haste: 'Haste',
+  hit: 'Hit',
+  armor: 'Armor',
+}
+
+export interface FamilySource {
+  member: number
+  option: TrackOption
+  /** A second pick of a family whose options don't stack. */
+  doubles: boolean
+  /** Its auras are all beaten by bigger ones in their rows: it adds nothing. */
+  outclassed: boolean
+}
+
+export interface FamilyCoverage {
+  family: TrackFamily
+  /** Redundant when a pick doubles another, or none adds anything. */
+  status: 'missing' | 'covered' | 'redundant'
+  sources: FamilySource[]
+}
+
+/** The valid hand-picked option of a tier, if the member made one. */
+const handPick = (tier: TrackTier, track: number[] | undefined) => tier.options.find((o) => track?.includes(o.talent))
+
+/** Every way a support can fill its track, keeping its hand picks: up to 2 to the power of its tiers. */
+function combosOf(tiers: TrackTier[], track: number[] | undefined): TrackOption[][] {
+  let combos: TrackOption[][] = [[]]
+  for (const tier of tiers) {
+    const fixed = handPick(tier, track)
+    const options = fixed ? [fixed] : tier.options
+    combos = combos.flatMap((c) => options.map((o) => [...c, o]))
+  }
+  return combos
+}
+
+const bitCount = (n: number) => {
+  let c = 0
+  for (; n; n &= n - 1) c++
+  return c
+}
+
+/**
+ * The supports' track picks: hand picks stay, and the rest are chosen together so the raid gets as
+ * many families as it can. An option counts for its family only when it adds something: it has no
+ * aura in a row (a raid cooldown, say), or it beats what the rest of the raid brings there. Ties
+ * keep each tier's first option.
+ */
+function pickTracks(
+  plan: Plan,
+  kits: Kit[],
+  useful: (option: TrackOption) => boolean,
+): { picks: number[][]; autoPicks: Set<number>[] } {
+  const supports = plan.members.flatMap((_, i) => (kits[i]!.track.length ? [i] : []))
+  const bit = (o: TrackOption) => (o.family && useful(o) ? 1 << FAMILIES.indexOf(o.family) : 0)
+  const combos = supports.map((i) => {
+    // One combo per family mask: the first, which keeps the earlier options.
+    const byMask = new Map<number, TrackOption[]>()
+    for (const c of combosOf(kits[i]!.track, plan.members[i]!.track)) {
+      const mask = c.reduce((m, o) => m | bit(o), 0)
+      if (!byMask.has(mask)) byMask.set(mask, c)
+    }
+    return [...byMask.entries()]
+  })
+  // Best combos per reachable family mask, support by support.
+  let states = new Map<number, number[]>([[0, []]])
+  for (const list of combos) {
+    const next = new Map<number, number[]>()
+    for (const [mask, chosen] of states)
+      list.forEach(([m], ci) => {
+        const reached = mask | m
+        if (!next.has(reached)) next.set(reached, [...chosen, ci])
+      })
+    states = next
+  }
+  let best: number[] = []
+  let bestCount = -1
+  for (const [mask, chosen] of states)
+    if (bitCount(mask) > bestCount) {
+      bestCount = bitCount(mask)
+      best = chosen
+    }
+
+  const picks: number[][] = plan.members.map(() => [])
+  const autoPicks: Set<number>[] = plan.members.map(() => new Set())
+  supports.forEach((i, si) => {
+    const combo = combos[si]![best[si] ?? 0]?.[1] ?? []
+    picks[i] = combo.map((o) => o.talent)
+    for (const o of combo) if (!plan.members[i]!.track?.includes(o.talent)) autoPicks[i]!.add(o.talent)
+  })
+  return { picks, autoPicks }
+}
+
+export function coverageOf(data: RaidFile, plan: Plan): Coverage {
+  const { rows, byAura } = rowsOf(data)
+  const kits = plan.members.map((m) => kitOf(data, m))
+
+  // What the raid has before any track picks: the best value in each row.
+  const baseBest = new Map<string, number>()
+  plan.members.forEach((m, i) => {
+    for (const a of activeAuras(data, m, kits[i]!, [])) {
+      const row = byAura.get(a.id)
+      if (row) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
+    }
+  })
+  const useful = (option: TrackOption) => {
+    const inRows = optionAuras(data, option.talent).flatMap((a) => {
+      const row = byAura.get(a.id)
+      return row ? [{ a, row }] : []
+    })
+    return !inRows.length || inRows.some(({ a, row }) => auraValue(a, row) > (baseBest.get(row.key) ?? 0))
+  }
+  const { picks, autoPicks } = pickTracks(plan, kits, useful)
+
+  // Every source of every row.
+  const found = new Map<string, Omit<Source, 'state'>[]>()
+  plan.members.forEach((m, i) => {
+    for (const aura of activeAuras(data, m, kits[i]!, picks[i]!)) {
+      const row = byAura.get(aura.id)
+      if (!row) continue
+      found.set(row.key, [...(found.get(row.key) ?? []), { member: i, aura, value: auraValue(aura, row) }])
+    }
+  })
+
+  const judge = (row: Row, list: Omit<Source, 'state'>[]): Source[] => {
+    const best = Math.max(0, ...list.map((s) => s.value))
+    // One aura that several casters each keep on a unit: every copy counts.
+    const allCount = row.auras.length === 1 && row.auras[0]!.stacksFromSeveralCasters
+    let counted = false
+    return [...list]
+      .sort((a, b) => b.value - a.value || a.member - b.member)
+      .map((s) => {
+        if (s.value < best) return { ...s, state: 'outclassed' as const }
+        if (allCount || !counted) {
+          counted = true
+          return { ...s, state: 'counts' as const }
+        }
+        return { ...s, state: 'doubles' as const }
+      })
+  }
+
+  const coverage: RowCoverage[] = rows.map((row) => {
+    const list = found.get(row.key) ?? []
+    if (!list.length) return { row, status: 'missing', best: 0, sources: [] }
+    let sources: Source[]
+    let groups: number[] | undefined
+    if (row.scope === 'party') {
+      const byGroup = new Map<number, Omit<Source, 'state'>[]>()
+      for (const s of list) {
+        const g = plan.members[s.member]!.group
+        byGroup.set(g, [...(byGroup.get(g) ?? []), s])
+      }
+      groups = [...byGroup.keys()].sort((a, b) => a - b)
+      sources = groups.flatMap((g) => judge(row, byGroup.get(g)!))
+    } else {
+      sources = judge(row, list)
+    }
+    const best = Math.max(...sources.map((s) => s.value))
+    const status = sources.some((s) => s.state !== 'counts') ? 'redundant' : 'covered'
+    return { row, status, best, sources, ...(groups && { groups }) }
+  })
+
+  const byRow = new Map(coverage.map((c) => [c.row.key, c]))
+
+  // The families the picks bring. Options in the family's server group don't stack.
+  const families: FamilyCoverage[] = FAMILIES.map((family) => {
+    const sources: FamilySource[] = []
+    picks.forEach((list, member) => {
+      for (const talent of list) {
+        const option = trackOption(data, talent)
+        if (option?.family !== family) continue
+        const doubles = option.familyGroup !== undefined && sources.some((s) => s.option.familyGroup === option.familyGroup)
+        const counted = optionAuras(data, talent).flatMap((a) => {
+          const row = byAura.get(a.id)
+          const source = row && byRow.get(row.key)?.sources.find((s) => s.member === member && s.aura.id === a.id)
+          return source ? [source.state === 'counts'] : []
+        })
+        sources.push({ member, option, doubles, outclassed: counted.length > 0 && !counted.includes(true) })
+      }
+    })
+    const status = !sources.length ? 'missing' : sources.some((s) => s.doubles) || sources.every((s) => s.outclassed) ? 'redundant' : 'covered'
+    return { family, status, sources }
+  })
+
+  return { rows: coverage, byRow, families, kits, picks, autoPicks }
+}
+
+/**
+ * How many rows a plan improves on another: rows that go from missing to covered, or whose best
+ * value rises (for party rows, a group that gains one), and track families it gains
+ * (`family:<name>`).
+ */
+export function gains(before: Coverage, after: Coverage): string[] {
+  const keys: string[] = []
+  for (const a of after.rows) {
+    const b = before.byRow.get(a.row.key)
+    if (!b || a.status === 'missing') continue
+    const newGroup = (a.groups ?? []).some((g) => !(b.groups ?? []).includes(g))
+    if (a.best > b.best || (a.row.scope === 'party' && newGroup)) keys.push(a.row.key)
+  }
+  after.families.forEach((f, i) => {
+    if (f.status !== 'missing' && before.families[i]?.status === 'missing') keys.push(`family:${f.family}`)
+  })
+  return keys
+}

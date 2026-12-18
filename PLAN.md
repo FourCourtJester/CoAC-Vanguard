@@ -1,0 +1,169 @@
+# Vanguard: Project Plan
+
+A static single-page app for planning Conquest of AzerothCore (CoAC) raids. It's the companion to the [Masterwork gear planner](https://github.com/FourCourtJester/CoAC-Masterwork) and the [Hourglass sim](https://github.com/FourCourtJester/CoAC-Hourglass).
+
+## Why
+
+CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mutually exclusive, so a raid has to choose its composition to bring the most buffs. Vanguard helps a raid leader work out which buffs a roster covers, and where the gaps and clashes are.
+
+## Data
+
+Vanguard reads the data files that Masterwork's update scripts generate. `npm run data` (`scripts/cut-data.ts`) reads Masterwork's `public/data/items.json` (classes, specs, talents) and `auras.json` (schema 1: auras, their exclusive groups and clashes) from a checkout beside this one, or from the path given, and writes the part Vanguard uses to `public/data/raid.json`:
+
+- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, and debuffs that help only the caster are left out;
+- the exclusive groups and clashes between them (clashes from the same caster only are left out);
+- the talents that bring them, and the talent trees' either-or pairs that touch them;
+- the classes and specs, with each support spec's track (Masterwork's `tracks`) as tiers sorted
+  by level: both options, the spells that say what they do, their family and any lockout.
+
+Masterwork credits a buff a class script casts for a talent to that talent and its spec (so only a
+Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from
+the client's ChrSpecs.dbc) with an icon for each on its site (`role_<role>`).
+
+The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
+
+## Architecture
+
+- Vite + React, a single-page app with no backend
+- Data is read as static JSON from `public/data/`
+- No backend and no accounts. Raid plans are saved in the browser's localStorage, as Masterwork saves
+  its characters, and leave the browser only as share links (`src/plan/storage.ts`).
+- A share link carries the whole plan in the address after `#/?` (`src/plan/link.ts`). Opening it, or
+  pasting it into the import box, adds the plan, or replaces the copy with the same plan ID.
+
+## Planner shape
+
+All agreed, and built in the alpha; to be iterated on from there.
+
+**The raid**
+
+- Flex raids are the main raid type: bosses scale from 10 to 40 members, so a plan fills any number
+  of the 40 slots, in any groups, with a raid size counter.
+- The raid is 8 groups of 5. Members are class representations, not players: a class and, once
+  chosen, its spec. No player names. A class with no spec yet counts only what every spec of the
+  class brings.
+- Several plans per browser, switched from the plan bar (one per raid night, say).
+
+**The page**
+
+- Three columns, like Masterwork's character sheet: the spec palette on the left, the groups in the
+  middle (columns of 5, in 2 rows of 4; 4 rows of 2 on narrow screens), and a side panel on the
+  right. The panel edits the selected member, or shows the raid's coverage when none is selected.
+- The palette starts empty: a dropdown adds a class (each option says how many buffs its best spec
+  would add). Each class shown has a heading with its icon (drag it for a member with no spec yet),
+  its name and a close button, then its specs as icons with the buffs each would add and their
+  names. The classes shown are kept in the browser (`vanguard-palette`), not in the plan.
+- The side panel shows a member's group, track and talents, not its spec: the spec is chosen in the
+  palette. Only a member added from a class icon, with no spec yet, gets a spec dropdown there.
+  Either-or talents are boxed together.
+- Coverage is split. A strip under the raid, beside the support box, has a tile for each support
+  track family and each raid stat: dark while missing, lit green when covered, amber when a source
+  is wasted, dashed while a hovered spec would add it. Clicking a tile shows its details in the side
+  panel (who in the raid brings it and, for a family, every support's option of it) and dims the
+  specs that don't bring it. The side panel lists the rest: the other raid buffs, party buffs and
+  debuffs.
+- Each coverage row is: its status, the icons of the classes in the raid that bring it (click one
+  for that member), its name and value; then what it does, from the text of the aura that counts
+  (or the largest it could have), cut where the text stops being about the raid, its numbers picked
+  out; then every aura that could fill it (for a row of one aura, every class), in the class
+  dropdown's order and coloured by class, with the class (and specs, when only some) as tooltip.
+  The darkest class colours are lightened for text, there, in the palette and on the slots.
+- Roles: the raid's heading counts its tanks, healers, damage and supports (supports amber under
+  two), each slot shows its member's role icon, and each palette spec has its role at the icon's top
+  left.
+- The member panel: spec and class in the class colour, the group as a full-width dropdown,
+  section headings in gold, and room between the lines.
+- The top bar is Masterwork's: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`) and the title in gold, the companion sites, then a help button (how to use the
+  planner, the fan-project note and the links to the source and issues), CoAC's crest linking to its
+  site, and GitHub. Action buttons are icons with tooltips, as in Masterwork: New plan is the gold
+  primary button, red on hover marks delete, close and remove, blue marks sharing.
+- CoAC's landing video plays, dimmed, behind the raid groups, as behind Masterwork's stats
+  (hotlinked from CoAC's site, left out for reduced motion, hidden if it fails to load).
+- Tooltips are the site's own (`data-tip`), as Masterwork's are.
+- Native drag and drop (palette to slot, slot to slot to move or swap, off the grid to remove), and
+  click a spec then a slot, for touch screens and keyboards. No drag and drop library.
+- One page, no routing: the address is used only for share links.
+- A full-screen app, as Masterwork is: the page never scrolls, and each panel scrolls inside
+  itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
+  measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
+  16px apart, at most 1680px wide. The raid's slots share the panel's height. Under the palette,
+  as under Masterwork's left column and in one row with the coverage strip, are two side boxes: the
+  changelog's latest entry (click it for them all; `src/changelog.ts`, an entry for each change
+  players would notice) and the support links. Smaller screens come after;
+  under 1201px wide the page scrolls for now.
+
+**Buffs**
+
+- Every buff is either party-wide (it reaches only the caster's group, so the group a member is in
+  matters) or raid-wide, as its spell says. Raid buffs are shown in the side panel; party buffs on
+  each group.
+- Coverage is by row, not by spell. A row is the auras that compete for one place: the server's
+  stat groups, where all stay on but only the largest counts (attack power, crit, haste, hit, damage
+  done and so on); families of auras that won't stack, by clash or shared group; and single auras
+  (one spell, a second caster wasted; auras with the same name from the same classes are one row).
+  Each row is missing, covered or redundant, and each source in it counts, doubles another or is
+  outclassed by a larger one. Party rows are judged per group. Raid buffs, party buffs and debuffs on
+  the enemy each have a tab.
+- Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
+  many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
+- Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
+  listed; optional picks (buffs from talents) are toggles, off by default; one-of-a-set choices are
+  segmented controls. Of two talents the talent window lets a character learn only one of, the
+  first in the data is on, and switching the other on switches it off. Optional picks start **on**: a raid leader turns off what a player doesn't take,
+  rather than turning on every talent. A share link stores only the changes (`x<talent>` for a pick
+  turned off, `t<talent>` for a track option chosen by hand).
+- Racial buffs aren't counted, Draenei's included.
+
+**Supports**
+
+- Supports aren't a separate kind of member: they're placed and their kit is chosen the same way as
+  every other spec's. A support spec has everything its class brings, optional picks included, and
+  the support track on top.
+- The track is what makes supports matter: its buffs are raid-wide considerations, and only support
+  specs have the track. No other spec is thought to bring anything like it (to be confirmed against
+  the data).
+- The track is tiers at levels 20, 30, 40 and 50, each a choice of two options. A support picks one
+  option per tier, so one support brings 4 of the 8 track buffs and two supports can bring all 8;
+  with none, the raid has none of them. The level 50 tier (Neptulon's Wrath and its equivalents,
+  Bloodlust and its equivalents) matters most, but every tier counts. Two supports is close to
+  mandatory.
+- The supports are Ancestry Barbarian, Wind Stormbringer, Inspiration Guardian, Fleshweaver
+  Bloodmage, Farstrider Ranger and Grovekeeper Primalist.
+- Each option belongs to one of 8 families, from Masterwork: burst haste (Bloodlust and its
+  equivalents), raid cooldown (Neptulon's Wrath and its equivalents, which leave Exhaustion),
+  damage taken, attack and spell power, crit, haste, hit and armor. Tiers don't line up across
+  specs (Ranger's are in another order, and two specs start at 15), so Vanguard picks every
+  support's track together: it tries each support's combinations and keeps the one that brings the
+  most families, counting an option only when it adds something the rest of the raid doesn't
+  already beat. Picks made by hand stay; ties keep each tier's first option. "Let Vanguard pick"
+  undoes the hand picks.
+- Coverage shows the 8 families above the tabs: missing, covered, or redundant (a second pick in a
+  family whose options don't stack, or picks that are all outclassed).
+
+**Releases**
+
+- Work happens on a branch, and a pull request to `main` publishes it. `src/changelog.ts` gets an
+  entry with every merge, as in Masterwork, from the first release.
+
+## Phases
+
+1. **Skeleton.** Repo, license, deploy and build. Done.
+2. **Roster.** The palette, the groups and the side panel: placing, moving and removing members.
+   Done (alpha).
+3. **Buff model.** Which buffs each class and spec provides, party or raid, their exclusive groups,
+   the optional picks and the support track. Done (alpha), with the gaps in
+   [docs/masterwork-requests.md](docs/masterwork-requests.md).
+4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks. Done
+   (alpha).
+5. **Alpha feedback.** Iterate on the layout and the rules from use, and pick up Masterwork's fixes.
+
+## Open questions
+
+1. The track's crit, haste, hit and armor options share the server's stat groups with buffs other
+   specs bring, so a support's 5% outclasses another spec's 3%. Vanguard counts the largest, as the
+   server does; worth checking in game.
+2. Gutpiercer lowers the damage its target takes by 2% where the other track debuffs raise it: the
+   server never patches it as it does the others, so Vanguard counts it as the server has it. Worth
+   checking in game.
+3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
+   and name).

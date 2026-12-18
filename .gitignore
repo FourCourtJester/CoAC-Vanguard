@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# Data copied from Masterwork's build (see README)
+public/data/*.json.tmp

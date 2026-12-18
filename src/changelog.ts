@@ -1,0 +1,43 @@
+/**
+ * What's changed, newest first, for the planner's Changelog box, as in Masterwork. Add an entry
+ * when something players would notice ships: a short headline, then the details.
+ */
+export interface ChangelogEntry {
+  /** YYYY-MM-DD. */
+  date: string
+  headline: string
+  changes: string[]
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-12-18',
+    headline: 'Roles',
+    changes: [
+      'The raid heading counts its tanks, healers, damage and supports, and every member and spec shows its role icon, from the game’s group finder.',
+      'Buff values and descriptions now agree: the descriptions give the numbers at level 60, as the server does.',
+      'Frenzy and other buffs a talent gives through a class script now come only from that talent’s spec.',
+      'Groups 5 to 8 keep their headings clear of the groups above on smaller screens: the raid scrolls instead.',
+    ],
+  },
+  {
+    date: '2026-12-18',
+    headline: 'Coverage at a glance',
+    changes: [
+      'A strip under the raid has a tile for each support track family and each raid stat: dark while missing, green when the raid has it, amber when a source is wasted. Click one for its details.',
+      'Each buff in the coverage list says what it does, with its numbers picked out, and names every aura that could bring it, coloured by class.',
+      'The member panel shows the spec in its class colour, boxes either-or talents together and gives everything more room.',
+      'A help button in the top bar explains the planner, and CoAC’s crest links to its site.',
+    ],
+  },
+  {
+    date: '2026-12-18',
+    headline: 'Vanguard alpha',
+    changes: [
+      'Plan raids of up to 40 in 8 groups of 5: add classes from the list, then drag a spec into a group or click it and then a slot.',
+      'See which buffs and debuffs the raid brings, misses or doubles up, raid-wide and per group, from Masterwork’s class data.',
+      'Supports pick their 4 track options to cover what the raid lacks, two supports sharing the work; pick one by hand to override.',
+      'Turn off optional talents a player won’t take. Plans are saved in the browser and shared as links.',
+    ],
+  },
+]

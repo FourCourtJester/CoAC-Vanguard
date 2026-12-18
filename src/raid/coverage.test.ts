@@ -1,0 +1,261 @@
+import { describe, expect, it } from 'vitest'
+import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
+import type { Member, Plan } from '../plan/plan.ts'
+import { coverageOf, gains } from './coverage.ts'
+import { kitOf, talentGroups, talentOn } from './kit.ts'
+import { buildRows } from './rows.ts'
+import { familyOptions, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
+
+// Two classes: Warrior-like class 1 (spec 10 support, spec 11 not) and class 2 (spec 20).
+const aura = (id: number, name: string, value: number, extra: Partial<RaidAura> = {}): RaidAura => ({
+  id,
+  name,
+  kind: 'buff',
+  target: 'raid',
+  targets: ['raid'],
+  stacksFromSeveralCasters: false,
+  providers: [],
+  effects: [{ aura: 1, auraName: 'MOD_CRIT_PCT', misc: 0, value, target: 'raid', category: 'crit' }],
+  ...extra,
+})
+const crit = (id: number, name: string, value: number, providers: RaidAura['providers']) =>
+  aura(id, name, value, {
+    providers,
+    effects: [{ aura: 1, auraName: 'MOD_CRIT_PCT', misc: 0, value, target: 'raid', category: 'crit', sameEffectGroup: 900 }],
+  })
+
+const option = (talent: number, name: string, family: TrackFamily, familyGroup?: number): TrackOption => ({
+  talent,
+  name,
+  family,
+  ...(familyGroup !== undefined && { familyGroup }),
+  spells: [],
+})
+
+const data: RaidFile = {
+  schemaVersion: 2,
+  dataVersion: 'test',
+  release: 'test',
+  level: 60,
+  classes: [
+    {
+      id: 1,
+      name: 'One',
+      specs: [
+        { id: 10, name: 'Support', track: [{ choiceGroup: 5, level: 50, options: [option(101, 'Lust', 'burstHaste', 77), option(102, 'Wrath', 'raidCooldown')] }] },
+        { id: 11, name: 'Other' },
+      ],
+    },
+    { id: 2, name: 'Two', specs: [{ id: 20, name: 'Twenty' }] },
+  ],
+  talents: {
+    101: { id: 101, name: 'Lust', classId: 1, spec: 10, choiceGroup: 5, level: 50 },
+    102: { id: 102, name: 'Wrath', classId: 1, spec: 10, choiceGroup: 5, level: 50 },
+    201: { id: 201, name: 'Sharp Eye', classId: 2 },
+    203: { id: 203, name: 'Keen Edge', classId: 2 },
+    202: { id: 202, name: 'Granted', classId: 2, automatic: true },
+  },
+  auras: [
+    crit(1, 'Big Crit', 5, [{ classId: 1, via: 'class' }]),
+    crit(2, 'Small Crit', 3, [{ classId: 2, talent: 201, via: 'talent' }]),
+    aura(3, 'Lust Buff', 30, { providers: [{ classId: 1, specs: [10], talent: 101, via: 'talent' }] }),
+    aura(4, 'Party Song', 10, { target: 'party', targets: ['party'], providers: [{ classId: 2, via: 'class' }] }),
+    aura(5, 'Granted Aura', 2, { providers: [{ classId: 2, talent: 202, via: 'talent' }] }),
+    aura(8, 'Keen Buff', 1, { providers: [{ classId: 2, talent: 203, via: 'talent' }] }),
+    aura(6, 'Bleed', 4, {
+      kind: 'debuff',
+      target: 'enemy',
+      targets: ['enemy'],
+      stacksFromSeveralCasters: true,
+      providers: [{ classId: 2, via: 'class' }],
+      effects: [{ aura: 2, auraName: 'MOD_DAMAGE_PERCENT_TAKEN', misc: 0, value: 4, target: 'enemy', hostile: true, category: 'damageTaken' }],
+    }),
+  ],
+  groups: { 900: { id: 900, rule: 'exclusiveSameEffect', auraTypeNames: ['MOD_CRIT_PCT'] } },
+  clashes: [],
+  choices: [[201, 203]],
+}
+
+const plan = (members: Member[]): Plan => ({ id: 'ptest1', name: 'T', members })
+const row = (p: Plan, title: string) => coverageOf(data, p).rows.find((r) => r.row.title === title)!
+
+describe('rows', () => {
+  it('puts auras of one same-effect group in one row, titled by its stat', () => {
+    const { rows } = buildRows(data)
+    const critRow = rows.find((r) => r.title === 'Critical strike')
+    expect(critRow?.auras.map((a) => a.id)).toEqual([1, 2])
+    expect(rows.find((r) => r.title === 'Bleed')?.scope).toBe('enemy')
+    expect(rows.find((r) => r.title === 'Party Song')?.scope).toBe('party')
+  })
+})
+
+describe('kits', () => {
+  it('splits what a member always has from optional talents and the track', () => {
+    const kit = kitOf(data, { classId: 2, specId: 20, group: 1 })
+    expect(kit.always.map((a) => a.name)).toEqual(['Party Song', 'Granted Aura', 'Bleed'])
+    expect(kit.optional.map((o) => o.talent.name)).toEqual(['Keen Edge', 'Sharp Eye'])
+    expect(kitOf(data, { classId: 1, specId: 10, group: 1 }).track).toHaveLength(1)
+    expect(kitOf(data, { classId: 1, specId: 11, group: 1 }).track).toHaveLength(0)
+  })
+})
+
+describe('coverage', () => {
+  it('counts the largest of a row and marks the smaller outclassed', () => {
+    const r = row(plan([{ classId: 1, specId: 11, group: 1 }, { classId: 2, specId: 20, group: 2 }]), 'Critical strike')
+    expect(r.status).toBe('redundant')
+    expect(r.best).toBe(5)
+    expect(r.sources.map((s) => [s.aura.name, s.state])).toEqual([
+      ['Big Crit', 'counts'],
+      ['Small Crit', 'outclassed'],
+    ])
+  })
+
+  it('counts an optional talent until it is switched off', () => {
+    expect(row(plan([{ classId: 2, specId: 20, group: 1 }]), 'Critical strike').status).toBe('covered')
+    expect(row(plan([{ classId: 2, specId: 20, group: 1, off: [201] }]), 'Critical strike').status).toBe('missing')
+  })
+
+  it('takes one talent of an either-or pair: the first, unless it is switched off', () => {
+    const member = { classId: 2, specId: 20, group: 1 }
+    const kit = kitOf(data, member)
+    expect([talentOn(data, member, kit, 201), talentOn(data, member, kit, 203)]).toEqual([true, false])
+    const other = { ...member, off: [201] }
+    expect([talentOn(data, other, kit, 201), talentOn(data, other, kit, 203)]).toEqual([false, true])
+    expect(row(plan([member]), 'Keen Buff').status).toBe('missing')
+    expect(row(plan([other]), 'Keen Buff').status).toBe('covered')
+  })
+
+  it('marks a second source of the same value as doubling', () => {
+    const r = row(plan([{ classId: 1, specId: 11, group: 1 }, { classId: 1, specId: 11, group: 2 }]), 'Critical strike')
+    expect(r.sources.map((s) => s.state)).toEqual(['counts', 'doubles'])
+  })
+
+  it('lets every copy count for an aura several casters keep up', () => {
+    const r = row(plan([{ classId: 2, specId: 20, group: 1 }, { classId: 2, specId: 20, group: 2 }]), 'Bleed')
+    expect(r.status).toBe('covered')
+  })
+
+  it('counts party rows group by group', () => {
+    const r = row(plan([{ classId: 2, specId: 20, group: 1 }, { classId: 2, specId: 20, group: 3 }]), 'Party Song')
+    expect(r.status).toBe('covered')
+    expect(r.groups).toEqual([1, 3])
+    const same = row(plan([{ classId: 2, specId: 20, group: 1 }, { classId: 2, specId: 20, group: 1 }]), 'Party Song')
+    expect(same.status).toBe('redundant')
+  })
+})
+
+describe('support track', () => {
+  // A second support spec whose tiers don't line up with the first's.
+  const withSecond = (extra: Partial<RaidFile> = {}): RaidFile => ({
+    ...data,
+    classes: [
+      ...data.classes,
+      {
+        id: 3,
+        name: 'Three',
+        specs: [
+          {
+            id: 30,
+            name: 'Support Two',
+            track: [
+              { choiceGroup: 6, level: 40, options: [option(301, 'Track Crit', 'crit', 78), option(302, 'Track Hit', 'hit', 79)] },
+              { choiceGroup: 7, level: 50, options: [option(303, 'Lust Two', 'burstHaste', 77), option(304, 'Wrath Two', 'raidCooldown')] },
+            ],
+          },
+        ],
+      },
+    ],
+    auras: [...data.auras, crit(9, 'Track Crit Buff', 5, [{ classId: 3, specs: [30], talent: 301, via: 'talent' }])],
+    ...extra,
+  })
+
+  // The first support's class brings Big Crit 5 already, so Track Crit adds nothing.
+  it('picks for every support together, to bring the most families', () => {
+    const cov = coverageOf(withSecond(), plan([{ classId: 1, specId: 10, group: 1 }, { classId: 3, specId: 30, group: 2 }]))
+    expect(cov.picks).toEqual([[101], [302, 304]])
+    expect(cov.families.filter((f) => f.status !== 'missing').map((f) => f.family)).toEqual(['burstHaste', 'raidCooldown', 'hit'])
+  })
+
+  it('passes over an option that adds nothing to what the raid has', () => {
+    const cov = coverageOf(withSecond(), plan([{ classId: 3, specId: 30, group: 1 }, { classId: 1, specId: 11, group: 2 }]))
+    expect(cov.picks[0]).toEqual([302, 303])
+  })
+
+  it('marks a family whose options share a server group as doubled', () => {
+    const cov = coverageOf(withSecond(), plan([{ classId: 1, specId: 10, group: 1, track: [101] }, { classId: 3, specId: 30, group: 2, track: [303] }]))
+    const lust = cov.families.find((f) => f.family === 'burstHaste')!
+    expect(lust.status).toBe('redundant')
+    expect(lust.sources.map((s) => s.doubles)).toEqual([false, true])
+  })
+
+  it('gives two supports different options, and keeps a pick made by hand', () => {
+    const two = coverageOf(data, plan([{ classId: 1, specId: 10, group: 1 }, { classId: 1, specId: 10, group: 2 }]))
+    expect(two.picks).toEqual([[101], [102]])
+    expect(two.autoPicks.every((s) => s.size === 1)).toBe(true)
+    const byHand = coverageOf(data, plan([{ classId: 1, specId: 10, group: 1 }, { classId: 1, specId: 10, group: 2, track: [101] }]))
+    expect(byHand.picks).toEqual([[102], [101]])
+    expect(byHand.autoPicks[1]?.size).toBe(0)
+  })
+})
+
+describe('gains', () => {
+  it('lists the rows a new member fills or raises', () => {
+    const before = coverageOf(data, plan([{ classId: 2, specId: 20, group: 1 }]))
+    const after = coverageOf(data, plan([{ classId: 2, specId: 20, group: 1 }, { classId: 1, specId: 11, group: 2 }]))
+    const keys = gains(before, after).map((k) => after.byRow.get(k)!.row.title)
+    expect(keys).toContain('Critical strike')
+    expect(keys).not.toContain('Bleed')
+  })
+
+  it('lists the track families a support brings', () => {
+    const before = coverageOf(data, plan([]))
+    const after = coverageOf(data, plan([{ classId: 1, specId: 10, group: 1 }]))
+    expect(gains(before, after)).toContain('family:burstHaste')
+  })
+})
+
+describe('talent groups', () => {
+  it('puts an either-or pair together, and names a partner that adds nothing', () => {
+    const kit = kitOf(data, { classId: 2, specId: 20, group: 1 })
+    const groups = talentGroups(data, kit.optional).map((g) => ({ talents: g.talents.map((o) => o.talent.id), partner: g.partner?.id }))
+    expect(groups).toContainEqual({ talents: [203, 201], partner: undefined })
+    const alone = talentGroups(data, kit.optional.filter((o) => o.talent.id === 201))
+    expect(alone).toEqual([{ talents: [expect.objectContaining({ talent: expect.objectContaining({ id: 201 }) })], partner: data.talents[203] }])
+  })
+})
+
+describe('row text', () => {
+  it('lists a row of several auras by class order, and a row of one aura by its classes', () => {
+    const crit = row(plan([]), 'Critical strike')
+    expect(rowSourceNames(data, crit).map((n) => [n.name, n.tip])).toEqual([
+      ['Big Crit', 'One'],
+      ['Small Crit', 'Two'],
+    ])
+    expect(rowSourceNames(data, row(plan([]), 'Lust Buff')).map((n) => [n.name, n.tip])).toEqual([['One', 'One: Support']])
+  })
+
+  it("describes a row by the counting aura's text, cut where it stops being about the raid", () => {
+    const withText = (a: RaidAura, text: string) => ({ ...a, text })
+    const big = withText(data.auras[0]!, 'Raises crit by 5%. Does not stack with similar effects.')
+    const small = withText(data.auras[1]!, 'Raises crit by 3% within 40 yards.')
+    const rc = { ...row(plan([]), 'Critical strike'), sources: [] }
+    expect(rowDescription({ ...rc, row: { ...rc.row, auras: [small, big] } })).toBe('Raises crit by 5%.')
+    expect(rowDescription({ ...rc, best: 3, row: { ...rc.row, auras: [small, big] }, sources: [{ member: 0, aura: small, value: 3, state: 'counts' }] })).toBe(
+      'Raises crit by 3% within 40 yards.',
+    )
+    expect(raidText(withText(data.auras[0]!, 'Big Crit'))).toBeUndefined()
+    expect(splitNumbers('by 3% within 40 yards').filter((p) => p.number).map((p) => p.text)).toEqual(['3%', '40'])
+  })
+})
+
+describe('coverage strip', () => {
+  it('tiles the raid stats and families, and finds every option of a family', () => {
+    const coverage = coverageOf(data, plan([]))
+    const stats = stripRows(coverage)
+    expect(stats.map((r) => r.row.title)).toEqual(['Critical strike'])
+    expect(isStripKey(coverage, stats[0]!.row.key)).toBe(true)
+    expect(isStripKey(coverage, 'family:crit')).toBe(true)
+    expect(isStripKey(coverage, row(plan([]), 'Party Song').row.key)).toBe(false)
+    expect(familyOptions(data, 'burstHaste').map((o) => [o.option.name, o.tip])).toEqual([['Lust', 'One: Support']])
+  })
+})

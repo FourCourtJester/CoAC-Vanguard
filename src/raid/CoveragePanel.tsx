@@ -1,0 +1,232 @@
+import { Fragment, useState } from 'react'
+import type { RaidFile } from '../data/raidFile.ts'
+import type { Plan } from '../plan/plan.ts'
+import { GameIcon } from '../ui/GameIcon.tsx'
+import { FAMILY_LABELS, type Coverage, type FamilyCoverage, type RowCoverage } from './coverage.ts'
+import { CoverageRow, NumberedText } from './CoverageRow.tsx'
+import { formatValue, optionText, textColor } from './format.ts'
+import { classOf, memberName, pickIcon } from './labels.ts'
+import { familyKey, familyOptions, isStripKey } from './rowText.ts'
+import { rowKind, type RowKind, type RowScope } from './rows.ts'
+
+export interface Preview {
+  name: string
+  /** Rows the previewed entry would fill or raise. */
+  adds: Set<string>
+  /** Rows where it would only double or be outclassed. */
+  doubles: Set<string>
+}
+
+export interface CoveragePanelProps {
+  data: RaidFile
+  plan: Plan
+  coverage: Coverage
+  preview?: Preview
+  highlight?: string
+  onHighlight: (key: string | undefined) => void
+  onSelectMember: (index: number) => void
+}
+
+const TABS: { scope: RowScope; label: string }[] = [
+  { scope: 'raid', label: 'Raid' },
+  { scope: 'party', label: 'Party' },
+  { scope: 'enemy', label: 'Debuffs' },
+]
+
+type Filter = 'all' | 'missing' | 'have'
+
+const KIND_HEADINGS: Record<RowKind, { label: string; hint: string }> = {
+  stat: { label: 'Stats: the largest counts', hint: 'The server lets these stack, but only the largest of each counts.' },
+  family: { label: 'One of each', hint: "These won't stack: one source of each is enough." },
+  single: { label: 'Other buffs', hint: 'One spell each. A second copy from another caster is wasted.' },
+}
+
+/** The raid's coverage, row by row: who brings what, and what's missing or wasted. A strip tile's
+ * details take the panel's place while it's selected. */
+export function CoveragePanel({ data, plan, coverage, preview, highlight, onHighlight, onSelectMember }: CoveragePanelProps) {
+  const [scope, setScope] = useState<RowScope>('raid')
+  const [filter, setFilter] = useState<Filter>('all')
+
+  if (isStripKey(coverage, highlight)) {
+    return (
+      <section className="coverage" aria-label="Coverage">
+        <div className="coverage-detail-head">
+          <h2 className="panel-title">Coverage</h2>
+          <button type="button" className="link-button small" onClick={() => onHighlight(undefined)}>
+            Back to the list
+          </button>
+        </div>
+        <div className="coverage-detail">
+          {highlight!.startsWith('family:') ? (
+            <FamilyDetail data={data} plan={plan} family={coverage.families.find((f) => familyKey(f.family) === highlight)!} onSelectMember={onSelectMember} />
+          ) : (
+            <StatDetail data={data} plan={plan} rc={coverage.byRow.get(highlight!)!} onSelectMember={onSelectMember} />
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  // The raid's stats are tiles in the strip under the raid.
+  const listed = (r: RowCoverage) => !(r.row.scope === 'raid' && rowKind(r.row) === 'stat')
+  const rows = coverage.rows.filter(
+    (r) => listed(r) && r.row.scope === scope && (filter === 'all' || (filter === 'missing' ? r.status === 'missing' : r.status !== 'missing')),
+  )
+
+  return (
+    <section className="coverage" aria-label="Coverage">
+      <h2 className="panel-title">Coverage</h2>
+      {preview && (
+        <p className="preview-note small">
+          <strong>{preview.name}</strong> would add {preview.adds.size} {preview.adds.size === 1 ? 'buff' : 'buffs'}
+          {preview.doubles.size > 0 && <> and double {preview.doubles.size}</>}.
+        </p>
+      )}
+      <div className="tabs" role="tablist">
+        {TABS.map((t) => {
+          const all = coverage.rows.filter((r) => listed(r) && r.row.scope === t.scope)
+          const have = all.filter((r) => r.status !== 'missing').length
+          return (
+            <button key={t.scope} type="button" role="tab" aria-selected={scope === t.scope} className={scope === t.scope ? 'active' : ''} onClick={() => setScope(t.scope)}>
+              {t.label} <span className="muted small">{have}/{all.length}</span>
+            </button>
+          )
+        })}
+      </div>
+      <hr className="panel-rule" />
+      <label className="coverage-filter small muted">
+        Show
+        <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+          <option value="all">All</option>
+          <option value="missing">Missing only</option>
+          <option value="have">What the raid has</option>
+        </select>
+      </label>
+      <ul className="coverage-rows">
+        {rows.map((rc, i) => {
+          const key = rc.row.key
+          const kind = rowKind(rc.row)
+          const heading = i === 0 || rowKind(rows[i - 1]!.row) !== kind ? KIND_HEADINGS[kind] : undefined
+          const marks = `${preview?.adds.has(key) ? ' would-add' : ''}${preview?.doubles.has(key) ? ' would-double' : ''}${highlight === key ? ' highlighted' : ''}`
+          return (
+            <Fragment key={key}>
+              {heading && (
+                <li className="coverage-kind small muted" data-tip={heading.hint}>
+                  {heading.label}
+                </li>
+              )}
+              <CoverageRow
+                data={data}
+                plan={plan}
+                rc={rc}
+                marks={marks}
+                highlighted={highlight === key}
+                onHighlight={() => onHighlight(highlight === key ? undefined : key)}
+                onSelectMember={onSelectMember}
+              />
+            </Fragment>
+          )
+        })}
+        {rows.length === 0 && <li className="muted small">Nothing to show.</li>}
+      </ul>
+    </section>
+  )
+}
+
+const STATE_TEXT = { counts: 'Counts', doubles: 'Doubles another', outclassed: 'Outclassed' } as const
+
+/** A raid stat's tile, opened: the row as in the list, then who in the raid brings it. */
+function StatDetail({ data, plan, rc, onSelectMember }: { data: RaidFile; plan: Plan; rc: RowCoverage; onSelectMember: (index: number) => void }) {
+  return (
+    <>
+      <ul className="coverage-rows detail-rows">
+        <CoverageRow data={data} plan={plan} rc={rc} highlighted onHighlight={() => {}} onSelectMember={onSelectMember} />
+      </ul>
+      <h3 className="detail-heading">In the raid</h3>
+      {rc.sources.length ? (
+        <ul className="detail-list">
+          {[...rc.sources]
+            .sort((a, b) => b.value - a.value)
+            .map((s) => {
+              const m = plan.members[s.member]!
+              const cls = classOf(data, m.classId)
+              return (
+                <li key={`${s.member}:${s.aura.id}`}>
+                  <button type="button" className="detail-member" onClick={() => onSelectMember(s.member)}>
+                    <GameIcon icon={pickIcon(data, m)} name={memberName(data, m)} color={cls?.color} size={22} />
+                    <span className="detail-member-text">
+                      <span style={{ color: textColor(cls?.color) }}>{memberName(data, m)}</span>
+                      <span className="muted small">
+                        {s.aura.name}, group {m.group}
+                      </span>
+                    </span>
+                    <span className="detail-member-value">
+                      {formatValue(rc.row, s.value)}
+                      <span className={`aura-state small ${s.state}`}>{STATE_TEXT[s.state]}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+        </ul>
+      ) : (
+        <p className="muted small">Nobody in the raid brings it.</p>
+      )}
+    </>
+  )
+}
+
+/** A support track family's tile, opened: what the raid's supports pick, then every option of it. */
+function FamilyDetail({ data, plan, family, onSelectMember }: { data: RaidFile; plan: Plan; family: FamilyCoverage; onSelectMember: (index: number) => void }) {
+  return (
+    <>
+      <div className="coverage-row-head detail-title">
+        <span className={`status-dot ${family.status}`} aria-label={family.status} />
+        <strong>{FAMILY_LABELS[family.family]}</strong>
+      </div>
+      <p className="muted small">
+        A support track family: its options don&rsquo;t stack, so one in the raid is enough. One support brings 4 of the 8
+        families.
+      </p>
+      <h3 className="detail-heading">In the raid</h3>
+      {family.sources.length ? (
+        <ul className="detail-list">
+          {family.sources.map((s) => {
+            const m = plan.members[s.member]!
+            const cls = classOf(data, m.classId)
+            return (
+              <li key={`${s.member}:${s.option.talent}`}>
+                <button type="button" className="detail-member" onClick={() => onSelectMember(s.member)}>
+                  <GameIcon icon={s.option.icon} name={s.option.name} size={22} />
+                  <span className="detail-member-text">
+                    <span>{s.option.name}</span>
+                    <span className="small" style={{ color: textColor(cls?.color) }}>
+                      {memberName(data, m)}
+                    </span>
+                  </span>
+                  <span className={`aura-state small ${s.doubles ? 'doubles' : s.outclassed ? 'outclassed' : 'counts'}`}>
+                    {s.doubles ? 'Doubles another' : s.outclassed ? 'Outclassed' : 'Counts'}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="muted small">No support in the raid picks it.</p>
+      )}
+      <h3 className="detail-heading">Options</h3>
+      <ul className="detail-list">
+        {familyOptions(data, family.family).map((o) => (
+          <li key={`${o.specId}:${o.option.talent}`} className="detail-option">
+            <span style={{ color: o.color }} data-tip={o.tip}>
+              {o.option.name}
+            </span>
+            <span className="muted small"> · {o.tip}</span>
+            <NumberedText text={optionText(o.option)} className="coverage-desc small muted" />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

@@ -1,0 +1,219 @@
+import type { RaidAura, RaidFile } from '../data/raidFile.ts'
+import { GROUP_COUNT, type Member, type Plan } from '../plan/plan.ts'
+import { GameIcon } from '../ui/GameIcon.tsx'
+import { Icon } from '../ui/icons.tsx'
+import { RoleIcon } from '../ui/RoleIcon.tsx'
+import { FAMILY_LABELS, rowsOf, type Coverage } from './coverage.ts'
+import { auraValue } from './rows.ts'
+import { auraState, formatValue, optionText, plainText, textColor } from './format.ts'
+import { optionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
+import { classOf, pickIcon, pickName, ROLE_LABELS, specOf } from './labels.ts'
+import { groupIsFull, removeMember, updateMember } from './members.ts'
+
+export interface MemberPanelProps {
+  data: RaidFile
+  plan: Plan
+  coverage: Coverage
+  index: number
+  onChange: (plan: Plan) => void
+  onClose: () => void
+}
+
+/** Edit one member: its spec and group, its optional talents and a support's track. */
+export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: MemberPanelProps) {
+  const member = plan.members[index]
+  if (!member) return null
+  const cls = classOf(data, member.classId)
+  const spec = specOf(data, member)
+  const kit = coverage.kits[index]!
+  const picks = coverage.picks[index] ?? []
+  const auto = coverage.autoPicks[index] ?? new Set<number>()
+  const update = (m: Member) => onChange(updateMember(plan, index, m))
+
+  const auraLine = (aura: RaidAura) => {
+    const row = rowsOf(data).byAura.get(aura.id)
+    const state = auraState(data, plan, coverage, index, aura)
+    const value = row ? auraValue(aura, row) : 0
+    return (
+      <li key={aura.id} className={`aura-line ${state.state}`} data-tip={aura.text ? `${aura.name}\n${plainText(aura.text)}` : aura.name}>
+        <GameIcon icon={aura.icon} name={aura.name} size={20} />
+        <span className="aura-name">
+          {aura.name}
+          {row && row.title !== aura.name && <span className="muted small"> · {row.title}</span>}
+        </span>
+        {row && <span className="aura-value small">{formatValue(row, value)}</span>}
+        <span className={`aura-state small ${state.state}`}>{state.text}</span>
+      </li>
+    )
+  }
+
+  const talentItem = (o: OptionalTalent) => {
+    const partnerId = partnerOf(data, o.talent.id)
+    const on = talentOn(data, member, kit, o.talent.id)
+    return (
+      <li key={o.talent.id}>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(e) => {
+              const next = new Set(member.off ?? [])
+              if (e.target.checked) {
+                next.delete(o.talent.id)
+                // Its either-or partner goes, as in the game's talent window.
+                if (partnerId !== undefined) next.add(partnerId)
+              } else {
+                next.add(o.talent.id)
+              }
+              const { off: _old, ...rest } = member
+              update(next.size ? { ...rest, off: [...next].sort((a, b) => a - b) } : rest)
+            }}
+          />
+          <GameIcon icon={o.talent.icon} name={o.talent.name} size={20} />
+          {o.talent.name}
+        </label>
+        <ul className="aura-lines">{o.auras.map(auraLine)}</ul>
+      </li>
+    )
+  }
+
+  return (
+    <section className="member-panel" aria-label="Member">
+      <div className="member-head">
+        <GameIcon icon={pickIcon(data, member)} name={pickName(data, member)} color={cls?.color} size={36} />
+        <div className="member-title">
+          <strong style={{ color: textColor(cls?.color) }}>{spec?.name ?? cls?.name}</strong>
+          <span className="muted small member-sub">
+            {spec?.role && <RoleIcon role={spec.role} size={16} />}
+            {spec ? `${cls?.name}${spec.role ? ` · ${ROLE_LABELS[spec.role]}` : ''}` : 'No spec yet'}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="icon-button icon-button-danger"
+          onClick={() => {
+            onChange(removeMember(plan, index))
+            onClose()
+          }}
+          aria-label="Take out of the raid"
+          data-tip="Take out of the raid"
+        >
+          <Icon name="trash" />
+        </button>
+        <button type="button" className="icon-button icon-button-danger" onClick={onClose} aria-label="Close" data-tip="Back to the raid's coverage">
+          <Icon name="x" />
+        </button>
+      </div>
+
+      <div className="member-fields">
+        {/* The spec is chosen in the palette; a member added from the class icon picks one here. */}
+        {member.specId === undefined && (
+          <select
+            aria-label="Spec"
+            value=""
+            onChange={(e) => {
+              // Talents and track picks belong to a spec: it starts from its defaults.
+              const { off: _off, track: _track, ...rest } = member
+              if (e.target.value) update({ ...rest, specId: Number(e.target.value) })
+            }}
+          >
+            <option value="">Choose a spec…</option>
+            {cls?.specs.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+                {s.track ? ' (support)' : ''}
+              </option>
+            ))}
+          </select>
+        )}
+        <select aria-label="Group" value={member.group} onChange={(e) => update({ ...member, group: Number(e.target.value) })}>
+          {Array.from({ length: GROUP_COUNT }, (_, g) => g + 1).map((g) => (
+            <option key={g} value={g} disabled={g !== member.group && groupIsFull(plan, g)}>
+              Group {g}
+              {g !== member.group && groupIsFull(plan, g) ? ' (full)' : ''}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {kit.track.length > 0 && (
+        <div className="kit-section">
+          <h3>
+            Support track
+            {member.track?.length ? (
+              <button type="button" className="link-button small" onClick={() => update({ ...member, track: undefined })}>
+                Let Vanguard pick
+              </button>
+            ) : (
+              <span className="muted small"> picked by Vanguard</span>
+            )}
+          </h3>
+          <ul className="track-tiers">
+            {[...kit.track]
+              .sort((a, b) => a.level - b.level)
+              .map((tier) => (
+                <li key={tier.choiceGroup} className="track-tier">
+                  <span className="track-level small muted">Level {tier.level}</span>
+                  <span className="segmented" role="radiogroup" aria-label={`Level ${tier.level} pick`}>
+                    {tier.options.map((option) => {
+                      const chosen = picks.includes(option.talent)
+                      const others = tier.options.map((o) => o.talent)
+                      return (
+                        <button
+                          key={option.talent}
+                          type="button"
+                          role="radio"
+                          aria-checked={chosen}
+                          className={`${chosen ? 'chosen' : ''}${chosen && auto.has(option.talent) ? ' auto' : ''}`}
+                          onClick={() => update({ ...member, track: [...(member.track ?? []).filter((t) => !others.includes(t)), option.talent] })}
+                          data-tip={`${option.name}\n${optionText(option)}`}
+                        >
+                          <span className="option-name">{option.name}</span>
+                          {option.family && <span className="option-family">{FAMILY_LABELS[option.family]}</span>}
+                        </button>
+                      )
+                    })}
+                  </span>
+                </li>
+              ))}
+          </ul>
+          <ul className="aura-lines">{picks.flatMap((p) => optionAuras(data, p)).map(auraLine)}</ul>
+          {kit.track
+            .flatMap((tier) => tier.options)
+            .filter((o) => picks.includes(o.talent) && o.lockout)
+            .map((o) => (
+              <p key={o.talent} className="muted small lockout-note">
+                {o.name} leaves {o.lockout!.name} on everyone it reaches
+                {o.lockout!.duration ? ` for ${Math.round(o.lockout!.duration / 1000)} sec` : ''}: no raid cooldown lands on them again until it fades.
+              </p>
+            ))}
+        </div>
+      )}
+
+      <div className="kit-section">
+        <h3>Always</h3>
+        {kit.always.length ? <ul className="aura-lines">{kit.always.map(auraLine)}</ul> : <p className="muted small">Nothing for the raid.</p>}
+      </div>
+
+      <div className="kit-section">
+        <h3>Optional talents</h3>
+        {kit.optional.length ? (
+          <ul className="optional-talents">
+            {talentGroups(data, kit.optional).map(({ talents, partner }) =>
+              talents.length > 1 || partner ? (
+                <li key={talents[0]!.talent.id} className="either-or-group">
+                  <span className="either-or muted small">{partner ? `Either this or ${partner.name}` : 'Either one or the other'}</span>
+                  <ul className="optional-talents">{talents.map(talentItem)}</ul>
+                </li>
+              ) : (
+                talentItem(talents[0]!)
+              ),
+            )}
+          </ul>
+        ) : (
+          <p className="muted small">{member.specId === undefined ? 'Choose a spec to see its talents.' : 'No talents that add to the raid.'}</p>
+        )}
+      </div>
+    </section>
+  )
+}
