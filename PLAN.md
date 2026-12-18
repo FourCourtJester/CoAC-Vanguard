@@ -21,44 +21,71 @@ Vanguard reads the data files that Masterwork's update scripts generate (items, 
 
 ## Planner shape
 
-Decided:
+All agreed; to be iterated on from the alpha.
+
+**The raid**
 
 - Flex raids are the main raid type: bosses scale from 10 to 40 members, so a plan fills any number
-  of the 40 slots, in any groups.
-- The raid is 8 groups of 5. Party buffs reach only their own group, so the group a member is in
-  matters.
-- Members are class representations, not players: a class and, once chosen, its spec. No player
-  names.
-- Members are placed by dragging class icons into the groups.
-- Supports: only support specs have the support track, a talent track of tiers at levels 20, 30, 40
-  and 50, each a choice of two options. A support picks one option per tier, so one support brings 4
-  of the 8 track buffs and two supports can bring all 8; with none, the raid has none of them. The
-  level 50 tier (Neptulon's Wrath and its equivalents, Bloodlust and its equivalents) matters most,
-  but every tier counts. Two supports is close to mandatory.
+  of the 40 slots, in any groups, with a raid size counter.
+- The raid is 8 groups of 5. Members are class representations, not players: a class and, once
+  chosen, its spec. No player names. A class with no spec yet counts only what every spec of the
+  class brings.
+- Several plans per browser, switched from the plan bar (one per raid night, say).
 
-Proposed, not yet agreed:
+**The page**
 
-- Groups as columns of 5, in 2 rows of 4 (4 rows of 2 on narrow screens), with a raid size counter.
-- The palette holds spec icons under their classes, in class colours, since buffs mostly depend on
-  spec. Click a spec, then a slot, as well as drag and drop (touch screens and keyboards).
-- Coverage by exclusive group, not by spell: each group missing, covered (and by whom) or doubled.
-  Raid buffs in a side panel; party buffs on each group.
+- Three columns, like Masterwork's character sheet: the spec palette on the left, the groups in the
+  middle (columns of 5, in 2 rows of 4; 4 rows of 2 on narrow screens), and a side panel on the
+  right. The panel edits the selected member, or shows the raid's coverage when none is selected.
+- The palette holds each class's icon (spec to be decided) and its spec icons, in class colours.
+- Native drag and drop (palette to slot, slot to slot to move or swap, off the grid to remove), and
+  click a spec then a slot, for touch screens and keyboards. No drag and drop library.
+- One page, no routing: the address is used only for share links.
+
+**Buffs**
+
+- Every buff is either party-wide (it reaches only the caster's group, so the group a member is in
+  matters) or raid-wide, as its spell says. Raid buffs are shown in the side panel; party buffs on
+  each group.
+- Coverage is by exclusive group, not by spell: each group missing, covered (and by whom) or doubled
+  (a second source is wasted). Buffs first; debuffs on the enemy next.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
-- Buffs from talents are shown as optional, not counted by default.
+- Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
+  listed; optional picks (buffs from talents) are toggles, off by default; one-of-a-set choices are
+  segmented controls. Vanguard fills in the setup that covers the most, and keeps anything changed by
+  hand. A share link stores only the changes.
+- Racial buffs aren't counted, Draenei's included.
+
+**Supports**
+
+- Supports aren't a separate kind of member: a support spec has everything its class brings,
+  optional picks included, and the support track on top. Only support specs have the track.
+- The track is tiers at levels 20, 30, 40 and 50, each a choice of two options. A support picks one
+  option per tier, so one support brings 4 of the 8 track buffs and two supports can bring all 8;
+  with none, the raid has none of them. The level 50 tier (Neptulon's Wrath and its equivalents,
+  Bloodlust and its equivalents) matters most, but every tier counts. Two supports is close to
+  mandatory.
+- Vanguard picks the track: two supports split every tier, and one support takes the level 50 tier
+  first. The picks stay editable.
+
+**Releases**
+
+- Work happens on a branch, and a pull request to `main` publishes it. `src/changelog.ts` gets an
+  entry with every merge, as in Masterwork, from the first release.
 
 ## Phases
 
 1. **Skeleton.** Repo, license, deploy and build. (Done when the site builds and deploys.)
-2. **Buff model.** Which buffs each class and spec provides, their exclusive groups, and the raid and party buffs from other players.
-3. **Roster planner.** Pick a roster, see which buffs it covers and which are missing or clashing.
-4. **Support classes.** Model the two support classes and how they fit into the composition.
+2. **Roster.** The palette, the groups and the side panel: placing, moving and removing members.
+3. **Buff model.** Which buffs each class and spec provides, party or raid, their exclusive groups,
+   the optional picks and the support track. Needs Masterwork's next data update.
+4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks.
 
 ## Open questions
 
-1. Supports: which specs are supports (Masterwork's talent data marks the track with
-   `choiceGroup`), whether each track buff reaches the raid or only the support's group, and which
-   track options share an exclusive group (a Bloodlust and its equivalent can't both be up).
-2. Which buffs count as raid buffs, and whether any are extracted yet by Masterwork.
-3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
+1. Which specs are supports (Masterwork's talent data marks the track with `choiceGroup`), and
+   which track options share an exclusive group with a buff other classes bring (a Bloodlust and its
+   equivalent can't both be up). Both from Masterwork's next update.
+2. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
    and name).
