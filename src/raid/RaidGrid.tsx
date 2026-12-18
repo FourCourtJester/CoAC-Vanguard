@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import type { RaidFile } from '../data/raidFile.ts'
+import type { RaidFile, SpecRole } from '../data/raidFile.ts'
 import { GROUP_COUNT, GROUP_SIZE, type Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { PanelVideo } from '../ui/PanelVideo.tsx'
+import { RoleIcon } from '../ui/RoleIcon.tsx'
 import type { Coverage } from './coverage.ts'
 import { isOurDrag, readDrag, startDrag, type Drag } from './dnd.ts'
-import { classOf, isSupport, pickIcon, pickName, specOf } from './labels.ts'
+import { classOf, pickIcon, pickName, roleOf, ROLE_LABELS, ROLES, specOf } from './labels.ts'
 import { textColor } from './format.ts'
 import { groupsOf } from './members.ts'
 
@@ -24,7 +25,7 @@ export interface RaidGridProps {
 export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, onDrop }: RaidGridProps) {
   const groups = groupsOf(plan)
   const [over, setOver] = useState<string>()
-  const supports = plan.members.filter((m) => isSupport(data, m)).length
+  const roleCount = (role: SpecRole) => plan.members.filter((m) => roleOf(data, m) === role).length
 
   // Party buffs that reach each group.
   const partyBuffs = new Map<number, string[]>()
@@ -39,8 +40,21 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
         <span className="raid-count">
           <strong>{plan.members.length}</strong> / {GROUP_COUNT * GROUP_SIZE}
         </span>
-        <span className={`raid-supports${supports < 2 ? ' short' : ''}`} data-tip="Supports bring the support track: two cover all of it.">
-          Supports <strong>{supports}</strong>
+        <span className="raid-roles">
+          {ROLES.map((role) => {
+            const n = roleCount(role)
+            const short = role === 'support' && n < 2
+            return (
+              <span
+                key={role}
+                className={`raid-role${short ? ' short' : ''}`}
+                data-tip={role === 'support' ? 'Supports: they bring the support track, and two cover all of it.' : `${ROLE_LABELS[role]}s`}
+              >
+                <RoleIcon role={role} size={18} />
+                <strong>{n}</strong>
+              </span>
+            )
+          })}
         </span>
         {armed && <span className="muted small">Click an empty slot to place.</span>}
       </div>
@@ -103,7 +117,11 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
                             {cls.name}
                           </span>
                         </span>
-                        {isSupport(data, placed.member) && <span className="support-tag">Support</span>}
+                        {roleOf(data, placed.member) && (
+                          <span className="slot-role">
+                            <RoleIcon role={roleOf(data, placed.member)!} size={20} tip />
+                          </span>
+                        )}
                       </>
                     ) : (
                       <span className="slot-empty">Empty</span>

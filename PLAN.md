@@ -16,9 +16,9 @@ Vanguard reads the data files that Masterwork's update scripts generate. `npm ru
 - the classes and specs, with each support spec's track (Masterwork's `tracks`) as tiers sorted
   by level: both options, the spells that say what they do, their family and any lockout.
 
-A class script that casts what a talent gives is credited by Masterwork to the whole class; when
-the aura also names a talent of that class, the cut drops the script's provider, so (say) only a
-Farstrider Ranger brings Frenzy.
+Masterwork credits a buff a class script casts for a talent to that talent and its spec (so only a
+Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from
+the client's ChrSpecs.dbc) with an icon for each on its site (`role_<role>`).
 
 The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
 
@@ -68,6 +68,9 @@ All agreed, and built in the alpha; to be iterated on from there.
   out; then every aura that could fill it (for a row of one aura, every class), in the class
   dropdown's order and coloured by class, with the class (and specs, when only some) as tooltip.
   The darkest class colours are lightened for text, there, in the palette and on the slots.
+- Roles: the raid's heading counts its tanks, healers, damage and supports (supports amber under
+  two), each slot shows its member's role icon, and each palette spec has its role at the icon's top
+  left.
 - The member panel: spec and class in the class colour, the group as a full-width dropdown,
   section headings in gold, and room between the lines.
 - The top bar is Masterwork's: the title, the companion sites, then a help button (how to use the
@@ -159,7 +162,8 @@ All agreed, and built in the alpha; to be iterated on from there.
 1. The track's crit, haste, hit and armor options share the server's stat groups with buffs other
    specs bring, so a support's 5% outclasses another spec's 3%. Vanguard counts the largest, as the
    server does; worth checking in game.
-2. Gutpiercer's sign and the class-wide script providers are in
-   [docs/masterwork-requests.md](docs/masterwork-requests.md).
+2. Gutpiercer lowers the damage its target takes by 2% where the other track debuffs raise it: the
+   server never patches it as it does the others, so Vanguard counts it as the server has it. Worth
+   checking in game.
 3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
    and name).

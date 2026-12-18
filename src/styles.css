@@ -694,6 +694,15 @@ button:disabled {
   text-align: center;
 }
 
+/* The spec's role, at the icon's top left; the buffs it adds are at its bottom right. */
+.palette-role {
+  position: absolute;
+  z-index: 1;
+  top: -5px;
+  left: -5px;
+  display: flex;
+}
+
 .gain-badge {
   position: absolute;
   z-index: 1;
@@ -748,13 +757,36 @@ button:disabled {
   margin: 0;
 }
 
-.raid-count strong,
-.raid-supports strong {
+.raid-count strong {
   color: var(--text);
 }
 
-.raid-supports.short strong {
+/* How many of each role: tank, healer, damage, support. */
+.raid-roles {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  align-self: center;
+}
+
+.raid-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.raid-role strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.raid-role.short strong {
   color: var(--warn);
+}
+
+.role-icon {
+  flex: none;
+  display: inline-block;
 }
 
 /* Two rows of four groups, sharing the panel's height: each slot is a fifth of its group. */
@@ -764,8 +796,10 @@ button:disabled {
   overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 16px 10px;
+  /* Never shorter than a group's heading and five slots: short of room the panel scrolls, and the
+     second row's headings keep their place instead of sliding under the first row's slots. */
+  grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  gap: 18px 10px;
 }
 
 .raid-group {
@@ -850,13 +884,9 @@ button:disabled {
   font-size: 0.8em;
 }
 
-.support-tag {
+.slot-role {
+  display: flex;
   margin-left: auto;
-  padding: 0 5px;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  color: var(--accent);
-  font-size: 0.65em;
 }
 
 /* Side panel: coverage */
@@ -1068,6 +1098,12 @@ button:disabled {
   align-items: center;
   gap: 10px;
   margin-bottom: 16px;
+}
+
+.member-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .member-title strong {
@@ -1360,7 +1396,13 @@ button:disabled {
   -webkit-line-clamp: 2;
   font-size: 0.8em;
   font-weight: 600;
-  overflow-wrap: break-word;
+}
+
+/* Narrower screens: the family tiles drop their option's icon so their names fit whole. */
+@media (max-width: 1700px) {
+  .strip-tile .game-icon {
+    display: none;
+  }
 }
 
 .strip-tile-sub {

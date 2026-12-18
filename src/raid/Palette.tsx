@@ -2,9 +2,10 @@ import { useState } from 'react'
 import type { RaidClass, RaidFile } from '../data/raidFile.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { Icon } from '../ui/icons.tsx'
+import { RoleIcon } from '../ui/RoleIcon.tsx'
 import { isOurDrag, readDrag, startDrag } from './dnd.ts'
 import { textColor } from './format.ts'
-import { isSupport, pickName, type Pick } from './labels.ts'
+import { pickName, ROLE_LABELS, type Pick } from './labels.ts'
 import { useShownClasses } from './shownClasses.ts'
 
 export interface PaletteProps {
@@ -157,10 +158,15 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
                       key={s.id}
                       className={`palette-entry${stateClass(pick)}`}
                       {...entryProps(pick)}
-                      data-tip={tip(pick, isSupport(data, pick) ? 'Support: brings the support track.' : '')}
+                      data-tip={tip(pick, s.role === 'support' ? 'Support: brings the support track.' : s.role ? ROLE_LABELS[s.role] : '')}
                     >
                       <span className="palette-entry-icon">
                         <GameIcon icon={s.icon} name={s.name} color={c.color} size={32} />
+                        {s.role && (
+                          <span className="palette-role">
+                            <RoleIcon role={s.role} size={16} />
+                          </span>
+                        )}
                         {gain > 0 && <span className="gain-badge">+{gain}</span>}
                       </span>
                       <span className="palette-entry-name">{s.name}</span>

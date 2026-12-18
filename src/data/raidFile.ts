@@ -59,11 +59,16 @@ export interface TrackTier {
   options: TrackOption[]
 }
 
+/** A spec's role in a group, from Masterwork (the client's ChrSpecs.dbc). Its icon is `role_<role>`. */
+export type SpecRole = 'tank' | 'healer' | 'damage' | 'support'
+
 export interface RaidSpec {
   id: number
   name: string
   /** Icon file name on Masterwork's site, without .png. */
   icon?: string
+  /** A support spec (one with a track) is "support", though most also deal damage. */
+  role?: SpecRole
   /** Support specs only: the support track, tiers by level. */
   track?: TrackTier[]
 }

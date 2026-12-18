@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    headline: 'Roles',
+    changes: [
+      'The raid heading counts its tanks, healers, damage and supports, and every member and spec shows its role icon, from the game’s group finder.',
+      'Buff values and descriptions now agree: the descriptions give the numbers at level 60, as the server does.',
+      'Frenzy and other buffs a talent gives through a class script now come only from that talent’s spec.',
+      'Groups 5 to 8 keep their headings clear of the groups above on smaller screens: the raid scrolls instead.',
+    ],
+  },
+  {
+    date: '2026-12-18',
     headline: 'Coverage at a glance',
     changes: [
       'A strip under the raid has a tile for each support track family and each raid stat: dark while missing, green when the raid has it, amber when a source is wasted. Click one for its details.',

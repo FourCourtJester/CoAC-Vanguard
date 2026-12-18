@@ -1,5 +1,5 @@
 /** Names and icons for members and palette entries. */
-import type { RaidClass, RaidFile, RaidSpec } from '../data/raidFile.ts'
+import type { RaidClass, RaidFile, RaidSpec, SpecRole } from '../data/raidFile.ts'
 import type { Member } from '../plan/plan.ts'
 
 /** A class, and a spec of it when one is chosen: what the palette offers and a slot holds. */
@@ -34,4 +34,14 @@ export function pickIcon(data: RaidFile, pick: Pick): string | undefined {
 
 export function isSupport(data: RaidFile, pick: Pick): boolean {
   return Boolean(specOf(data, pick)?.track?.length)
+}
+
+/** The roles in the order a raid leader counts them. */
+export const ROLES: SpecRole[] = ['tank', 'healer', 'damage', 'support']
+
+export const ROLE_LABELS: Record<SpecRole, string> = { tank: 'Tank', healer: 'Healer', damage: 'Damage', support: 'Support' }
+
+/** The spec's role; none for a member with no spec yet. */
+export function roleOf(data: RaidFile, pick: Pick): SpecRole | undefined {
+  return specOf(data, pick)?.role
 }

@@ -2,11 +2,12 @@ import type { RaidAura, RaidFile } from '../data/raidFile.ts'
 import { GROUP_COUNT, type Member, type Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { Icon } from '../ui/icons.tsx'
+import { RoleIcon } from '../ui/RoleIcon.tsx'
 import { FAMILY_LABELS, rowsOf, type Coverage } from './coverage.ts'
 import { auraValue } from './rows.ts'
 import { auraState, formatValue, optionText, plainText, textColor } from './format.ts'
 import { optionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
-import { classOf, pickIcon, pickName, specOf } from './labels.ts'
+import { classOf, pickIcon, pickName, ROLE_LABELS, specOf } from './labels.ts'
 import { groupIsFull, removeMember, updateMember } from './members.ts'
 
 export interface MemberPanelProps {
@@ -82,7 +83,10 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
         <GameIcon icon={pickIcon(data, member)} name={pickName(data, member)} color={cls?.color} size={36} />
         <div className="member-title">
           <strong style={{ color: textColor(cls?.color) }}>{spec?.name ?? cls?.name}</strong>
-          <span className="muted small">{spec ? cls?.name : 'No spec yet'}</span>
+          <span className="muted small member-sub">
+            {spec?.role && <RoleIcon role={spec.role} size={16} />}
+            {spec ? `${cls?.name}${spec.role ? ` · ${ROLE_LABELS[spec.role]}` : ''}` : 'No spec yet'}
+          </span>
         </div>
         <button
           type="button"

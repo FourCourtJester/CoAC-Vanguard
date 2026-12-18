@@ -63,6 +63,9 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </li>
           <li>Drag members between groups to move or swap them, and drag one back onto the class list to take it out.</li>
           <li>Raids are 8 groups of 5, up to 40 players. Party buffs reach only the member&rsquo;s own group.</li>
+          <li>
+            The raid&rsquo;s heading counts its tanks, healers, damage and supports; each member and spec shows its role icon.
+          </li>
         </ul>
       </section>
       <section>

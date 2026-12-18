@@ -17,6 +17,7 @@ import {
   type RaidFile,
   type RaidGroup,
   type RaidTalent,
+  type SpecRole,
   type TrackFamily,
   type TrackOption,
   type TrackTier,
@@ -45,7 +46,7 @@ interface MwClass {
   token?: string
   color?: string
   icon?: string
-  specs?: { id: number; name: string; icon?: string }[]
+  specs?: { id: number; name: string; icon?: string; role?: SpecRole }[]
   talents?: MwTalent[]
 }
 
@@ -144,19 +145,6 @@ function trackOption(o: MwTrackOption): TrackOption {
   }
 }
 
-/**
- * A class script that casts what one of the class's talents gives: Masterwork credits it to every
- * spec of the class, but it's how the talent works, so the talent's provider is the one that holds.
- */
-function talentScript(a: MwAura, p: MwAura['providers'][number]): boolean {
-  return (
-    p.via === 'script' &&
-    p.talent === undefined &&
-    !p.specs?.length &&
-    a.providers.some((q) => q !== p && q.classId === p.classId && q.talent !== undefined)
-  )
-}
-
 /** The effects of an aura that matter to a raid, or none when it's not a raid aura. */
 function raidEffects(a: MwAura): MwEffect[] {
   const useful = (e: MwEffect) => !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName)
@@ -199,7 +187,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       ...(a.duration !== undefined && { duration: a.duration }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
       ...(a.groups?.length && { groups: a.groups }),
-      providers: a.providers.filter((p) => !talentScript(a, p)).map((p) => ({
+      providers: a.providers.map((p) => ({
         classId: p.classId,
         ...(p.specs?.length && { specs: p.specs }),
         ...(p.talent !== undefined && { talent: p.talent }),
@@ -276,7 +264,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       ...(c.icon && { icon: c.icon }),
       specs: (c.specs ?? []).map((s) => {
         const track = tracks.get(s.id)
-        return { id: s.id, name: s.name, ...(s.icon && { icon: s.icon }), ...(track && { track }) }
+        return { id: s.id, name: s.name, ...(s.icon && { icon: s.icon }), ...(s.role && { role: s.role }), ...(track && { track }) }
       }),
     }))
     .sort((a, b) => a.name.localeCompare(b.name))
