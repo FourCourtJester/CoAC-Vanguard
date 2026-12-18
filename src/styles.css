@@ -373,12 +373,22 @@ button:disabled {
   border-color: var(--accent);
 }
 
-.support-button.sponsors .ui-icon {
-  color: #db61a2;
+/* Filled in each site's own colour. */
+.support-button.sponsors {
+  border-color: #db61a2;
+  background: #db61a2;
+  color: #fff;
 }
 
-.support-button.kofi .ui-icon {
-  color: #29abe0;
+.support-button.kofi {
+  border-color: #29abe0;
+  background: #29abe0;
+  color: #fff;
+}
+
+.support-button.sponsors:hover,
+.support-button.kofi:hover {
+  filter: brightness(1.1);
 }
 
 /* ---------- Planner: palette | raid | side panel ---------- */
@@ -414,16 +424,16 @@ button:disabled {
   gap: 8px;
 }
 
+/* Dotted, to set them apart from the planner's panels. */
 .side-boxes .side-box {
   flex: 1;
+  border-style: dotted;
   justify-content: center;
   padding: 6px 12px;
   gap: 4px;
 }
 
-/* Dotted, to say the box opens something rather than just showing it. */
 .side-box-clickable {
-  border-style: dotted;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
 }
