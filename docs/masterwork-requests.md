@@ -3,33 +3,30 @@
 What Vanguard needs from Masterwork's `auras.json` that it doesn't have yet, or that looks off.
 Masterwork is edited in its own repository; this list is passed on from here.
 
-## Open (sent 2026-12-18, for the data of release 2026-12-17.2+5)
+## Open (for the data of release 2026-12-18+1)
 
-1. **Support track options with no aura are missing.** `auras.json` only holds auras, so these
-   track options aren't in it at all: Neptulon's Wrath (Primalist/Grovekeeper), Surge of Might
-   (Stormbringer/Wind), Inspiring Presence (Guardian/Inspiration), Purify Blood
-   (Bloodmage/Fleshweaver), Command Aura (Ranger/Farstrider), Flurry (Stormbringer/Wind) and
-   Heartbreak (Bloodmage/Fleshweaver). Clanlord's Totem (Barbarian/Ancestry) is only an allyArea
-   aura with no group. Please export every track option's spells, aura or not: name, icon, tooltip
-   text, cooldown and duration, and the spell groups they're in.
-2. **The track as its own list.** For each support spec, its tiers (choiceGroup, level) and both
-   options (talent ID, name, icon, spell IDs), and the family each option belongs to. The auras
-   suggest the server's 2113xxx spell groups are the families (2113001, 2113003, 2113005, 2113008,
-   2113009 and 2113012 appear). Do 2113002, 2113004, 2113006, 2113007, 2113010 and 2113011 exist,
-   and are they the families with no aura (the Neptulon's Wrath family, the enemy debuff family)?
-3. **The track's enemy debuffs.** To The Bone, Dissonance, Doused and Gutpiercer each have
-   `MOD_DAMAGE_PERCENT_TAKEN = -2`, categorised `damageReduction`, which reads as the enemy taking
-   less damage: please check the sign. They also share no spell group and have no clashes, so as
-   exported, two supports' debuffs both apply. Is that right? Cursed Blood has the same aura at 0.
-4. **Guardian/Inspiration's Banner of Swiftness and Knight's Song** lack the 2113008 and 2113003
-   groups the other supports' haste and armor options are in. Is that the data or the server?
-5. **Tier levels.** Barbarian/Ancestry and Stormbringer/Wind have a level 15 tier where the other
-   supports have 20, and Ranger/Farstrider's Battle Screech tier is at 30 where the other supports'
-   matching options are at 40. Are these the server's levels?
-6. **Talent choices outside the track.** If the talent trees have other either-or picks (the
-   octagon nodes), how can Vanguard tell, so it doesn't switch both on? Only the track has
-   `choiceGroup` today.
+1. **Gutpiercer's sign.** The other support track debuffs (To The Bone, Dissonance, Doused,
+   Flurry, Cursed Blood's 803722) now read `MOD_DAMAGE_PERCENT_TAKEN = 2`, but Ranger/Farstrider's
+   Gutpiercer (803505) still reads `-2`, categorised `damageReduction`. It looks like it was missed
+   by `SERVER_VALUE_PATCHES`.
+2. **Class-wide script providers beside a talent.** 24 auras have a provider with `via: "script"`,
+   no talent and no specs, next to a provider of the same class that names a talent: Frenzy, Red
+   Thirst and Horn of War (Ranger, Bloodmage), Banner of Conquest and Banner of Swiftness
+   (Guardian), Frozen Blades and Uniting Voice (Barbarian), and others. Read as written, every
+   spec of the class always has the aura, so any Ranger brings Frenzy's 30% haste. The script is how
+   the talent works, so Vanguard now drops such a provider when it cuts its data. Could Masterwork
+   leave it out, or tie it to the talent? Script providers with no talent beside them (Devotion
+   Aura, Moonkin's Presence, the Greater Devotions and so on) are kept as always.
 
-Until these are answered, Vanguard infers a track option's family from its aura's stacking group,
-and from the other option in its tier when it has none, and shows options with no aura by talent
-name only.
+## Answered in release 2026-12-18+1
+
+- Support track options with no aura (Neptulon's Wrath and its equivalents): `tracks` gives every
+  option's spells, aura or not.
+- The track as its own list, with each option's family: `tracks`, with `family`, `familyGroup` and
+  `lockout`.
+- The track's enemy debuffs: the server's values, but see Gutpiercer above.
+- Banner of Swiftness, Knight's Song and Heartbreak: the server leaves them out of their
+  family's group, so they stack with the family's others.
+- Tier levels: as the data says (15 for Barbarian and Stormbringer, and Ranger's tiers in their
+  own order). Vanguard picks the track across all tiers at once, so the order doesn't matter.
+- Either-or talents outside the track: `talentChoices`.

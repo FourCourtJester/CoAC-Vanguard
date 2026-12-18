@@ -12,8 +12,13 @@ Vanguard reads the data files that Masterwork's update scripts generate. `npm ru
 
 - auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, and debuffs that help only the caster are left out;
 - the exclusive groups and clashes between them (clashes from the same caster only are left out);
-- the talents that bring them, and every support track talent;
-- the classes and specs, with each support spec's track as tiers sorted by level.
+- the talents that bring them, and the talent trees' either-or pairs that touch them;
+- the classes and specs, with each support spec's track (Masterwork's `tracks`) as tiers sorted
+  by level: both options, the spells that say what they do, their family and any lockout.
+
+A class script that casts what a talent gives is credited by Masterwork to the whole class; when
+the aura also names a talent of that class, the cut drops the script's provider, so (say) only a
+Farstrider Ranger brings Frenzy.
 
 The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
 
@@ -66,7 +71,8 @@ All agreed, and built in the alpha; to be iterated on from there.
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
 - Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
   listed; optional picks (buffs from talents) are toggles, off by default; one-of-a-set choices are
-  segmented controls. Optional picks start **on**: a raid leader turns off what a player doesn't take,
+  segmented controls. Of two talents the talent window lets a character learn only one of, the
+  first in the data is on, and switching the other on switches it off. Optional picks start **on**: a raid leader turns off what a player doesn't take,
   rather than turning on every talent. A share link stores only the changes (`x<talent>` for a pick
   turned off, `t<talent>` for a track option chosen by hand).
 - Racial buffs aren't counted, Draenei's included.
@@ -86,10 +92,16 @@ All agreed, and built in the alpha; to be iterated on from there.
   mandatory.
 - The supports are Ancestry Barbarian, Wind Stormbringer, Inspiration Guardian, Fleshweaver
   Bloodmage, Farstrider Ranger and Grovekeeper Primalist.
-- Vanguard picks the track: options are grouped into buff families (an option's family is shared
-  with other supports' equivalents), choices made by hand come first, then each support takes, tier
-  by tier from level 50 down, the first option whose family no one has yet and that the rest of the
-  raid doesn't already match. The picks stay editable, and "Let Vanguard pick" undoes them.
+- Each option belongs to one of 8 families, from Masterwork: burst haste (Bloodlust and its
+  equivalents), raid cooldown (Neptulon's Wrath and its equivalents, which leave Exhaustion),
+  damage taken, attack and spell power, crit, haste, hit and armor. Tiers don't line up across
+  specs (Ranger's are in another order, and two specs start at 15), so Vanguard picks every
+  support's track together: it tries each support's combinations and keeps the one that brings the
+  most families, counting an option only when it adds something the rest of the raid doesn't
+  already beat. Picks made by hand stay; ties keep each tier's first option. "Let Vanguard pick"
+  undoes the hand picks.
+- Coverage shows the 8 families above the tabs: missing, covered, or redundant (a second pick in a
+  family whose options don't stack, or picks that are all outclassed).
 
 **Releases**
 
@@ -113,7 +125,7 @@ All agreed, and built in the alpha; to be iterated on from there.
 1. The track's crit, haste, hit and armor options share the server's stat groups with buffs other
    specs bring, so a support's 5% outclasses another spec's 3%. Vanguard counts the largest, as the
    server does; worth checking in game.
-2. Track options with no aura in the data (Neptulon's Wrath among them, shown with a "?") and the
-   other gaps are in [docs/masterwork-requests.md](docs/masterwork-requests.md).
+2. Gutpiercer's sign and the class-wide script providers are in
+   [docs/masterwork-requests.md](docs/masterwork-requests.md).
 3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
    and name).

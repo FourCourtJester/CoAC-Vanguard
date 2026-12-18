@@ -2,8 +2,8 @@ import { Fragment, useState } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
-import { trackFamilies, type Coverage } from './coverage.ts'
-import { formatValue } from './format.ts'
+import { FAMILY_LABELS, type Coverage } from './coverage.ts'
+import { formatValue, optionText } from './format.ts'
 import { classOf, memberName, pickIcon } from './labels.ts'
 import { rowKind, type RowKind, type RowScope } from './rows.ts'
 
@@ -44,9 +44,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
   const [scope, setScope] = useState<RowScope>('raid')
   const [filter, setFilter] = useState<Filter>('all')
 
-  const families = trackFamilies(data)
-  const allFamilies = new Set([...families.values()].filter((f) => !f.startsWith('talent:')))
-  const pickedFamilies = new Set(coverage.picks.flat().flatMap((t) => (allFamilies.has(families.get(t) ?? '') ? [families.get(t)!] : [])))
+  const have = coverage.families.filter((f) => f.status !== 'missing').length
 
   const rows = coverage.rows.filter(
     (r) => r.row.scope === scope && (filter === 'all' || (filter === 'missing' ? r.status === 'missing' : r.status !== 'missing')),
@@ -55,10 +53,37 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
   return (
     <section className="coverage" aria-label="Coverage">
       <h2 className="panel-title">Coverage</h2>
-      <p className="coverage-track small">
-        Support track: <strong>{pickedFamilies.size}</strong> of {allFamilies.size} buff families
-        {pickedFamilies.size < allFamilies.size && <span className="muted"> (two supports cover them all)</span>}
-      </p>
+      <div className="coverage-track">
+        <p className="small">
+          Support track: <strong>{have}</strong> of {coverage.families.length} families
+          {have < coverage.families.length && <span className="muted"> (two supports can bring them all)</span>}
+        </p>
+        <ul className="families">
+          {coverage.families.map((f) => (
+            <li
+              key={f.family}
+              className={`family ${f.status}${preview?.adds.has(`family:${f.family}`) ? ' would-add' : ''}`}
+              title={
+                f.sources.length
+                  ? f.sources
+                      .map((s) => `${memberName(data, plan.members[s.member]!)}: ${s.option.name}${s.doubles ? ' (doubles another)' : s.outclassed ? ' (outclassed)' : ''}\n${optionText(s.option)}`)
+                      .join('\n\n')
+                  : 'No support picks it.'
+              }
+            >
+              <span className={`status-dot ${f.status}`} aria-label={f.status} />
+              <span className="family-name small">{FAMILY_LABELS[f.family]}</span>
+              <span className="family-sources">
+                {f.sources.map((s) => (
+                  <button key={`${s.member}:${s.option.talent}`} type="button" className={`source${s.doubles || s.outclassed ? ' doubles' : ''}`} onClick={() => onSelectMember(s.member)} aria-label={s.option.name}>
+                    <GameIcon icon={s.option.icon} name={s.option.name} size={18} />
+                  </button>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
       {preview && (
         <p className="preview-note small">
           <strong>{preview.name}</strong> would add {preview.adds.size} {preview.adds.size === 1 ? 'buff' : 'buffs'}

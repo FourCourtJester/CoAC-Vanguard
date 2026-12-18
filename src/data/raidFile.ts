@@ -5,7 +5,7 @@
  * them too. See Masterwork's src/data/auraSchema.ts for what the aura fields mean.
  */
 
-export const RAID_SCHEMA_VERSION = 1
+export const RAID_SCHEMA_VERSION = 2
 
 export type AuraTarget = 'self' | 'pet' | 'owner' | 'ally' | 'allyArea' | 'party' | 'raid' | 'enemy' | 'enemyArea'
 
@@ -18,11 +18,45 @@ export type GroupRule =
   | 'exclusiveStrongest'
   | 'scripted'
 
-/** One tier of a support's track: pick one of its options (talent IDs). */
+/**
+ * What a support track option gives, which other support specs' options in the same family give
+ * too: a raid stat (hit, crit, armor, haste, or attack and spell power), a haste burst, more damage
+ * taken by the enemy, or a raid cooldown that leaves Exhaustion.
+ */
+export type TrackFamily = 'hit' | 'crit' | 'armor' | 'haste' | 'power' | 'burstHaste' | 'damageTaken' | 'raidCooldown'
+
+/** A spell a track option gives that says what it does. */
+export interface TrackSpell {
+  id: number
+  name: string
+  icon?: string
+  text: string
+  /** In ms, when it has one. */
+  cooldown?: number
+  duration?: number
+}
+
+export interface TrackOption {
+  /** Its talent, in `talents`. */
+  talent: number
+  name: string
+  icon?: string
+  family?: TrackFamily
+  /**
+   * The server's spell group for the family, when the option is in it. A few options are left out
+   * of their family's group, and stack with the family's others.
+   */
+  familyGroup?: number
+  /** For a raid cooldown: the debuff it leaves on everyone it reaches. */
+  lockout?: { id: number; name: string; duration?: number }
+  spells: TrackSpell[]
+}
+
+/** One tier of a support's track: pick one of its two options. */
 export interface TrackTier {
   choiceGroup: number
   level: number
-  options: number[]
+  options: TrackOption[]
 }
 
 export interface RaidSpec {
@@ -127,4 +161,9 @@ export interface RaidFile {
   groups: Record<number, RaidGroup>
   /** Pairs of the auras here that can't both be on a unit, whoever cast them. */
   clashes: RaidClash[]
+  /**
+   * Talents the talent window lets a character learn only one of (two in one spot of a tree), when
+   * either brings an aura here. Both are in `talents`.
+   */
+  choices: [number, number][]
 }

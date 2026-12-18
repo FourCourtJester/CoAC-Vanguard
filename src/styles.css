@@ -797,7 +797,54 @@ button:disabled {
   border-style: dashed;
 }
 
-.no-data {
-  margin-left: 4px;
-  color: var(--muted);
+.segmented button {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.2;
+}
+
+.option-family {
+  font-size: 0.82em;
+  opacity: 0.7;
+}
+
+.lockout-note,
+.either-or {
+  display: block;
+  margin: 4px 0 0;
+}
+
+.families {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+}
+
+.family {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.family-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.family-sources {
+  display: flex;
+  gap: 2px;
+}
+
+.family.would-add {
+  outline: 1px dashed var(--good);
+  outline-offset: 1px;
+  border-radius: 4px;
 }

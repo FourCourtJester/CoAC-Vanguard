@@ -17,6 +17,8 @@ import {
   type RaidFile,
   type RaidGroup,
   type RaidTalent,
+  type TrackFamily,
+  type TrackOption,
   type TrackTier,
 } from '../src/data/raidFile.ts'
 
@@ -79,6 +81,31 @@ interface MwAura {
   effects: MwEffect[]
 }
 
+interface MwTrackSpell {
+  id: number
+  name: string
+  icon?: string
+  text?: string
+  cooldown?: number
+  duration?: number
+}
+
+interface MwTrackOption {
+  talent: number
+  name: string
+  icon?: string
+  spells: MwTrackSpell[]
+  family?: TrackFamily
+  familyGroup?: number
+  lockout?: number
+}
+
+interface MwTrack {
+  classId: number
+  spec: number
+  tiers: { choiceGroup: number; level: number; options: MwTrackOption[] }[]
+}
+
 interface MwAuras {
   schemaVersion: number
   dataVersion: string
@@ -87,6 +114,47 @@ interface MwAuras {
   groups: Record<string, { id: number; rule: GroupRule; auraTypeNames?: string[]; areaOnly?: true }>
   auras: MwAura[]
   clashes: { auras: [number, number]; group?: number; rule?: GroupRule; specific?: string; sameCasterOnly?: true }[]
+  tracks?: MwTrack[]
+  talentChoices?: { talents: { id: number }[] }[]
+}
+
+/** A track option as Vanguard shows it: the spells that say what it does, and its family. */
+function trackOption(o: MwTrackOption): TrackOption {
+  const lockout = o.lockout !== undefined ? o.spells.find((sp) => sp.id === o.lockout) : undefined
+  return {
+    talent: o.talent,
+    name: o.name,
+    ...(o.icon && { icon: o.icon }),
+    ...(o.family && { family: o.family }),
+    ...(o.familyGroup !== undefined && { familyGroup: o.familyGroup }),
+    ...(o.lockout !== undefined && {
+      lockout: { id: o.lockout, name: lockout?.name ?? 'Exhaustion', ...(lockout?.duration !== undefined && { duration: lockout.duration }) },
+    }),
+    // A spell whose text is only its name says nothing more.
+    spells: o.spells
+      .filter((sp) => sp.text && sp.text !== sp.name && sp.id !== o.lockout)
+      .map((sp) => ({
+        id: sp.id,
+        name: sp.name,
+        ...(sp.icon && { icon: sp.icon }),
+        text: sp.text!,
+        ...(sp.cooldown !== undefined && { cooldown: sp.cooldown }),
+        ...(sp.duration !== undefined && { duration: sp.duration }),
+      })),
+  }
+}
+
+/**
+ * A class script that casts what one of the class's talents gives: Masterwork credits it to every
+ * spec of the class, but it's how the talent works, so the talent's provider is the one that holds.
+ */
+function talentScript(a: MwAura, p: MwAura['providers'][number]): boolean {
+  return (
+    p.via === 'script' &&
+    p.talent === undefined &&
+    !p.specs?.length &&
+    a.providers.some((q) => q !== p && q.classId === p.classId && q.talent !== undefined)
+  )
 }
 
 /** The effects of an aura that matter to a raid, or none when it's not a raid aura. */
@@ -108,6 +176,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
   const mwClasses = items.characters?.classes
   if (!Array.isArray(mwClasses) || !mwClasses.length) throw new Error("Masterwork's items.json has no classes (characters.classes)")
   if (!Array.isArray(source.auras)) throw new Error("Masterwork's auras.json has no auras")
+  if (!Array.isArray(source.tracks) || !source.tracks.length) throw new Error("Masterwork's auras.json has no support tracks (tracks)")
   if (items.dataVersion && source.dataVersion !== items.dataVersion) {
     throw new Error(`auras.json (${source.dataVersion}) and items.json (${items.dataVersion}) are from different data updates`)
   }
@@ -130,7 +199,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       ...(a.duration !== undefined && { duration: a.duration }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
       ...(a.groups?.length && { groups: a.groups }),
-      providers: a.providers.map((p) => ({
+      providers: a.providers.filter((p) => !talentScript(a, p)).map((p) => ({
         classId: p.classId,
         ...(p.specs?.length && { specs: p.specs }),
         ...(p.talent !== undefined && { talent: p.talent }),
@@ -180,6 +249,24 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
   }
   for (const a of auras) for (const p of a.providers) if (p.talent !== undefined) addTalent(p.talent)
 
+  // Either-or talents, when either brings an aura: the other is what a member gives up for it.
+  const choices: [number, number][] = []
+  for (const c of source.talentChoices ?? []) {
+    const ids = c.talents.map((t) => t.id)
+    if (ids.length !== 2 || !ids.some((id) => talents[id])) continue
+    ids.forEach(addTalent)
+    if (ids.every((id) => talents[id])) choices.push([ids[0]!, ids[1]!])
+  }
+
+  const tracks = new Map<number, TrackTier[]>()
+  for (const t of source.tracks) {
+    for (const tier of t.tiers) for (const o of tier.options) addTalent(o.talent)
+    const tiers = t.tiers
+      .map((tier) => ({ choiceGroup: tier.choiceGroup, level: tier.level, options: tier.options.map(trackOption) }))
+      .sort((a, b) => a.level - b.level || a.choiceGroup - b.choiceGroup)
+    tracks.set(t.spec, tiers)
+  }
+
   const classes: RaidClass[] = mwClasses
     .map((c) => ({
       id: c.id,
@@ -188,16 +275,8 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       ...(c.color && { color: c.color }),
       ...(c.icon && { icon: c.icon }),
       specs: (c.specs ?? []).map((s) => {
-        const tiers = new Map<number, TrackTier>()
-        for (const t of c.talents ?? []) {
-          if (t.choiceGroup === undefined || t.spec !== s.id) continue
-          addTalent(t.id)
-          const tier = tiers.get(t.choiceGroup) ?? { choiceGroup: t.choiceGroup, level: t.level ?? 0, options: [] }
-          tier.options.push(t.id)
-          tiers.set(t.choiceGroup, tier)
-        }
-        const track = [...tiers.values()].sort((a, b) => a.level - b.level || a.choiceGroup - b.choiceGroup)
-        return { id: s.id, name: s.name, ...(s.icon && { icon: s.icon }), ...(track.length && { track }) }
+        const track = tracks.get(s.id)
+        return { id: s.id, name: s.name, ...(s.icon && { icon: s.icon }), ...(track && { track }) }
       }),
     }))
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -212,5 +291,6 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     auras,
     groups,
     clashes,
+    choices,
   }
 }

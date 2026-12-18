@@ -1,8 +1,8 @@
 /**
  * What a member brings: the auras its class and spec always have, the optional talents that bring
- * more (on until switched off), and a support's track.
+ * more (on until switched off, one of an either-or pair), and a support's track.
  */
-import type { RaidAura, RaidFile, RaidProvider, RaidTalent, TrackTier } from '../data/raidFile.ts'
+import type { RaidAura, RaidFile, RaidProvider, RaidTalent, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Member } from '../plan/plan.ts'
 
 export interface OptionalTalent {
@@ -58,6 +58,40 @@ export function kitOf(data: RaidFile, member: Member): Kit {
   }
 }
 
+/** Track options by talent, built once per data file. */
+const optionCache = new WeakMap<RaidFile, Map<number, TrackOption>>()
+export function trackOption(data: RaidFile, talentId: number): TrackOption | undefined {
+  let options = optionCache.get(data)
+  if (!options) {
+    options = new Map(data.classes.flatMap((c) => c.specs.flatMap((s) => (s.track ?? []).flatMap((t) => t.options.map((o) => [o.talent, o] as const)))))
+    optionCache.set(data, options)
+  }
+  return options.get(talentId)
+}
+
+/** Either-or partners, by talent, built once per data file. */
+const partnerCache = new WeakMap<RaidFile, Map<number, number>>()
+export function partnerOf(data: RaidFile, talentId: number): number | undefined {
+  let partners = partnerCache.get(data)
+  if (!partners) {
+    partners = new Map((data.choices ?? []).flatMap(([a, b]) => [[a, b] as const, [b, a] as const]))
+    partnerCache.set(data, partners)
+  }
+  return partners.get(talentId)
+}
+
+/**
+ * Whether a member has an optional talent: on unless switched off. Of an either-or pair that are
+ * both optional and both on, only the first in the data counts.
+ */
+export function talentOn(data: RaidFile, member: Member, kit: Kit, talentId: number): boolean {
+  const off = member.off ?? []
+  if (off.includes(talentId)) return false
+  const partner = partnerOf(data, talentId)
+  if (partner === undefined || off.includes(partner) || !kit.optional.some((o) => o.talent.id === partner)) return true
+  return (data.choices ?? []).some(([first]) => first === talentId)
+}
+
 /** The auras a track option brings (none when the data has no aura for it). */
 export function optionAuras(data: RaidFile, talentId: number): RaidAura[] {
   return data.auras.filter((a) => a.providers.some((p) => p.talent === talentId))
@@ -65,9 +99,8 @@ export function optionAuras(data: RaidFile, talentId: number): RaidAura[] {
 
 /** The auras a member brings with its optional talents and the given track picks. */
 export function activeAuras(data: RaidFile, member: Member, kit: Kit, trackPicks: number[]): RaidAura[] {
-  const off = new Set(member.off ?? [])
   const auras = new Set(kit.always)
-  for (const o of kit.optional) if (!off.has(o.talent.id)) for (const a of o.auras) auras.add(a)
+  for (const o of kit.optional) if (talentOn(data, member, kit, o.talent.id)) for (const a of o.auras) auras.add(a)
   for (const pick of trackPicks) for (const a of optionAuras(data, pick)) auras.add(a)
   return [...auras]
 }
