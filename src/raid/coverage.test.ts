@@ -4,6 +4,7 @@ import type { Member, Plan } from '../plan/plan.ts'
 import { coverageOf, gains } from './coverage.ts'
 import { kitOf, talentGroups, talentOn } from './kit.ts'
 import { buildRows } from './rows.ts'
+import { raidText, rowDescription, rowSourceNames, splitNumbers } from './rowText.ts'
 
 // Two classes: Warrior-like class 1 (spec 10 support, spec 11 not) and class 2 (spec 20).
 const aura = (id: number, name: string, value: number, extra: Partial<RaidAura> = {}): RaidAura => ({
@@ -220,5 +221,29 @@ describe('talent groups', () => {
     expect(groups).toContainEqual({ talents: [203, 201], partner: undefined })
     const alone = talentGroups(data, kit.optional.filter((o) => o.talent.id === 201))
     expect(alone).toEqual([{ talents: [expect.objectContaining({ talent: expect.objectContaining({ id: 201 }) })], partner: data.talents[203] }])
+  })
+})
+
+describe('row text', () => {
+  it('lists a row of several auras by class order, and a row of one aura by its classes', () => {
+    const crit = row(plan([]), 'Critical strike')
+    expect(rowSourceNames(data, crit).map((n) => [n.name, n.tip])).toEqual([
+      ['Big Crit', 'One'],
+      ['Small Crit', 'Two'],
+    ])
+    expect(rowSourceNames(data, row(plan([]), 'Lust Buff')).map((n) => [n.name, n.tip])).toEqual([['One', 'One: Support']])
+  })
+
+  it("describes a row by the counting aura's text, cut where it stops being about the raid", () => {
+    const withText = (a: RaidAura, text: string) => ({ ...a, text })
+    const big = withText(data.auras[0]!, 'Raises crit by 5%. Does not stack with similar effects.')
+    const small = withText(data.auras[1]!, 'Raises crit by 3% within 40 yards.')
+    const rc = { ...row(plan([]), 'Critical strike'), sources: [] }
+    expect(rowDescription({ ...rc, row: { ...rc.row, auras: [small, big] } })).toBe('Raises crit by 5%.')
+    expect(rowDescription({ ...rc, best: 3, row: { ...rc.row, auras: [small, big] }, sources: [{ member: 0, aura: small, value: 3, state: 'counts' }] })).toBe(
+      'Raises crit by 3% within 40 yards.',
+    )
+    expect(raidText(withText(data.auras[0]!, 'Big Crit'))).toBeUndefined()
+    expect(splitNumbers('by 3% within 40 yards').filter((p) => p.number).map((p) => p.text)).toEqual(['3%', '40'])
   })
 })

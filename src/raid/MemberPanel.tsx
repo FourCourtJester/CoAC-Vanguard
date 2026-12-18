@@ -4,9 +4,9 @@ import { GameIcon } from '../ui/GameIcon.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { FAMILY_LABELS, rowsOf, type Coverage } from './coverage.ts'
 import { auraValue } from './rows.ts'
-import { auraState, formatValue, optionText, plainText } from './format.ts'
+import { auraState, formatValue, optionText, plainText, textColor } from './format.ts'
 import { optionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
-import { classOf, pickIcon, pickName } from './labels.ts'
+import { classOf, pickIcon, pickName, specOf } from './labels.ts'
 import { groupIsFull, removeMember, updateMember } from './members.ts'
 
 export interface MemberPanelProps {
@@ -23,6 +23,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
   const member = plan.members[index]
   if (!member) return null
   const cls = classOf(data, member.classId)
+  const spec = specOf(data, member)
   const kit = coverage.kits[index]!
   const picks = coverage.picks[index] ?? []
   const auto = coverage.autoPicks[index] ?? new Set<number>()
@@ -80,8 +81,8 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
       <div className="member-head">
         <GameIcon icon={pickIcon(data, member)} name={pickName(data, member)} color={cls?.color} size={36} />
         <div className="member-title">
-          <strong>{pickName(data, member)}</strong>
-          <span className="muted small">Group {member.group}</span>
+          <strong style={{ color: textColor(cls?.color) }}>{spec?.name ?? cls?.name}</strong>
+          <span className="muted small">{spec ? cls?.name : 'No spec yet'}</span>
         </div>
         <button
           type="button"
@@ -103,37 +104,32 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
       <div className="member-fields">
         {/* The spec is chosen in the palette; a member added from the class icon picks one here. */}
         {member.specId === undefined && (
-          <label>
-            Spec{' '}
-            <select
-              value=""
-              onChange={(e) => {
-                // Talents and track picks belong to a spec: it starts from its defaults.
-                const { off: _off, track: _track, ...rest } = member
-                if (e.target.value) update({ ...rest, specId: Number(e.target.value) })
-              }}
-            >
-              <option value="">Not chosen</option>
-              {cls?.specs.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                  {s.track ? ' (support)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          Group{' '}
-          <select value={member.group} onChange={(e) => update({ ...member, group: Number(e.target.value) })}>
-            {Array.from({ length: GROUP_COUNT }, (_, g) => g + 1).map((g) => (
-              <option key={g} value={g} disabled={g !== member.group && groupIsFull(plan, g)}>
-                {g}
-                {g !== member.group && groupIsFull(plan, g) ? ' (full)' : ''}
+          <select
+            aria-label="Spec"
+            value=""
+            onChange={(e) => {
+              // Talents and track picks belong to a spec: it starts from its defaults.
+              const { off: _off, track: _track, ...rest } = member
+              if (e.target.value) update({ ...rest, specId: Number(e.target.value) })
+            }}
+          >
+            <option value="">Choose a spec…</option>
+            {cls?.specs.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+                {s.track ? ' (support)' : ''}
               </option>
             ))}
           </select>
-        </label>
+        )}
+        <select aria-label="Group" value={member.group} onChange={(e) => update({ ...member, group: Number(e.target.value) })}>
+          {Array.from({ length: GROUP_COUNT }, (_, g) => g + 1).map((g) => (
+            <option key={g} value={g} disabled={g !== member.group && groupIsFull(plan, g)}>
+              Group {g}
+              {g !== member.group && groupIsFull(plan, g) ? ' (full)' : ''}
+            </option>
+          ))}
+        </select>
       </div>
 
       {kit.track.length > 0 && (

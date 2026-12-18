@@ -1,10 +1,11 @@
 import { Fragment, useState } from 'react'
-import type { RaidAura, RaidFile } from '../data/raidFile.ts'
+import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
-import { FAMILY_LABELS, FAMILY_SHORT, type Coverage } from './coverage.ts'
-import { formatValue, optionText, textColor } from './format.ts'
-import { classOf, memberName, pickIcon } from './labels.ts'
+import { FAMILY_LABELS, FAMILY_SHORT, type Coverage, type RowCoverage, type Source } from './coverage.ts'
+import { formatValue, optionText } from './format.ts'
+import { classOf, memberName } from './labels.ts'
+import { rowDescription, rowSourceNames, splitNumbers } from './rowText.ts'
 import { rowKind, type RowKind, type RowScope } from './rows.ts'
 
 export interface Preview {
@@ -39,16 +40,27 @@ const KIND_HEADINGS: Record<RowKind, { label: string; hint: string }> = {
   single: { label: 'Other buffs', hint: 'One spell each. A second copy from another caster is wasted.' },
 }
 
-/** The colour of the class that brings an aura, when one class does; several classes keep the text colour. */
-function auraColor(data: RaidFile, aura: RaidAura): string | undefined {
-  const classes = new Set(aura.providers.map((p) => p.classId))
-  return classes.size === 1 ? textColor(classOf(data, [...classes][0]!)?.color) : undefined
+const STATE_TEXT = { counts: 'counts', doubles: 'doubles another', outclassed: 'outclassed' } as const
+
+/** The row's sources by their members' class, in the raid's order: one icon a class. */
+function classSources(plan: Plan, rc: RowCoverage): { classId: number; sources: Source[] }[] {
+  const out = new Map<number, Source[]>()
+  for (const s of rc.sources) {
+    const classId = plan.members[s.member]!.classId
+    out.set(classId, [...(out.get(classId) ?? []), s])
+  }
+  return [...out].map(([classId, sources]) => ({ classId, sources }))
 }
 
-/** A row's auras, one per name (ranks and copies share one), as the row's detail lists them. */
-function namedAuras(auras: RaidAura[]): RaidAura[] {
-  const seen = new Set<string>()
-  return auras.filter((a) => !seen.has(a.name) && seen.add(a.name))
+/** The row's description, its numbers picked out. */
+function RowDescription({ rc }: { rc: RowCoverage }) {
+  const text = rowDescription(rc)
+  if (!text) return null
+  return (
+    <span className="coverage-desc small muted">
+      {splitNumbers(text).map((part, i) => (part.number ? <span key={i} className="num">{part.text}</span> : part.text))}
+    </span>
+  )
 }
 
 /** The raid's coverage, row by row: who brings what, and what's missing or wasted. */
@@ -130,6 +142,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
           const kind = rowKind(rc.row)
           const heading = i === 0 || rowKind(rows[i - 1]!.row) !== kind ? KIND_HEADINGS[kind] : undefined
           const marks = `${preview?.adds.has(key) ? ' would-add' : ''}${preview?.doubles.has(key) ? ' would-double' : ''}${highlight === key ? ' highlighted' : ''}`
+          const byClass = classSources(plan, rc)
           return (
             <Fragment key={key}>
               {heading && (
@@ -138,47 +151,54 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
                 </li>
               )}
               <li className={`coverage-row ${rc.status}${marks}`}>
-                <button
-                  type="button"
-                  className="coverage-row-main"
-                  onClick={() => onHighlight(highlight === key ? undefined : key)}
-                  data-tip={`${rc.row.title}\n${rc.row.detail}\n\nClick to show which specs bring it.`}
-                >
+                <div className="coverage-row-head">
                   <span className={`status-dot ${rc.status}`} aria-label={rc.status} />
-                  <span className="coverage-title" style={rc.row.auras.length === 1 ? { color: auraColor(data, rc.row.auras[0]!) } : undefined}>
-                    {rc.row.title}
-                  </span>
-                  {rc.status !== 'missing' && <span className="coverage-value">{formatValue(rc.row, rc.best)}</span>}
-                  {rc.groups && <span className="coverage-groups small muted">G{rc.groups.join(', G')}</span>}
-                </button>
-                {rc.row.auras.length > 1 && rc.row.detail !== rc.row.title && (
-                  <span className="coverage-detail small muted">
-                    {namedAuras(rc.row.auras).map((a, n) => (
-                      <Fragment key={a.id}>
-                        {n > 0 && ', '}
-                        <span style={{ color: auraColor(data, a) }}>{a.name}</span>
-                      </Fragment>
-                    ))}
-                  </span>
-                )}
-                {rc.sources.length > 0 && (
-                  <span className="coverage-sources">
-                    {rc.sources.map((s) => {
-                      const m = plan.members[s.member]!
-                      return (
-                        <button
-                          key={`${s.member}:${s.aura.id}`}
-                          type="button"
-                          className={`source ${s.state}`}
-                          onClick={() => onSelectMember(s.member)}
-                          data-tip={`${memberName(data, m)}: ${s.aura.name} ${formatValue(rc.row, s.value)} (${s.state === 'counts' ? 'counts' : s.state === 'doubles' ? 'doubles another' : 'outclassed'})`}
-                        >
-                          <GameIcon icon={pickIcon(data, m)} name={memberName(data, m)} color={classOf(data, m.classId)?.color} size={20} />
-                        </button>
-                      )
-                    })}
-                  </span>
-                )}
+                  {byClass.length > 0 && (
+                    <span className="coverage-classes">
+                      {byClass.map(({ classId, sources }) => {
+                        const cls = classOf(data, classId)
+                        const counts = sources.find((s) => s.state === 'counts')
+                        const tip = [
+                          cls?.name ?? '',
+                          ...sources.map((s) => `${memberName(data, plan.members[s.member]!)}: ${s.aura.name} ${formatValue(rc.row, s.value)} (${STATE_TEXT[s.state]})`),
+                        ].join('\n')
+                        return (
+                          <button
+                            key={classId}
+                            type="button"
+                            className={`source ${counts ? 'counts' : sources[0]!.state}`}
+                            onClick={() => onSelectMember((counts ?? sources[0]!).member)}
+                            aria-label={cls?.name}
+                            data-tip={tip}
+                          >
+                            <GameIcon icon={cls?.icon} name={cls?.name ?? ''} color={cls?.color} size={18} />
+                          </button>
+                        )
+                      })}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="coverage-row-main"
+                    onClick={() => onHighlight(highlight === key ? undefined : key)}
+                    aria-pressed={highlight === key}
+                  >
+                    <span className="coverage-title">{rc.row.title}</span>
+                    {rc.status !== 'missing' && <span className="coverage-value">{formatValue(rc.row, rc.best)}</span>}
+                    {rc.groups && <span className="coverage-groups small muted">G{rc.groups.join(', G')}</span>}
+                  </button>
+                </div>
+                <RowDescription rc={rc} />
+                <span className="coverage-names small">
+                  {rowSourceNames(data, rc).map((n, i) => (
+                    <Fragment key={n.key}>
+                      {i > 0 && <span className="muted">, </span>}
+                      <span style={{ color: n.color }} data-tip={n.tip}>
+                        {n.name}
+                      </span>
+                    </Fragment>
+                  ))}
+                </span>
               </li>
             </Fragment>
           )

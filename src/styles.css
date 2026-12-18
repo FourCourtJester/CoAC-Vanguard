@@ -529,7 +529,7 @@ button:disabled {
 .palette-class-head h3 {
   flex: 1;
   margin: 0;
-  font-size: 0.92em;
+  font-size: 1.08em;
 }
 
 .palette-class-icon {
@@ -854,8 +854,8 @@ button:disabled {
 .coverage-row {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 4px 6px;
+  gap: 3px;
+  padding: 6px;
   border: 1px solid transparent;
   border-radius: 6px;
 }
@@ -874,7 +874,22 @@ button:disabled {
   background: rgba(154, 161, 173, 0.08);
 }
 
+.coverage-row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The classes in the raid that bring the row, before its name. */
+.coverage-classes {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+
 .coverage-row-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -882,6 +897,22 @@ button:disabled {
   border: none;
   background: none;
   text-align: left;
+}
+
+.coverage-row-main:hover:not(:disabled) .coverage-title {
+  color: var(--accent);
+}
+
+/* Under the name: what the buff does, then every aura or class that could bring it. */
+.coverage-desc,
+.coverage-names {
+  padding-left: 15px;
+  line-height: 1.4;
+}
+
+.coverage-desc .num {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .coverage-row.missing .coverage-title {
@@ -911,20 +942,6 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-.coverage-detail {
-  padding-left: 17px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.coverage-sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  padding-left: 17px;
-}
-
 .source {
   padding: 0;
   border: none;
@@ -942,7 +959,11 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
+}
+
+.member-title strong {
+  font-size: 1.1em;
 }
 
 .member-title {
@@ -954,20 +975,24 @@ button:disabled {
 
 .member-fields {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 24px;
   font-size: 0.9em;
 }
 
+.member-fields select {
+  width: 100%;
+}
+
+/* Room between the sections, and between the lines in each: the panel has the height for it. */
 .kit-section {
-  margin-bottom: 14px;
+  margin-bottom: 26px;
 }
 
 .kit-section h3 {
-  margin: 0 0 6px;
-  color: var(--muted);
+  margin: 0 0 12px;
+  color: var(--accent);
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -982,11 +1007,19 @@ button:disabled {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
+}
+
+.track-tiers {
+  margin-bottom: 14px;
+}
+
+.optional-talents {
+  gap: 14px;
 }
 
 .optional-talents .aura-lines {
-  margin: 2px 0 6px 26px;
+  margin: 8px 0 0 28px;
 }
 
 .aura-line {
@@ -1106,14 +1139,14 @@ button:disabled {
 
 /* An either-or pair of talents, boxed: taking one drops the other. */
 .either-or-group {
-  padding: 6px 8px;
+  padding: 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
 }
 
 .either-or {
   display: block;
-  margin: 0 0 4px;
+  margin: 0 0 10px;
 }
 
 .families {

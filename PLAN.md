@@ -56,9 +56,14 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The side panel shows a member's group, track and talents, not its spec: the spec is chosen in the
   palette. Only a member added from a class icon, with no spec yet, gets a spec dropdown there.
   Either-or talents are boxed together.
-- Coverage colours each buff's name by the class that brings it (the darkest class colours are
-  lightened for text, there, in the palette and on the slots); a buff several classes bring keeps
-  the text colour.
+- Each coverage row is: its status, the icons of the classes in the raid that bring it (click one
+  for that member), its name and value; then what it does, from the text of the aura that counts
+  (or the largest it could have), cut where the text stops being about the raid, its numbers picked
+  out; then every aura that could fill it (for a row of one aura, every class), in the class
+  dropdown's order and coloured by class, with the class (and specs, when only some) as tooltip.
+  The darkest class colours are lightened for text, there, in the palette and on the slots.
+- The member panel: spec and class in the class colour, the group as a full-width dropdown,
+  section headings in gold, and room between the lines.
 - The top bar is Masterwork's: the title, the companion sites, then a help button (how to use the
   planner, the fan-project note and the links to the source and issues), CoAC's crest linking to its
   site, and GitHub. Action buttons are icons with tooltips, as in Masterwork: New plan is the gold

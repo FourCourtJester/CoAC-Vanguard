@@ -26,6 +26,14 @@ Masterwork is edited in its own repository; this list is passed on from here.
    would need its own. Could Masterwork add `role` to each spec in `items.json` and extract the
    role icons as separate PNGs beside the others?
 
+4. **Spell text against effect values.** About 44 of the 279 auras with a value have a text whose
+   numbers don't include it. Most are per-level scaling: Protector's Hand, Blood-Cursed Armor,
+   Crystal Enhancements and Defense of the Ancients read "Armor ... by 390" with an effect of 1140,
+   and Knight's Song reads 400 against 1150 (`effectRealPointsPerLevel` applied to the value but
+   not to the text, it seems). Vanguard now shows the text under each coverage row beside the value,
+   so the two disagree on screen. Which is right at level 60? If it's the value, could the text be
+   filled in at the same level?
+
 ## Answered in release 2026-12-18+1
 
 - Support track options with no aura (Neptulon's Wrath and its equivalents): `tracks` gives every
