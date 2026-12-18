@@ -1,0 +1,18 @@
+# Vanguard
+
+A raid planner for Conquest of AzerothCore (CoAC), companion to the Masterwork gear planner and the Hourglass sim.
+
+Rules that always hold:
+
+- Read [PLAN.md](PLAN.md) before you start, and keep it current when a decision changes.
+- Data comes from Masterwork's generated files. Vanguard never reads the game client or the server directly.
+- Don't edit Masterwork or Hourglass from this repo. If they need something, say so in the pull request.
+- Work on a branch and open a pull request. Pushes to `main` deploy the live site.
+- Keep your branch current with `git merge origin/main`. Don't rebase or force-push.
+- No model names or IDs in commits, code or docs.
+- Don't reformat files you didn't otherwise change.
+
+Commands run from the repo root:
+
+- `npm install`, then `npm run dev` for the local site.
+- `npm test` and `npm run build` before you open a pull request.

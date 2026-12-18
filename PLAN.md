@@ -1,0 +1,30 @@
+# Vanguard: Project Plan
+
+A static single-page app for planning Conquest of AzerothCore (CoAC) raids. It's the companion to the [Masterwork gear planner](https://github.com/FourCourtJester/CoAC-Masterwork) and the [Hourglass sim](https://github.com/FourCourtJester/CoAC-Hourglass).
+
+## Why
+
+CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mutually exclusive, so a raid has to choose its composition to bring the most buffs. Vanguard helps a raid leader work out which buffs a roster covers, and where the gaps and clashes are.
+
+## Data
+
+Vanguard reads the data files that Masterwork's update scripts generate (items, spells, classes). Until that data moves into its own sub-repo, Vanguard uses the same files Masterwork publishes. Anything Vanguard needs that Masterwork doesn't extract yet is listed under Open questions, to be added to Masterwork's next update.
+
+## Architecture
+
+- Vite + React, a single-page app with no backend
+- Data is read as static JSON from `public/data/`
+- Raid plans are saved in the browser (localStorage) or in a shared link
+
+## Phases
+
+1. **Skeleton.** Repo, license, deploy and build. (Done when the site builds and deploys.)
+2. **Buff model.** Which buffs each class and spec provides, their exclusive groups, and the raid and party buffs from other players.
+3. **Roster planner.** Pick a roster, see which buffs it covers and which are missing or clashing.
+4. **Support classes.** Model the two support classes and how they fit into the composition.
+
+## Open questions
+
+1. The two support classes: what they provide, and how they count toward the roster.
+2. Which buffs count as raid buffs, and whether any are extracted yet by Masterwork.
+3. Whether a plan is saved only in the browser or can be shared by link.
