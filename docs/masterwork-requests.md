@@ -26,13 +26,19 @@ Masterwork is edited in its own repository; this list is passed on from here.
    would need its own. Could Masterwork add `role` to each spec in `items.json` and extract the
    role icons as separate PNGs beside the others?
 
-4. **Spell text against effect values.** About 44 of the 279 auras with a value have a text whose
-   numbers don't include it. Most are per-level scaling: Protector's Hand, Blood-Cursed Armor,
-   Crystal Enhancements and Defense of the Ancients read "Armor ... by 390" with an effect of 1140,
-   and Knight's Song reads 400 against 1150 (`effectRealPointsPerLevel` applied to the value but
-   not to the text, it seems). Vanguard now shows the text under each coverage row beside the value,
-   so the two disagree on screen. Which is right at level 60? If it's the value, could the text be
-   filled in at the same level?
+4. **Spell text against effect values.** Vanguard shows each coverage row's aura text beside its
+   value, and for these the two disagree at level 60 (effect value against the text's number):
+   - Armor auras, 1140 against 390: Protector's Hand (300730), Blood-Cursed Armor (685028), Defense
+     of the Ancients (705094), Crystal Enhancements (707541); Knight's Song (807460) 1150 against 400.
+   - Flat attack power: Eclipse of Fury (570217) 146/140, Sermon of Dread (620610) 144/140, Ursoc's
+     Bellow (704101) 152/140, Weakening Venom (706000) 234/188, Immolation (800208) 23/8.
+   - Others: Spectral Warden (805716) 286/199, Forbidden Ritual (800105) 261/225, Legionfel Pact
+     (804764) 38/39, Tithe of Elements (804817) 19/1.
+   The same gap of 750 on every armor aura looks like `effectRealPointsPerLevel` applied to the
+   value but not to the text. Which is right at level 60? If the value, could the text be filled
+   in at the same level? Also: Shadra's Boon (681443) has a value of 60 and its text reads 0; the
+   track debuffs (Gutpiercer, To The Bone, Doused, Dissonance, Flurry) have a MOD_RESISTANCE effect
+   of 75 while their text says 20.
 
 ## Answered in release 2026-12-18+1
 
