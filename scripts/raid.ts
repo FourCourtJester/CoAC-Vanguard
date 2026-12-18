@@ -1,0 +1,216 @@
+/**
+ * Cuts raid.json from Masterwork's items.json (classes, specs, talents) and auras.json (auras and
+ * their stacking rules): only what a raid plan needs.
+ *
+ * Kept auras: buffs that reach the party or raid (or friends in an area), and debuffs on enemies
+ * that help everyone, by their effects' categories. Left out: effects that do nothing for a raid
+ * (dummies, procs, movement, crowd control, DoTs and HoTs), and debuffs that help only their caster
+ * (more damage or crit from the caster).
+ */
+import {
+  RAID_SCHEMA_VERSION,
+  type AuraTarget,
+  type GroupRule,
+  type RaidAura,
+  type RaidClass,
+  type RaidClash,
+  type RaidFile,
+  type RaidGroup,
+  type RaidTalent,
+  type TrackTier,
+} from '../src/data/raidFile.ts'
+
+const IRRELEVANT = new Set(['dummy', 'other', 'proc', 'control', 'movement', 'threat', 'spellModifier', 'dot', 'hot'])
+/** Debuffs that help only the player who cast them. */
+const CASTER_ONLY = new Set(['MOD_DAMAGE_FROM_CASTER', 'MOD_CRIT_CHANCE_FOR_CASTER'])
+const FRIENDLY_REACH = new Set<AuraTarget>(['raid', 'party', 'allyArea'])
+const HOSTILE_REACH = new Set<AuraTarget>(['enemy', 'enemyArea'])
+
+interface MwTalent {
+  id: number
+  name: string
+  icon?: string
+  spec?: number
+  automatic?: boolean
+  signature?: number[]
+  choiceGroup?: number
+  level?: number
+}
+
+interface MwClass {
+  id: number
+  name: string
+  token?: string
+  color?: string
+  icon?: string
+  specs?: { id: number; name: string; icon?: string }[]
+  talents?: MwTalent[]
+}
+
+interface MwItems {
+  dataVersion?: string
+  release?: string
+  characters?: { classes?: MwClass[] }
+}
+
+interface MwEffect {
+  aura: number
+  auraName: string
+  misc: number
+  value: number
+  target: AuraTarget
+  hostile?: true
+  category: string
+  sameEffectGroup?: number
+}
+
+interface MwAura {
+  id: number
+  name: string
+  icon?: string
+  text?: string
+  kind: 'buff' | 'debuff' | 'mixed'
+  target: AuraTarget
+  targets: AuraTarget[]
+  duration?: number
+  stacksFromSeveralCasters: boolean
+  groups?: number[]
+  providers: { classId: number; specs?: number[]; talent?: number; via: string }[]
+  effects: MwEffect[]
+}
+
+interface MwAuras {
+  schemaVersion: number
+  dataVersion: string
+  release?: string
+  level: number
+  groups: Record<string, { id: number; rule: GroupRule; auraTypeNames?: string[]; areaOnly?: true }>
+  auras: MwAura[]
+  clashes: { auras: [number, number]; group?: number; rule?: GroupRule; specific?: string; sameCasterOnly?: true }[]
+}
+
+/** The effects of an aura that matter to a raid, or none when it's not a raid aura. */
+function raidEffects(a: MwAura): MwEffect[] {
+  const useful = (e: MwEffect) => !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName)
+  if (a.kind !== 'debuff' && a.targets.some((t) => FRIENDLY_REACH.has(t))) {
+    const effects = a.effects.filter((e) => !e.hostile && useful(e))
+    if (effects.length) return effects
+  }
+  if (a.kind !== 'buff' && a.targets.some((t) => HOSTILE_REACH.has(t))) {
+    return a.effects.filter((e) => e.hostile && useful(e))
+  }
+  return []
+}
+
+export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
+  const items = itemsRaw as MwItems
+  const source = aurasRaw as MwAuras
+  const mwClasses = items.characters?.classes
+  if (!Array.isArray(mwClasses) || !mwClasses.length) throw new Error("Masterwork's items.json has no classes (characters.classes)")
+  if (!Array.isArray(source.auras)) throw new Error("Masterwork's auras.json has no auras")
+  if (items.dataVersion && source.dataVersion !== items.dataVersion) {
+    throw new Error(`auras.json (${source.dataVersion}) and items.json (${items.dataVersion}) are from different data updates`)
+  }
+
+  const talentById = new Map<number, { t: MwTalent; classId: number }>()
+  for (const c of mwClasses) for (const t of c.talents ?? []) talentById.set(t.id, { t, classId: c.id })
+
+  const auras: RaidAura[] = []
+  for (const a of source.auras) {
+    const effects = raidEffects(a)
+    if (!effects.length || !a.providers.length) continue
+    auras.push({
+      id: a.id,
+      name: a.name,
+      ...(a.icon && { icon: a.icon }),
+      ...(a.text && { text: a.text }),
+      kind: a.kind,
+      target: a.target,
+      targets: a.targets,
+      ...(a.duration !== undefined && { duration: a.duration }),
+      stacksFromSeveralCasters: a.stacksFromSeveralCasters,
+      ...(a.groups?.length && { groups: a.groups }),
+      providers: a.providers.map((p) => ({
+        classId: p.classId,
+        ...(p.specs?.length && { specs: p.specs }),
+        ...(p.talent !== undefined && { talent: p.talent }),
+        via: p.via,
+      })),
+      effects: effects.map((e) => ({
+        aura: e.aura,
+        auraName: e.auraName,
+        misc: e.misc,
+        value: e.value,
+        target: e.target,
+        ...(e.hostile && { hostile: e.hostile }),
+        category: e.category,
+        ...(e.sameEffectGroup !== undefined && { sameEffectGroup: e.sameEffectGroup }),
+      })),
+    })
+  }
+  const kept = new Set(auras.map((a) => a.id))
+
+  const groups: Record<number, RaidGroup> = {}
+  for (const a of auras)
+    for (const id of [...(a.groups ?? []), ...a.effects.flatMap((e) => (e.sameEffectGroup !== undefined ? [e.sameEffectGroup] : []))]) {
+      const g = source.groups[String(id)]
+      if (g) groups[id] = { id: g.id, rule: g.rule, ...(g.auraTypeNames && { auraTypeNames: g.auraTypeNames }), ...(g.areaOnly && { areaOnly: g.areaOnly }) }
+    }
+
+  const clashes: RaidClash[] = source.clashes
+    .filter((c) => !c.sameCasterOnly && kept.has(c.auras[0]) && kept.has(c.auras[1]))
+    .map((c) => ({ auras: c.auras, ...(c.group !== undefined && { group: c.group }), ...(c.rule && { rule: c.rule }), ...(c.specific && { specific: c.specific }) }))
+
+  // The talents the auras name, and every track option, aura or not.
+  const talents: Record<number, RaidTalent> = {}
+  const addTalent = (id: number) => {
+    const found = talentById.get(id)
+    if (!found || talents[id]) return
+    const { t, classId } = found
+    talents[id] = {
+      id,
+      name: t.name,
+      ...(t.icon && { icon: t.icon }),
+      classId,
+      ...(t.spec !== undefined && { spec: t.spec }),
+      ...(t.automatic && { automatic: true as const }),
+      ...(t.signature?.length && { signature: t.signature }),
+      ...(t.choiceGroup !== undefined && { choiceGroup: t.choiceGroup, level: t.level ?? 0 }),
+    }
+  }
+  for (const a of auras) for (const p of a.providers) if (p.talent !== undefined) addTalent(p.talent)
+
+  const classes: RaidClass[] = mwClasses
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      ...(c.token && { token: c.token }),
+      ...(c.color && { color: c.color }),
+      ...(c.icon && { icon: c.icon }),
+      specs: (c.specs ?? []).map((s) => {
+        const tiers = new Map<number, TrackTier>()
+        for (const t of c.talents ?? []) {
+          if (t.choiceGroup === undefined || t.spec !== s.id) continue
+          addTalent(t.id)
+          const tier = tiers.get(t.choiceGroup) ?? { choiceGroup: t.choiceGroup, level: t.level ?? 0, options: [] }
+          tier.options.push(t.id)
+          tiers.set(t.choiceGroup, tier)
+        }
+        const track = [...tiers.values()].sort((a, b) => a.level - b.level || a.choiceGroup - b.choiceGroup)
+        return { id: s.id, name: s.name, ...(s.icon && { icon: s.icon }), ...(track.length && { track }) }
+      }),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  return {
+    schemaVersion: RAID_SCHEMA_VERSION,
+    dataVersion: source.dataVersion,
+    release: source.release ?? items.release ?? 'unknown',
+    level: source.level,
+    classes,
+    talents,
+    auras,
+    groups,
+    clashes,
+  }
+}

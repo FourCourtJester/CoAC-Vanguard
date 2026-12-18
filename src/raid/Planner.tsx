@@ -1,0 +1,158 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { RaidFile } from '../data/raidFile.ts'
+import { GROUP_COUNT, type Plan } from '../plan/plan.ts'
+import { coverageOf, gains, rowsOf, type Coverage } from './coverage.ts'
+import { CoveragePanel, type Preview } from './CoveragePanel.tsx'
+import type { Drag } from './dnd.ts'
+import { pickName, type Pick } from './labels.ts'
+import { MemberPanel } from './MemberPanel.tsx'
+import { addMember, groupIsFull, moveMember, removeMember } from './members.ts'
+import { Palette, pickKey } from './Palette.tsx'
+import { RaidGrid } from './RaidGrid.tsx'
+
+/** The first group with room, where a palette entry would go when previewed. */
+function firstOpenGroup(plan: Plan): number | undefined {
+  for (let g = 1; g <= GROUP_COUNT; g++) if (!groupIsFull(plan, g)) return g
+  return undefined
+}
+
+/** Every palette entry: each class (spec not chosen) and each spec. */
+function allPicks(data: RaidFile): Pick[] {
+  return data.classes.flatMap((c) => [{ classId: c.id }, ...c.specs.map((s) => ({ classId: c.id, specId: s.id }))])
+}
+
+/** The coverage with a palette entry added to the raid, and its index. */
+function withPick(data: RaidFile, plan: Plan, pick: Pick): { coverage: Coverage; index: number } | undefined {
+  const group = firstOpenGroup(plan)
+  if (group === undefined) return undefined
+  const added = addMember(plan, { ...pick, group })
+  return added && { coverage: coverageOf(data, added.plan), index: added.index }
+}
+
+/** The palette entries that bring any aura of a row. */
+function providersOf(data: RaidFile, rowKey: string): Set<string> {
+  const keys = new Set<string>()
+  const row = rowsOf(data).rows.find((r) => r.key === rowKey)
+  for (const a of row?.auras ?? [])
+    for (const p of a.providers) {
+      const talent = p.talent !== undefined ? data.talents[p.talent] : undefined
+      const specs = p.specs ?? (talent?.spec !== undefined ? [talent.spec] : undefined)
+      if (specs) for (const s of specs) keys.add(pickKey({ classId: p.classId, specId: s }))
+      else {
+        keys.add(pickKey({ classId: p.classId }))
+        for (const s of data.classes.find((c) => c.id === p.classId)?.specs ?? []) keys.add(pickKey({ classId: p.classId, specId: s.id }))
+      }
+    }
+  return keys
+}
+
+export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; onChange: (plan: Plan) => void }) {
+  const [selected, setSelected] = useState<number>()
+  const [armed, setArmed] = useState<Pick>()
+  const [previewPick, setPreviewPick] = useState<Pick>()
+  const [highlight, setHighlight] = useState<string>()
+
+  const coverage = useMemo(() => coverageOf(data, plan), [data, plan])
+
+  // How many rows each palette entry would fill or raise.
+  const gainsByPick = useMemo(() => {
+    const out = new Map<string, number>()
+    for (const pick of allPicks(data)) {
+      const after = withPick(data, plan, pick)
+      if (after) out.set(pickKey(pick), gains(coverage, after.coverage).length)
+    }
+    return out
+  }, [data, plan, coverage])
+
+  const preview: Preview | undefined = useMemo(() => {
+    if (!previewPick) return undefined
+    const after = withPick(data, plan, previewPick)
+    if (!after) return undefined
+    const adds = new Set(gains(coverage, after.coverage))
+    const doubles = new Set(
+      after.coverage.rows.filter((r) => !adds.has(r.row.key) && r.sources.some((s) => s.member === after.index && s.state !== 'counts')).map((r) => r.row.key),
+    )
+    return { name: pickName(data, previewPick), adds, doubles }
+  }, [data, plan, coverage, previewPick])
+
+  const providers = useMemo(() => (highlight ? providersOf(data, highlight) : undefined), [data, highlight])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setArmed(undefined)
+      setHighlight(undefined)
+      setSelected(undefined)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const place = (pick: Pick, group: number) => {
+    const added = addMember(plan, { ...pick, group })
+    if (added) onChange(added.plan)
+  }
+
+  const onDrop = (drag: Drag, group: number, slot: number) => {
+    if (drag.kind === 'new') {
+      place({ classId: drag.classId, ...(drag.specId !== undefined && { specId: drag.specId }) }, group)
+      return
+    }
+    const moved = moveMember(plan, drag.index, group, slot)
+    if (moved.plan === plan) return
+    onChange(moved.plan)
+    setSelected((s) => (s === drag.index ? moved.index : undefined))
+  }
+
+  const remove = (index: number) => {
+    onChange(removeMember(plan, index))
+    setSelected((s) => (s === undefined || s === index ? undefined : s > index ? s - 1 : s))
+  }
+
+  return (
+    <div className="planner">
+      <Palette
+        data={data}
+        armed={armed}
+        onArm={(pick) => {
+          setArmed(pick)
+          if (pick) setSelected(undefined)
+        }}
+        onPreview={setPreviewPick}
+        gains={gainsByPick}
+        providers={providers}
+        onRemove={remove}
+      />
+      <RaidGrid
+        data={data}
+        plan={plan}
+        coverage={coverage}
+        selected={selected}
+        armed={armed !== undefined}
+        onSlotClick={(group, index) => {
+          if (index !== undefined) {
+            setSelected(index === selected ? undefined : index)
+            setArmed(undefined)
+          } else if (armed) place(armed, group)
+          else setSelected(undefined)
+        }}
+        onDrop={onDrop}
+      />
+      <aside className="side panel">
+        {selected !== undefined && plan.members[selected] ? (
+          <MemberPanel data={data} plan={plan} coverage={coverage} index={selected} onChange={onChange} onClose={() => setSelected(undefined)} />
+        ) : (
+          <CoveragePanel
+            data={data}
+            plan={plan}
+            coverage={coverage}
+            preview={preview}
+            highlight={highlight}
+            onHighlight={setHighlight}
+            onSelectMember={setSelected}
+          />
+        )}
+      </aside>
+    </div>
+  )
+}

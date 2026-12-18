@@ -9,6 +9,14 @@ export const ISSUES_URL = `${REPO_URL}/issues`
 /** Masterwork, the gear planner whose data Vanguard reads. */
 export const MASTERWORK_URL = 'https://fourcourtjester.github.io/CoAC-Masterwork/'
 
+/** Masterwork's icons, which Vanguard shows rather than carrying its own, as Hourglass does. */
+const ICONS_URL = `${MASTERWORK_URL}icons/`
+
+/** An icon from Masterwork's site, by its file name without .png ("classicon_wildwalker"). */
+export function iconUrl(name: string): string {
+  return `${ICONS_URL}${encodeURIComponent(name.toLowerCase())}.png`
+}
+
 /** Hourglass, the raid sim. */
 export const HOURGLASS_URL = 'https://fourcourtjester.github.io/CoAC-Hourglass/'
 

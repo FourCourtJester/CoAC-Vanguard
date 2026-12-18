@@ -22,6 +22,12 @@ npm test
 npm run build
 ```
 
+To refresh the class and buff data from a Masterwork checkout beside this one (or give its path):
+
+```bash
+npm run data
+```
+
 ## Support
 
 If Vanguard helps you, you can support it through [GitHub Sponsors](https://github.com/sponsors/FourCourtJester) or [Ko-fi](https://ko-fi.com/fourcourtjester).

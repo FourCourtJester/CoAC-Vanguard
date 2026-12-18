@@ -4,8 +4,10 @@
  *
  *   i  the plan's ID, so a plan shared back replaces its own copy rather than adding another
  *   n  the plan's name
- *   m  one member, repeated: `group:class:spec` (spec empty when unset). Anything after a further
- *      `:` (a player name, in early links) is ignored.
+ *   m  one member, repeated: `group:class:spec:kit`, spec empty when unset. The kit, when the member
+ *      has one, is dot-separated: `x<talent>` for an optional talent switched off, `t<talent>` for
+ *      a support track pick made by hand. Anything else there (a player name, in early links) is
+ *      ignored.
  */
 import { cleanMember, cleanName, newPlanId, PLAN_ID, type Member, type Plan } from './plan.ts'
 
@@ -13,18 +15,23 @@ import { cleanMember, cleanName, newPlanId, PLAN_ID, type Member, type Plan } fr
 export function serializePlan(plan: Plan): string {
   const parts = [`i=${plan.id}`, `n=${encodeURIComponent(plan.name)}`]
   for (const m of plan.members) {
-    parts.push(`m=${m.group}:${m.classId}:${m.specId ?? ''}`)
+    const kit = [...(m.off ?? []).map((id) => `x${id}`), ...(m.track ?? []).map((id) => `t${id}`)]
+    parts.push(`m=${m.group}:${m.classId}:${m.specId ?? ''}${kit.length ? `:${kit.join('.')}` : ''}`)
   }
   return parts.join('&')
 }
 
 function parseMember(text: string): Member | undefined {
-  const m = /^(\d+):(\d+):(\d*)(?::.*)?$/s.exec(text)
+  const m = /^(\d+):(\d+):(\d*)(?::(.*))?$/s.exec(text)
   if (!m) return undefined
+  const tokens = (m[4] ?? '').split('.')
+  const ids = (prefix: 'x' | 't') => tokens.filter((t) => t[0] === prefix && /^\d+$/.test(t.slice(1))).map((t) => Number(t.slice(1)))
   return cleanMember({
     group: Number(m[1]),
     classId: Number(m[2]),
     ...(m[3] && { specId: Number(m[3]) }),
+    off: ids('x'),
+    track: ids('t'),
   })
 }
 

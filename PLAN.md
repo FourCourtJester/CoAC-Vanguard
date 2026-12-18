@@ -8,7 +8,14 @@ CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mu
 
 ## Data
 
-Vanguard reads the data files that Masterwork's update scripts generate (items, spells, classes). Until that data moves into its own sub-repo, Vanguard uses the same files Masterwork publishes. Anything Vanguard needs that Masterwork doesn't extract yet is listed under Open questions, to be added to Masterwork's next update.
+Vanguard reads the data files that Masterwork's update scripts generate. `npm run data` (`scripts/cut-data.ts`) reads Masterwork's `public/data/items.json` (classes, specs, talents) and `auras.json` (schema 1: auras, their exclusive groups and clashes) from a checkout beside this one, or from the path given, and writes the part Vanguard uses to `public/data/raid.json`:
+
+- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, and debuffs that help only the caster are left out;
+- the exclusive groups and clashes between them (clashes from the same caster only are left out);
+- the talents that bring them, and every support track talent;
+- the classes and specs, with each support spec's track as tiers sorted by level.
+
+The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
 
 ## Architecture
 
@@ -21,7 +28,7 @@ Vanguard reads the data files that Masterwork's update scripts generate (items, 
 
 ## Planner shape
 
-All agreed; to be iterated on from the alpha.
+All agreed, and built in the alpha; to be iterated on from there.
 
 **The raid**
 
@@ -37,7 +44,8 @@ All agreed; to be iterated on from the alpha.
 - Three columns, like Masterwork's character sheet: the spec palette on the left, the groups in the
   middle (columns of 5, in 2 rows of 4; 4 rows of 2 on narrow screens), and a side panel on the
   right. The panel edits the selected member, or shows the raid's coverage when none is selected.
-- The palette holds each class's icon (spec to be decided) and its spec icons, in class colours.
+- The palette holds each class's icon (a member with no spec yet) and its spec icons, in class
+  colours.
 - Native drag and drop (palette to slot, slot to slot to move or swap, off the grid to remove), and
   click a spec then a slot, for touch screens and keyboards. No drag and drop library.
 - One page, no routing: the address is used only for share links.
@@ -47,14 +55,20 @@ All agreed; to be iterated on from the alpha.
 - Every buff is either party-wide (it reaches only the caster's group, so the group a member is in
   matters) or raid-wide, as its spell says. Raid buffs are shown in the side panel; party buffs on
   each group.
-- Coverage is by exclusive group, not by spell: each group missing, covered (and by whom) or doubled
-  (a second source is wasted). Buffs first; debuffs on the enemy next.
+- Coverage is by row, not by spell. A row is the auras that compete for one place: the server's
+  stat groups, where all stay on but only the largest counts (attack power, crit, haste, hit, damage
+  done and so on); families of auras that won't stack, by clash or shared group; and single auras
+  (one spell, a second caster wasted; auras with the same name from the same classes are one row).
+  Each row is missing, covered or redundant, and each source in it counts, doubles another or is
+  outclassed by a larger one. Party rows are judged per group. Raid buffs, party buffs and debuffs on
+  the enemy each have a tab.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
 - Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
   listed; optional picks (buffs from talents) are toggles, off by default; one-of-a-set choices are
-  segmented controls. Vanguard fills in the setup that covers the most, and keeps anything changed by
-  hand. A share link stores only the changes.
+  segmented controls. Optional picks start **on**: a raid leader turns off what a player doesn't take,
+  rather than turning on every talent. A share link stores only the changes (`x<talent>` for a pick
+  turned off, `t<talent>` for a track option chosen by hand).
 - Racial buffs aren't counted, Draenei's included.
 
 **Supports**
@@ -70,8 +84,12 @@ All agreed; to be iterated on from the alpha.
   with none, the raid has none of them. The level 50 tier (Neptulon's Wrath and its equivalents,
   Bloodlust and its equivalents) matters most, but every tier counts. Two supports is close to
   mandatory.
-- Vanguard picks the track: two supports split every tier, and one support takes the level 50 tier
-  first. The picks stay editable.
+- The supports are Ancestry Barbarian, Wind Stormbringer, Inspiration Guardian, Fleshweaver
+  Bloodmage, Farstrider Ranger and Grovekeeper Primalist.
+- Vanguard picks the track: options are grouped into buff families (an option's family is shared
+  with other supports' equivalents), choices made by hand come first, then each support takes, tier
+  by tier from level 50 down, the first option whose family no one has yet and that the rest of the
+  raid doesn't already match. The picks stay editable, and "Let Vanguard pick" undoes them.
 
 **Releases**
 
@@ -80,16 +98,22 @@ All agreed; to be iterated on from the alpha.
 
 ## Phases
 
-1. **Skeleton.** Repo, license, deploy and build. (Done when the site builds and deploys.)
+1. **Skeleton.** Repo, license, deploy and build. Done.
 2. **Roster.** The palette, the groups and the side panel: placing, moving and removing members.
+   Done (alpha).
 3. **Buff model.** Which buffs each class and spec provides, party or raid, their exclusive groups,
-   the optional picks and the support track. Needs Masterwork's next data update.
-4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks.
+   the optional picks and the support track. Done (alpha), with the gaps in
+   [docs/masterwork-requests.md](docs/masterwork-requests.md).
+4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks. Done
+   (alpha).
+5. **Alpha feedback.** Iterate on the layout and the rules from use, and pick up Masterwork's fixes.
 
 ## Open questions
 
-1. Which specs are supports (Masterwork's talent data marks the track with `choiceGroup`), and a
-   check that no track option shares an exclusive group with a buff another spec brings (thought not
-   to happen). Both from Masterwork's next update.
-2. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
+1. The track's crit, haste, hit and armor options share the server's stat groups with buffs other
+   specs bring, so a support's 5% outclasses another spec's 3%. Vanguard counts the largest, as the
+   server does; worth checking in game.
+2. Track options with no aura in the data (Neptulon's Wrath among them, shown with a "?") and the
+   other gaps are in [docs/masterwork-requests.md](docs/masterwork-requests.md).
+3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
    and name).
