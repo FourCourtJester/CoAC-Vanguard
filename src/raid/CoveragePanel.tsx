@@ -106,9 +106,9 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
       <label className="coverage-filter small muted">
         Show{' '}
         <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-          <option value="all">all</option>
-          <option value="missing">missing only</option>
-          <option value="have">what the raid has</option>
+          <option value="all">All</option>
+          <option value="missing">Missing only</option>
+          <option value="have">What the raid has</option>
         </select>
       </label>
       <ul className="coverage-rows">

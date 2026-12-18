@@ -428,7 +428,7 @@ button:disabled {
 .palette {
   flex: 1;
   padding-top: 12px;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
 }
 
 .palette.dropping {
@@ -446,18 +446,18 @@ button:disabled {
   overflow-y: auto;
   list-style: none;
   margin: 0 -8px 0 0;
-  padding: 0 8px 4px 0;
+  padding: 0 8px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 4px;
 }
 
 /* One row a class: its name, then the class (no spec yet) and its specs. */
 .palette-class {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: 78px minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .palette-class-name {
@@ -469,14 +469,14 @@ button:disabled {
 .palette-specs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
 }
 
 /* A div, not a button: Chromium won't start a drag on a button. */
 .palette-entry {
   position: relative;
   display: inline-flex;
-  padding: 1px;
+  padding: 2px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
@@ -488,7 +488,7 @@ button:disabled {
 }
 
 .palette-class-entry {
-  margin-right: 4px;
+  margin-right: 0;
   opacity: 0.85;
 }
 
@@ -642,6 +642,10 @@ button:disabled {
 }
 
 /* Side panel: coverage */
+
+.side {
+  flex: 1;
+}
 
 .coverage,
 .member-panel {

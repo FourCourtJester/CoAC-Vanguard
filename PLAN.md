@@ -58,7 +58,8 @@ All agreed, and built in the alpha; to be iterated on from there.
   itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
   measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
   16px apart, at most 1680px wide. The raid's slots share the panel's height. The support links are
-  a side box under the palette, as at the foot of Masterwork's sheet. Smaller screens come after;
+  a side box under the side panel, as at the foot of Masterwork's sheet, so the palette has the
+  whole left column. Smaller screens come after;
   under 1201px wide the page scrolls for now.
 
 **Buffs**

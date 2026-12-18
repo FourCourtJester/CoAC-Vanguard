@@ -112,21 +112,18 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
 
   return (
     <div className="planner">
-      <div className="planner-col">
-        <Palette
-          data={data}
-          armed={armed}
-          onArm={(pick) => {
-            setArmed(pick)
-            if (pick) setSelected(undefined)
-          }}
-          onPreview={setPreviewPick}
-          gains={gainsByPick}
-          providers={providers}
-          onRemove={remove}
-        />
-        <SupportBox />
-      </div>
+      <Palette
+        data={data}
+        armed={armed}
+        onArm={(pick) => {
+          setArmed(pick)
+          if (pick) setSelected(undefined)
+        }}
+        onPreview={setPreviewPick}
+        gains={gainsByPick}
+        providers={providers}
+        onRemove={remove}
+      />
       <RaidGrid
         data={data}
         plan={plan}
@@ -142,21 +139,24 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
         }}
         onDrop={onDrop}
       />
-      <aside className="side panel">
-        {selected !== undefined && plan.members[selected] ? (
-          <MemberPanel data={data} plan={plan} coverage={coverage} index={selected} onChange={onChange} onClose={() => setSelected(undefined)} />
-        ) : (
-          <CoveragePanel
-            data={data}
-            plan={plan}
-            coverage={coverage}
-            preview={preview}
-            highlight={highlight}
-            onHighlight={setHighlight}
-            onSelectMember={setSelected}
-          />
-        )}
-      </aside>
+      <div className="planner-col">
+        <aside className="side panel">
+          {selected !== undefined && plan.members[selected] ? (
+            <MemberPanel data={data} plan={plan} coverage={coverage} index={selected} onChange={onChange} onClose={() => setSelected(undefined)} />
+          ) : (
+            <CoveragePanel
+              data={data}
+              plan={plan}
+              coverage={coverage}
+              preview={preview}
+              highlight={highlight}
+              onHighlight={setHighlight}
+              onSelectMember={setSelected}
+            />
+          )}
+        </aside>
+        <SupportBox />
+      </div>
     </div>
   )
 }

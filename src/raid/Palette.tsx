@@ -57,7 +57,7 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
         aria-pressed={samePick(armed, pick)}
         title={`${pickName(data, pick)}${isClass ? ' (spec not chosen)' : ''}\nDrag into a group, or click and then click a slot.${gain ? `\nFills or raises ${gain} ${gain === 1 ? 'buff' : 'buffs'} the raid lacks.` : ''}`}
       >
-        <GameIcon icon={icon} name={label} color={color} size={24} />
+        <GameIcon icon={icon} name={label} color={color} size={26} />
         {gain > 0 && <span className="gain-badge">+{gain}</span>}
       </div>
     )
