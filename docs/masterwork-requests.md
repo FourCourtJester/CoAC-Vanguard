@@ -19,11 +19,12 @@ Masterwork is edited in its own repository; this list is passed on from here.
    Aura, Moonkin's Presence, the Greater Devotions and so on) are kept as always.
 3. **Spec roles and role icons.** Vanguard would like to show each spec's role (tank, healer,
    damage, support) on the palette and in the groups. The data has no role per spec (`specs` has
-   `primaryStat` and a description), and `public/icons` has no role icons. The 3.3.5 client draws
-   them from `Interface\LFGFrame\UI-LFG-ICON-ROLES.blp`, one texture with the tank, healer and
-   damage icons side by side; support would need its own. Could Masterwork add a `role` to each
-   spec (from the server if it has one, else set by hand) and extract the role icons as separate
-   PNGs?
+   `primaryStat` and a description), and `public/icons` has no role icons. CoAC's `ChrSpecs.dbc`
+   has over 60 columns and Masterwork reads 9 of them, so a role may already be among the rest;
+   failing that, a hand-kept list by spec ID would do. The 3.3.5 client should hold the icons in
+   `Interface\LFGFrame\UI-LFG-ICON-ROLES.blp`, one texture with the three side by side; support
+   would need its own. Could Masterwork add `role` to each spec in `items.json` and extract the
+   role icons as separate PNGs beside the others?
 
 ## Answered in release 2026-12-18+1
 
