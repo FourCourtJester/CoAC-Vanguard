@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
-import { FAMILY_LABELS, type Coverage } from './coverage.ts'
+import { FAMILY_LABELS, FAMILY_SHORT, type Coverage } from './coverage.ts'
 import { formatValue, optionText } from './format.ts'
 import { classOf, memberName, pickIcon } from './labels.ts'
 import { rowKind, type RowKind, type RowScope } from './rows.ts'
@@ -26,8 +26,8 @@ export interface CoveragePanelProps {
 }
 
 const TABS: { scope: RowScope; label: string }[] = [
-  { scope: 'raid', label: 'Raid buffs' },
-  { scope: 'party', label: 'Party buffs' },
+  { scope: 'raid', label: 'Raid' },
+  { scope: 'party', label: 'Party' },
   { scope: 'enemy', label: 'Debuffs' },
 ]
 
@@ -72,7 +72,9 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
               }
             >
               <span className={`status-dot ${f.status}`} aria-label={f.status} />
-              <span className="family-name small">{FAMILY_LABELS[f.family]}</span>
+              <span className="family-name small" title={FAMILY_LABELS[f.family]}>
+                {FAMILY_SHORT[f.family]}
+              </span>
               <span className="family-sources">
                 {f.sources.map((s) => (
                   <button key={`${s.member}:${s.option.talent}`} type="button" className={`source${s.doubles || s.outclassed ? ' doubles' : ''}`} onClick={() => onSelectMember(s.member)} aria-label={s.option.name}>

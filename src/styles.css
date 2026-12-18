@@ -53,10 +53,16 @@ a {
 
 /* ---------- Layout ---------- */
 
+/*
+ * A full-screen app, sized for 1920x1080 (about 1920x950 inside the browser) as Masterwork is: the
+ * page never scrolls, and each panel scrolls inside itself. Narrower windows (under 1201px) fall
+ * back to a page that scrolls.
+ */
 .app {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .app-header {
@@ -94,19 +100,81 @@ a {
   letter-spacing: 0.05em;
 }
 
-.app-data {
+.app-header {
+  flex: none;
+}
+
+.app-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.app-nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.app-nav a:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* Another site: opens in a new tab and says so. */
+.app-nav a.app-nav-external {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-header-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   margin-left: auto;
+}
+
+.app-data {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.app-github {
+  display: flex;
+  color: var(--muted);
+}
+
+.app-github:hover {
+  color: var(--text);
 }
 
 .app-main {
   flex: 1;
+  min-height: 0;
   width: 100%;
   max-width: 1680px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 16px 24px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.app-status {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+}
+
+@media (max-width: 1200px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
 }
 
 .panel {
@@ -162,10 +230,17 @@ button:disabled {
 
 /* ---------- Plans ---------- */
 
+/* One row: the plan's controls, then the import box taking what's left. */
 .plan-bar {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.plan-bar form {
+  flex: 1 1 360px;
 }
 
 .plan-row {
@@ -180,25 +255,60 @@ button:disabled {
   min-width: 240px;
 }
 
-/* ---------- Footer and support links, as in Hourglass ---------- */
+/* ---------- Support links, in a side box as in Masterwork ---------- */
 
-.app-foot {
-  margin-top: auto;
+.side-box {
+  flex: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
 }
 
-.app-foot p {
+.side-box h3 {
   margin: 0;
+  color: var(--accent);
+  font-size: 0.72em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
-.foot-support {
-  display: flex;
-  flex-wrap: wrap;
+.side-box-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.side-box-buttons .support-button {
+  padding: 4px 12px;
+}
+
+.side-box-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.side-box-links {
+  display: flex;
+  gap: 12px;
+  font-size: 0.78em;
+  white-space: nowrap;
+}
+
+.side-box-head h3 {
+  white-space: nowrap;
+}
+
+.side-box-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72em;
+  line-height: 1.35;
 }
 
 .support-button {
@@ -234,19 +344,42 @@ button:disabled {
   --warn: #e0a64a;
 }
 
+/* Masterwork's sheet: 300px columns either side of the raid, filling the height below the plan bar. */
 .planner {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 380px;
+  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
 }
 
-@media (max-width: 1280px) {
+.planner-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+/* Each panel fills its column and scrolls inside itself. */
+.planner .panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+@media (max-width: 1200px) {
   .planner {
     grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-rows: none;
   }
   .planner .side {
     grid-column: 1 / -1;
+  }
+  .planner .panel {
+    overflow: visible;
   }
 }
 
@@ -293,10 +426,9 @@ button:disabled {
 /* Palette */
 
 .palette {
-  position: sticky;
-  top: 8px;
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
+  flex: 1;
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
 .palette.dropping {
@@ -304,27 +436,34 @@ button:disabled {
 }
 
 .palette-hint {
-  margin: 0 0 8px;
+  margin-left: 6px;
+  font-weight: 400;
 }
 
 .palette-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: 0 -8px 0 0;
+  padding: 0 8px 4px 0;
   display: flex;
   flex-direction: column;
+  gap: 1px;
+}
+
+/* One row a class: its name, then the class (no spec yet) and its specs. */
+.palette-class {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
   gap: 6px;
 }
 
-.palette-class {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .palette-class-name {
-  font-size: 0.82em;
+  font-size: 0.78em;
   font-weight: 600;
+  line-height: 1.15;
 }
 
 .palette-specs {
@@ -337,7 +476,7 @@ button:disabled {
 .palette-entry {
   position: relative;
   display: inline-flex;
-  padding: 2px;
+  padding: 1px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
@@ -349,7 +488,7 @@ button:disabled {
 }
 
 .palette-class-entry {
-  margin-right: 6px;
+  margin-right: 4px;
   opacity: 0.85;
 }
 
@@ -364,8 +503,9 @@ button:disabled {
 
 .gain-badge {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  z-index: 1;
+  right: -5px;
+  bottom: -2px;
   min-width: 18px;
   padding: 0 3px;
   border-radius: 9px;
@@ -399,22 +539,29 @@ button:disabled {
   color: var(--warn);
 }
 
+/* Two rows of four groups, sharing the panel's height: each slot is a fifth of its group. */
 .raid-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (max-width: 1500px) {
-  .raid-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 16px 10px;
 }
 
 .raid-group {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto repeat(5, minmax(40px, 1fr));
   gap: 4px;
+  min-height: 0;
+}
+
+@media (max-width: 1200px) {
+  .raid-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
 }
 
 .raid-group-head {
@@ -434,7 +581,8 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: 0;
+  max-height: 64px;
   padding: 4px 6px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--border);
@@ -495,11 +643,19 @@ button:disabled {
 
 /* Side panel: coverage */
 
-.side {
-  position: sticky;
-  top: 8px;
-  max-height: calc(100vh - 16px);
+.coverage,
+.member-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The member panel scrolls whole; coverage keeps its families and tabs and scrolls its rows. */
+.member-panel {
   overflow-y: auto;
+  margin-right: -8px;
+  padding-right: 8px;
 }
 
 .coverage-track,
@@ -514,16 +670,18 @@ button:disabled {
 }
 
 .tabs {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   margin-bottom: 6px;
 }
 
 .tabs button {
-  flex: 1;
   justify-content: center;
   padding: 4px 6px;
   font-size: 0.85em;
+  white-space: nowrap;
 }
 
 .tabs button.active {
@@ -541,9 +699,12 @@ button:disabled {
 }
 
 .coverage-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -8px 0 0;
+  padding: 0 8px 0 0;
   list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -819,8 +980,8 @@ button:disabled {
   margin: 0 0 10px;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px 12px;
 }
 
 .family {

@@ -9,6 +9,7 @@ import { MemberPanel } from './MemberPanel.tsx'
 import { addMember, groupIsFull, moveMember, removeMember } from './members.ts'
 import { Palette, pickKey } from './Palette.tsx'
 import { RaidGrid } from './RaidGrid.tsx'
+import { SupportBox } from '../ui/SupportBox.tsx'
 
 /** The first group with room, where a palette entry would go when previewed. */
 function firstOpenGroup(plan: Plan): number | undefined {
@@ -111,18 +112,21 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
 
   return (
     <div className="planner">
-      <Palette
-        data={data}
-        armed={armed}
-        onArm={(pick) => {
-          setArmed(pick)
-          if (pick) setSelected(undefined)
-        }}
-        onPreview={setPreviewPick}
-        gains={gainsByPick}
-        providers={providers}
-        onRemove={remove}
-      />
+      <div className="planner-col">
+        <Palette
+          data={data}
+          armed={armed}
+          onArm={(pick) => {
+            setArmed(pick)
+            if (pick) setSelected(undefined)
+          }}
+          onPreview={setPreviewPick}
+          gains={gainsByPick}
+          providers={providers}
+          onRemove={remove}
+        />
+        <SupportBox />
+      </div>
       <RaidGrid
         data={data}
         plan={plan}

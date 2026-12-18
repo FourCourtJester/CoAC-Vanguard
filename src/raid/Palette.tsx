@@ -57,7 +57,7 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
         aria-pressed={samePick(armed, pick)}
         title={`${pickName(data, pick)}${isClass ? ' (spec not chosen)' : ''}\nDrag into a group, or click and then click a slot.${gain ? `\nFills or raises ${gain} ${gain === 1 ? 'buff' : 'buffs'} the raid lacks.` : ''}`}
       >
-        <GameIcon icon={icon} name={label} color={color} size={30} />
+        <GameIcon icon={icon} name={label} color={color} size={24} />
         {gain > 0 && <span className="gain-badge">+{gain}</span>}
       </div>
     )
@@ -82,8 +82,9 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
         }
       }}
     >
-      <h2 className="panel-title">Classes</h2>
-      <p className="muted small palette-hint">{dropping ? 'Drop here to take them out of the raid.' : 'Drag a spec into a group, or click it, then a slot.'}</p>
+      <h2 className="panel-title" title="Drag a spec into a group, or click it and then a slot. Drop a member here to take them out of the raid.">
+        Classes <span className="muted small palette-hint">{dropping ? 'drop to remove' : 'drag or click'}</span>
+      </h2>
       <ul className="palette-list">
         {data.classes.map((c) => (
           <li key={c.id} className="palette-class">

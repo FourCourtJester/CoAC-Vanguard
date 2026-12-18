@@ -63,6 +63,18 @@ export const FAMILY_LABELS: Record<TrackFamily, string> = {
   armor: 'Armor',
 }
 
+/** Short names, for the coverage panel's grid. */
+export const FAMILY_SHORT: Record<TrackFamily, string> = {
+  burstHaste: 'Burst haste',
+  raidCooldown: 'Cooldown',
+  damageTaken: 'Damage taken',
+  power: 'Power',
+  crit: 'Crit',
+  haste: 'Haste',
+  hit: 'Hit',
+  armor: 'Armor',
+}
+
 export interface FamilySource {
   member: number
   option: TrackOption

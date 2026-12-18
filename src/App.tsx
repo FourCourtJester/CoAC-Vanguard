@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRaidData } from './data/raidData.ts'
-import { Footer } from './ui/Footer.tsx'
+import { HOURGLASS_URL, MASTERWORK_URL, REPO_URL } from './data/links.ts'
+import { Icon } from './ui/icons.tsx'
+import { SupportBox } from './ui/SupportBox.tsx'
 import { PlanBar } from './plan/PlanBar.tsx'
 import { linkQuery, parsePlan } from './plan/link.ts'
 import type { Plan } from './plan/plan.ts'
@@ -58,29 +60,46 @@ export function App() {
         <span className="alpha-badge" title="An early version: expect gaps, and please report what looks wrong.">
           Alpha
         </span>
-        {raidData.status === 'ready' && (
-          <span className="muted small app-data" title={`Masterwork data ${raidData.data.dataVersion}`}>
-            Data {raidData.data.release}
-          </span>
-        )}
+        <nav className="app-nav" aria-label="Companion sites">
+          <a className="app-nav-external" href={MASTERWORK_URL} target="_blank" rel="noopener noreferrer" title="Masterwork, the gear planner, in a new tab">
+            Masterwork <Icon name="external" size={12} />
+          </a>
+          <a className="app-nav-external" href={HOURGLASS_URL} target="_blank" rel="noopener noreferrer" title="Hourglass, the raid sim, in a new tab">
+            Hourglass <Icon name="external" size={12} />
+          </a>
+        </nav>
+        <div className="app-header-end">
+          {raidData.status === 'ready' && (
+            <span className="app-data" title={`Masterwork data ${raidData.data.dataVersion}`}>
+              Data {raidData.data.release}
+            </span>
+          )}
+          <a className="app-github" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Vanguard on GitHub" title="Vanguard on GitHub">
+            <Icon name="github" size={20} />
+          </a>
+        </div>
       </header>
       <main className="app-main">
         <PlanBar store={store} onChange={setStore} />
-        {!plan ? (
-          <section className="panel">
-            <h2>No raid plans yet</h2>
-            <p className="muted">Start a new plan, or paste a plan link someone shared with you.</p>
-          </section>
-        ) : raidData.status === 'loading' ? (
-          <p className="muted">Loading the class data…</p>
-        ) : raidData.status === 'error' ? (
-          <p className="error-text" role="alert">
-            Couldn't load the class data ({raidData.message}). Reload to try again.
-          </p>
-        ) : (
+        {plan && raidData.status === 'ready' ? (
           <Planner key={plan.id} data={raidData.data} plan={fitted ?? plan} onChange={(p) => setStore((s) => upsertPlan(s, p))} />
+        ) : (
+          <div className="app-status">
+            {!plan ? (
+              <section className="panel">
+                <h2>No raid plans yet</h2>
+                <p className="muted">Start a new plan, or paste a plan link someone shared with you.</p>
+              </section>
+            ) : raidData.status === 'error' ? (
+              <p className="error-text" role="alert">
+                Couldn't load the class data ({raidData.message}). Reload to try again.
+              </p>
+            ) : (
+              <p className="muted">Loading the class data…</p>
+            )}
+            <SupportBox />
+          </div>
         )}
-        <Footer />
       </main>
     </div>
   )

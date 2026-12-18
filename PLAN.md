@@ -54,6 +54,12 @@ All agreed, and built in the alpha; to be iterated on from there.
 - Native drag and drop (palette to slot, slot to slot to move or swap, off the grid to remove), and
   click a spec then a slot, for touch screens and keyboards. No drag and drop library.
 - One page, no routing: the address is used only for share links.
+- A full-screen app, as Masterwork is: the page never scrolls, and each panel scrolls inside
+  itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
+  measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
+  16px apart, at most 1680px wide. The raid's slots share the panel's height. The support links are
+  a side box under the palette, as at the foot of Masterwork's sheet. Smaller screens come after;
+  under 1201px wide the page scrolls for now.
 
 **Buffs**
 
