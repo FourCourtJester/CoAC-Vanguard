@@ -30,6 +30,11 @@ Decided:
 - Members are class representations, not players: a class and, once chosen, its spec. No player
   names.
 - Members are placed by dragging class icons into the groups.
+- Supports: only support specs have the support track, a talent track of tiers at levels 20, 30, 40
+  and 50, each a choice of two options. A support picks one option per tier, so one support brings 4
+  of the 8 track buffs and two supports can bring all 8; with none, the raid has none of them. The
+  level 50 tier (Neptulon's Wrath and its equivalents, Bloodlust and its equivalents) matters most,
+  but every tier counts. Two supports is close to mandatory.
 
 Proposed, not yet agreed:
 
@@ -51,7 +56,9 @@ Proposed, not yet agreed:
 
 ## Open questions
 
-1. The two support classes: what they provide, and how they count toward the roster.
+1. Supports: which specs are supports (Masterwork's talent data marks the track with
+   `choiceGroup`), whether each track buff reaches the raid or only the support's group, and which
+   track options share an exclusive group (a Bloodlust and its equivalent can't both be up).
 2. Which buffs count as raid buffs, and whether any are extracted yet by Masterwork.
 3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
    and name).
