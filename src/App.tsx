@@ -3,6 +3,7 @@ import { useRaidData } from './data/raidData.ts'
 import { HOURGLASS_URL, MASTERWORK_URL, REPO_URL } from './data/links.ts'
 import { Icon } from './ui/icons.tsx'
 import { SupportBox } from './ui/SupportBox.tsx'
+import { TipLayer } from './ui/TipLayer.tsx'
 import { PlanBar } from './plan/PlanBar.tsx'
 import { linkQuery, parsePlan } from './plan/link.ts'
 import type { Plan } from './plan/plan.ts'
@@ -57,24 +58,24 @@ export function App() {
             Vanguard<span className="app-title-rest"> Raid Planner</span>
           </span>
         </a>
-        <span className="alpha-badge" title="An early version: expect gaps, and please report what looks wrong.">
+        <span className="alpha-badge" data-tip="An early version: expect gaps, and please report what looks wrong.">
           Alpha
         </span>
         <nav className="app-nav" aria-label="Companion sites">
-          <a className="app-nav-external" href={MASTERWORK_URL} target="_blank" rel="noopener noreferrer" title="Masterwork, the gear planner, in a new tab">
+          <a className="app-nav-external" href={MASTERWORK_URL} target="_blank" rel="noopener noreferrer" data-tip="Masterwork, the gear planner, in a new tab">
             Masterwork <Icon name="external" size={12} />
           </a>
-          <a className="app-nav-external" href={HOURGLASS_URL} target="_blank" rel="noopener noreferrer" title="Hourglass, the raid sim, in a new tab">
+          <a className="app-nav-external" href={HOURGLASS_URL} target="_blank" rel="noopener noreferrer" data-tip="Hourglass, the raid sim, in a new tab">
             Hourglass <Icon name="external" size={12} />
           </a>
         </nav>
         <div className="app-header-end">
           {raidData.status === 'ready' && (
-            <span className="app-data" title={`Masterwork data ${raidData.data.dataVersion}`}>
+            <span className="app-data" data-tip={`Masterwork data ${raidData.data.dataVersion}`}>
               Data {raidData.data.release}
             </span>
           )}
-          <a className="app-github" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Vanguard on GitHub" title="Vanguard on GitHub">
+          <a className="app-github" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Vanguard on GitHub" data-tip="Vanguard on GitHub">
             <Icon name="github" size={20} />
           </a>
         </div>
@@ -101,6 +102,7 @@ export function App() {
           </div>
         )}
       </main>
+      <TipLayer />
     </div>
   )
 }

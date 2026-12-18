@@ -452,31 +452,30 @@ button:disabled {
   gap: 4px;
 }
 
-/* One row a class: its name, then the class (no spec yet) and its specs. */
+/* One row a class: its icon (a member with no spec yet), a rule, then its specs. Names are in
+   the tooltips. */
 .palette-class {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.palette-class-name {
-  font-size: 0.78em;
-  font-weight: 600;
-  line-height: 1.15;
+  gap: 12px;
 }
 
 .palette-specs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  flex: 1;
+  display: grid;
+  /* Four specs at most: spread evenly, so the icons line up in columns. */
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
 }
 
 /* A div, not a button: Chromium won't start a drag on a button. */
 .palette-entry {
   position: relative;
   display: inline-flex;
-  padding: 2px;
+  padding: 1px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
@@ -489,7 +488,6 @@ button:disabled {
 
 .palette-class-entry {
   margin-right: 0;
-  opacity: 0.85;
 }
 
 .palette-entry.armed {
@@ -1012,4 +1010,37 @@ button:disabled {
   outline: 1px dashed var(--good);
   outline-offset: 1px;
   border-radius: 4px;
+}
+
+/* ---------- Tooltips, as in Masterwork ---------- */
+
+.tip {
+  position: fixed;
+  z-index: 110;
+  pointer-events: none;
+  max-width: 340px;
+  padding: 7px 10px;
+  border: 1px solid #3a404d;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  animation: tip-in 0.1s ease-out;
+}
+
+.tip-gap {
+  height: 6px;
+}
+
+.tip-head {
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
 }

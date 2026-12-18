@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { isOurDrag, readDrag, startDrag } from './dnd.ts'
-import { pickName, type Pick } from './labels.ts'
+import { isSupport, pickName, type Pick } from './labels.ts'
 
 export interface PaletteProps {
   data: RaidFile
@@ -55,9 +55,16 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
         }}
         aria-label={pickName(data, pick)}
         aria-pressed={samePick(armed, pick)}
-        title={`${pickName(data, pick)}${isClass ? ' (spec not chosen)' : ''}\nDrag into a group, or click and then click a slot.${gain ? `\nFills or raises ${gain} ${gain === 1 ? 'buff' : 'buffs'} the raid lacks.` : ''}`}
+        data-tip={[
+          pickName(data, pick),
+          isClass ? `No spec chosen yet: counts only what every ${label} spec brings.` : isSupport(data, pick) ? 'Support: brings the support track.' : '',
+          gain ? `Fills or raises ${gain} ${gain === 1 ? 'buff' : 'buffs'} the raid lacks.` : '',
+          'Drag into a group, or click it and then a slot.',
+        ]
+          .filter(Boolean)
+          .join('\n')}
       >
-        <GameIcon icon={icon} name={label} color={color} size={26} />
+        <GameIcon icon={icon} name={label} color={color} size={28} />
         {gain > 0 && <span className="gain-badge">+{gain}</span>}
       </div>
     )
@@ -82,19 +89,14 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
         }
       }}
     >
-      <h2 className="panel-title" title="Drag a spec into a group, or click it and then a slot. Drop a member here to take them out of the raid.">
+      <h2 className="panel-title" data-tip="Drag a spec into a group, or click it and then a slot. Drop a member here to take them out of the raid.">
         Classes <span className="muted small palette-hint">{dropping ? 'drop to remove' : 'drag or click'}</span>
       </h2>
       <ul className="palette-list">
         {data.classes.map((c) => (
           <li key={c.id} className="palette-class">
-            <span className="palette-class-name" style={{ color: c.color }}>
-              {c.name}
-            </span>
-            <span className="palette-specs">
-              {entry({ classId: c.id }, c.icon, c.name, c.color, true)}
-              {c.specs.map((s) => entry({ classId: c.id, specId: s.id }, s.icon, s.name, c.color, false))}
-            </span>
+            {entry({ classId: c.id }, c.icon, c.name, c.color, true)}
+            <span className="palette-specs">{c.specs.map((s) => entry({ classId: c.id, specId: s.id }, s.icon, s.name, c.color, false))}</span>
           </li>
         ))}
       </ul>

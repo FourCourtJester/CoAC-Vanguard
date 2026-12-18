@@ -24,7 +24,7 @@ export function SupportBox() {
           <Icon name="mug" /> Ko-fi
         </a>
       </div>
-      <p className="side-box-note" title="Vanguard is a fan project, not made or endorsed by the Conquest of AzerothCore team or by Blizzard. Your plans are kept in this browser only.">
+      <p className="side-box-note" data-tip="Vanguard is a fan project, not made or endorsed by the Conquest of AzerothCore team or by Blizzard. Your plans are kept in this browser only.">
         A fan project for{' '}
         <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
           CoAC

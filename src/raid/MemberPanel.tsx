@@ -33,7 +33,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
     const state = auraState(data, plan, coverage, index, aura)
     const value = row ? auraValue(aura, row) : 0
     return (
-      <li key={aura.id} className={`aura-line ${state.state}`} title={aura.text ? plainText(aura.text) : aura.name}>
+      <li key={aura.id} className={`aura-line ${state.state}`} data-tip={aura.text ? `${aura.name}\n${plainText(aura.text)}` : aura.name}>
         <GameIcon icon={aura.icon} name={aura.name} size={20} />
         <span className="aura-name">
           {aura.name}
@@ -53,7 +53,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
           <strong>{pickName(data, member)}</strong>
           <span className="muted small">Group {member.group}</span>
         </div>
-        <button type="button" onClick={onClose} title="Back to the raid's coverage">
+        <button type="button" onClick={onClose} data-tip="Back to the raid's coverage">
           <Icon name="x" /> Close
         </button>
       </div>
@@ -130,7 +130,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
                           aria-checked={chosen}
                           className={`${chosen ? 'chosen' : ''}${chosen && auto.has(option.talent) ? ' auto' : ''}`}
                           onClick={() => update({ ...member, track: [...(member.track ?? []).filter((t) => !others.includes(t)), option.talent] })}
-                          title={optionText(option)}
+                          data-tip={`${option.name}\n${optionText(option)}`}
                         >
                           <span className="option-name">{option.name}</span>
                           {option.family && <span className="option-family">{FAMILY_LABELS[option.family]}</span>}

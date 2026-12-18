@@ -63,16 +63,17 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
             <li
               key={f.family}
               className={`family ${f.status}${preview?.adds.has(`family:${f.family}`) ? ' would-add' : ''}`}
-              title={
-                f.sources.length
+              data-tip={
+                `${FAMILY_LABELS[f.family]}\n` +
+                (f.sources.length
                   ? f.sources
                       .map((s) => `${memberName(data, plan.members[s.member]!)}: ${s.option.name}${s.doubles ? ' (doubles another)' : s.outclassed ? ' (outclassed)' : ''}\n${optionText(s.option)}`)
                       .join('\n\n')
-                  : 'No support picks it.'
+                  : 'No support picks it.')
               }
             >
               <span className={`status-dot ${f.status}`} aria-label={f.status} />
-              <span className="family-name small" title={FAMILY_LABELS[f.family]}>
+              <span className="family-name small">
                 {FAMILY_SHORT[f.family]}
               </span>
               <span className="family-sources">
@@ -120,7 +121,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
           return (
             <Fragment key={key}>
               {heading && (
-                <li className="coverage-kind small muted" title={heading.hint}>
+                <li className="coverage-kind small muted" data-tip={heading.hint}>
                   {heading.label}
                 </li>
               )}
@@ -129,7 +130,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
                   type="button"
                   className="coverage-row-main"
                   onClick={() => onHighlight(highlight === key ? undefined : key)}
-                  title={`${rc.row.detail}\n\nClick to show which specs bring it.`}
+                  data-tip={`${rc.row.title}\n${rc.row.detail}\n\nClick to show which specs bring it.`}
                 >
                   <span className={`status-dot ${rc.status}`} aria-label={rc.status} />
                   <span className="coverage-title">{rc.row.title}</span>
@@ -147,7 +148,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
                           type="button"
                           className={`source ${s.state}`}
                           onClick={() => onSelectMember(s.member)}
-                          title={`${memberName(data, m)}: ${s.aura.name} ${formatValue(rc.row, s.value)} (${s.state === 'counts' ? 'counts' : s.state === 'doubles' ? 'doubles another' : 'outclassed'})`}
+                          data-tip={`${memberName(data, m)}: ${s.aura.name} ${formatValue(rc.row, s.value)} (${s.state === 'counts' ? 'counts' : s.state === 'doubles' ? 'doubles another' : 'outclassed'})`}
                         >
                           <GameIcon icon={pickIcon(data, m)} name={memberName(data, m)} color={classOf(data, m.classId)?.color} size={20} />
                         </button>

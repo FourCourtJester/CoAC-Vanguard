@@ -50,7 +50,8 @@ All agreed, and built in the alpha; to be iterated on from there.
   middle (columns of 5, in 2 rows of 4; 4 rows of 2 on narrow screens), and a side panel on the
   right. The panel edits the selected member, or shows the raid's coverage when none is selected.
 - The palette holds each class's icon (a member with no spec yet) and its spec icons, in class
-  colours.
+  colours, one row a class and the specs in even columns. Names are in the tooltips, which are the
+  site's own (`data-tip`), as Masterwork's are.
 - Native drag and drop (palette to slot, slot to slot to move or swap, off the grid to remove), and
   click a spec then a slot, for touch screens and keyboards. No drag and drop library.
 - One page, no routing: the address is used only for share links.

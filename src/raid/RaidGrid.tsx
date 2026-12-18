@@ -36,7 +36,7 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
         <span className="raid-count">
           <strong>{plan.members.length}</strong> / {GROUP_COUNT * GROUP_SIZE}
         </span>
-        <span className={`raid-supports${supports < 2 ? ' short' : ''}`} title="Supports bring the support track: two cover all of it.">
+        <span className={`raid-supports${supports < 2 ? ' short' : ''}`} data-tip="Supports bring the support track: two cover all of it.">
           Supports <strong>{supports}</strong>
         </span>
         {armed && <span className="muted small">Click an empty slot to place.</span>}
@@ -50,7 +50,7 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
               <div className="raid-group-head">
                 <span>Group {group}</span>
                 {party.length > 0 && (
-                  <span className="party-dot" title={`Party buffs in this group:\n${party.join('\n')}`}>
+                  <span className="party-dot" data-tip={`Party buffs in this group:\n${party.join('\n')}`}>
                     {party.length} party
                   </span>
                 )}
