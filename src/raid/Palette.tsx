@@ -98,9 +98,6 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
       }}
     >
       <h2 className="panel-title">Classes</h2>
-      <p className="muted small palette-hint">
-        {dropping ? 'Drop here to take them out of the raid.' : 'Drag a spec into a group, or click it, then a slot.'}
-      </p>
       <select
         className="palette-add"
         aria-label="Add a class"
@@ -179,6 +176,10 @@ export function Palette({ data, armed, onArm, onPreview, gains, providers, onRem
         })}
         {!shown.length && <li className="muted small palette-empty">Add a class from the list to see its specs here.</li>}
       </ul>
+      <hr className="panel-rule" />
+      <p className="muted small palette-hint">
+        {dropping ? 'Drop here to take them out of the raid.' : 'Drag a spec into a group, or click it, then a slot.'}
+      </p>
     </section>
   )
 }

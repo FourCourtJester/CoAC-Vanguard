@@ -93,7 +93,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
           )
         })}
       </div>
-      <hr className="coverage-rule" />
+      <hr className="panel-rule" />
       <label className="coverage-filter small muted">
         Show
         <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>

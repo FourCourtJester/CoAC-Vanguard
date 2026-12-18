@@ -421,7 +421,9 @@ button:disabled {
   gap: 4px;
 }
 
+/* Dotted, to say the box opens something rather than just showing it. */
 .side-box-clickable {
+  border-style: dotted;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
 }
@@ -569,9 +571,7 @@ button:disabled {
   border-color: var(--bad);
 }
 
-/* .palette to outrank `.panel p`, which takes paragraphs' margins away. */
-.palette .palette-hint {
-  margin: 0 0 12px;
+.palette-hint {
   line-height: 1.45;
 }
 
@@ -767,6 +767,7 @@ button:disabled {
   align-items: center;
   gap: 14px;
   align-self: center;
+  margin-left: auto;
 }
 
 .raid-role {
@@ -914,17 +915,23 @@ button:disabled {
   margin: 0 0 8px;
 }
 
-/* The coverage list gets room under its title, and a rule between the tabs and the filter. */
+/* The side panels share a shape: a title, its controls, then a rule before what follows. */
+.palette > .panel-title,
 .coverage > .panel-title {
   margin-bottom: 12px;
 }
 
-/* Between the tabs and the filter, so the list's controls don't run together. */
-.coverage-rule {
+.panel-rule {
+  flex: none;
   width: 100%;
   margin: 8px 0 12px;
   border: 0;
   border-top: 1px solid var(--border);
+}
+
+/* The palette's how-to sits at its foot, under a rule. */
+.palette .panel-rule {
+  margin: 12px 0 10px;
 }
 
 .preview-note {

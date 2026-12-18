@@ -40,6 +40,7 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
         <span className="raid-count">
           <strong>{plan.members.length}</strong> / {GROUP_COUNT * GROUP_SIZE}
         </span>
+        {armed && <span className="muted small">Click an empty slot to place.</span>}
         <span className="raid-roles">
           {ROLES.map((role) => {
             const n = roleCount(role)
@@ -56,7 +57,6 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
             )
           })}
         </span>
-        {armed && <span className="muted small">Click an empty slot to place.</span>}
       </div>
       <div className="raid-groups">
         {groups.map((members, g) => {
