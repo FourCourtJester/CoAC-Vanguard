@@ -3,7 +3,7 @@ import { activePlan, EMPTY_STORE, parseStore, removePlan, upsertPlan } from './s
 import type { Plan } from './plan.ts'
 
 const a: Plan = { id: 'paaaa1', name: 'A', members: [] }
-const b: Plan = { id: 'pbbbb2', name: 'B', members: [{ name: 'X', classId: 1, group: 2 }] }
+const b: Plan = { id: 'pbbbb2', name: 'B', members: [{ classId: 1, specId: 3, group: 2 }] }
 
 describe('plan storage', () => {
   it('reads what it writes', () => {

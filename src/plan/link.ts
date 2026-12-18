@@ -4,7 +4,8 @@
  *
  *   i  the plan's ID, so a plan shared back replaces its own copy rather than adding another
  *   n  the plan's name
- *   m  one member, repeated: `group:class:spec:name` (spec empty when unset; the name may hold `:`)
+ *   m  one member, repeated: `group:class:spec` (spec empty when unset). Anything after a further
+ *      `:` (a player name, in early links) is ignored.
  */
 import { cleanMember, cleanName, newPlanId, PLAN_ID, type Member, type Plan } from './plan.ts'
 
@@ -12,19 +13,18 @@ import { cleanMember, cleanName, newPlanId, PLAN_ID, type Member, type Plan } fr
 export function serializePlan(plan: Plan): string {
   const parts = [`i=${plan.id}`, `n=${encodeURIComponent(plan.name)}`]
   for (const m of plan.members) {
-    parts.push(`m=${m.group}:${m.classId}:${m.specId ?? ''}:${encodeURIComponent(m.name)}`)
+    parts.push(`m=${m.group}:${m.classId}:${m.specId ?? ''}`)
   }
   return parts.join('&')
 }
 
 function parseMember(text: string): Member | undefined {
-  const m = /^(\d+):(\d+):(\d*):(.+)$/s.exec(text)
+  const m = /^(\d+):(\d+):(\d*)(?::.*)?$/s.exec(text)
   if (!m) return undefined
   return cleanMember({
     group: Number(m[1]),
     classId: Number(m[2]),
     ...(m[3] && { specId: Number(m[3]) }),
-    name: m[4],
   })
 }
 

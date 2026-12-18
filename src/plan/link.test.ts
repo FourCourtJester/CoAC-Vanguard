@@ -6,8 +6,10 @@ const plan: Plan = {
   id: 'pabc123',
   name: 'Tuesday: Molten Core & more',
   members: [
-    { name: 'Thrall', classId: 3, specId: 12, group: 1 },
-    { name: 'Odd:Name, with=stuff&things', classId: 7, group: 8 },
+    { classId: 31, specId: 58, group: 1 },
+    { classId: 21, specId: 28, group: 2 },
+    { classId: 21, group: 2 },
+    { classId: 27, specId: 46, group: 8 },
   ],
 }
 
@@ -18,13 +20,28 @@ describe('share links', () => {
     expect(planFromLink(link)).toEqual(plan)
   })
 
+  it('writes members as group:class:spec', () => {
+    expect(serializePlan(plan)).toContain('&m=1:31:58&m=2:21:28&m=2:21:&m=8:27:46')
+  })
+
   it('reads a bare query string', () => {
     expect(planFromLink(serializePlan(plan))).toEqual(plan)
   })
 
+  it('ignores a player name after the spec, as early links carried', () => {
+    const parsed = parsePlan(new URLSearchParams('i=pabc123&n=Raid&m=1:3:12:Thrall&m=2:7::Odd%3AName'))
+    expect(parsed?.members).toEqual([
+      { classId: 3, specId: 12, group: 1 },
+      { classId: 7, group: 2 },
+    ])
+  })
+
   it('drops malformed members and keeps the rest', () => {
-    const parsed = parsePlan(new URLSearchParams('i=pabc123&n=Raid&m=1:3::Ok&m=9:3::BadGroup&m=1:0::NoClass&m=junk'))
-    expect(parsed?.members).toEqual([{ name: 'Ok', classId: 3, group: 1 }])
+    const parsed = parsePlan(new URLSearchParams('i=pabc123&n=Raid&m=1:3:&m=9:3:&m=1:0:&m=junk&m=4:5:6'))
+    expect(parsed?.members).toEqual([
+      { classId: 3, group: 1 },
+      { classId: 5, specId: 6, group: 4 },
+    ])
   })
 
   it('gives a plan with a bad or missing ID a new one', () => {

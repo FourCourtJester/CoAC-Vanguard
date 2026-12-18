@@ -19,6 +19,29 @@ Vanguard reads the data files that Masterwork's update scripts generate (items, 
 - A share link carries the whole plan in the address after `#/?` (`src/plan/link.ts`). Opening it, or
   pasting it into the import box, adds the plan, or replaces the copy with the same plan ID.
 
+## Planner shape
+
+Decided:
+
+- Flex raids are the main raid type: bosses scale from 10 to 40 members, so a plan fills any number
+  of the 40 slots, in any groups.
+- The raid is 8 groups of 5. Party buffs reach only their own group, so the group a member is in
+  matters.
+- Members are class representations, not players: a class and, once chosen, its spec. No player
+  names.
+- Members are placed by dragging class icons into the groups.
+
+Proposed, not yet agreed:
+
+- Groups as columns of 5, in 2 rows of 4 (4 rows of 2 on narrow screens), with a raid size counter.
+- The palette holds spec icons under their classes, in class colours, since buffs mostly depend on
+  spec. Click a spec, then a slot, as well as drag and drop (touch screens and keyboards).
+- Coverage by exclusive group, not by spell: each group missing, covered (and by whom) or doubled.
+  Raid buffs in a side panel; party buffs on each group.
+- Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
+  many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
+- Buffs from talents are shown as optional, not counted by default.
+
 ## Phases
 
 1. **Skeleton.** Repo, license, deploy and build. (Done when the site builds and deploys.)

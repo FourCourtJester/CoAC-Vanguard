@@ -1,17 +1,17 @@
 /**
- * A raid plan: a name and the raid's members, each a character of a class and spec in one of the
- * raid's groups. Plans live in the browser's storage (`storage.ts`) and in share links (`link.ts`).
+ * A raid plan: a name and the raid's members, each a class (and its spec, once chosen) in one of
+ * the raid's groups. Members have no player names: a plan is about what the raid brings. Plans live
+ * in the browser's storage (`storage.ts`) and in share links (`link.ts`).
  */
 
 /** The raid's groups: party buffs reach only the members of their own group. */
 export const GROUP_COUNT = 8
 export const GROUP_SIZE = 5
 
-/** The longest plan or member name kept. */
+/** The longest plan name kept. */
 export const NAME_MAX = 60
 
 export interface Member {
-  name: string
   /** The class, by Masterwork's class ID. */
   classId: number
   /** The spec, by Masterwork's spec ID; unset until chosen. */
@@ -50,11 +50,9 @@ const positiveId = (value: unknown): value is number => Number.isInteger(value) 
 export function cleanMember(raw: unknown): Member | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined
   const m = raw as Record<string, unknown>
-  const name = cleanName(m.name)
-  if (!name || !positiveId(m.classId)) return undefined
+  if (!positiveId(m.classId)) return undefined
   if (!Number.isInteger(m.group) || (m.group as number) < 1 || (m.group as number) > GROUP_COUNT) return undefined
   return {
-    name,
     classId: m.classId,
     ...(positiveId(m.specId) && { specId: m.specId }),
     group: m.group as number,
