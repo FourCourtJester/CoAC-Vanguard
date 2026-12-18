@@ -59,8 +59,12 @@ All agreed; to be iterated on from the alpha.
 
 **Supports**
 
-- Supports aren't a separate kind of member: a support spec has everything its class brings,
-  optional picks included, and the support track on top. Only support specs have the track.
+- Supports aren't a separate kind of member: they're placed and their kit is chosen the same way as
+  every other spec's. A support spec has everything its class brings, optional picks included, and
+  the support track on top.
+- The track is what makes supports matter: its buffs are raid-wide considerations, and only support
+  specs have the track. No other spec is thought to bring anything like it (to be confirmed against
+  the data).
 - The track is tiers at levels 20, 30, 40 and 50, each a choice of two options. A support picks one
   option per tier, so one support brings 4 of the 8 track buffs and two supports can bring all 8;
   with none, the raid has none of them. The level 50 tier (Neptulon's Wrath and its equivalents,
@@ -84,8 +88,8 @@ All agreed; to be iterated on from the alpha.
 
 ## Open questions
 
-1. Which specs are supports (Masterwork's talent data marks the track with `choiceGroup`), and
-   which track options share an exclusive group with a buff other classes bring (a Bloodlust and its
-   equivalent can't both be up). Both from Masterwork's next update.
+1. Which specs are supports (Masterwork's talent data marks the track with `choiceGroup`), and a
+   check that no track option shares an exclusive group with a buff another spec brings (thought not
+   to happen). Both from Masterwork's next update.
 2. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
    and name).
