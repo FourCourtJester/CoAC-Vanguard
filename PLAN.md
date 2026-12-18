@@ -14,7 +14,10 @@ Vanguard reads the data files that Masterwork's update scripts generate (items, 
 
 - Vite + React, a single-page app with no backend
 - Data is read as static JSON from `public/data/`
-- Raid plans are saved in the browser (localStorage) or in a shared link
+- No backend and no accounts. Raid plans are saved in the browser's localStorage, as Masterwork saves
+  its characters, and leave the browser only as share links (`src/plan/storage.ts`).
+- A share link carries the whole plan in the address after `#/?` (`src/plan/link.ts`). Opening it, or
+  pasting it into the import box, adds the plan, or replaces the copy with the same plan ID.
 
 ## Phases
 
@@ -27,4 +30,5 @@ Vanguard reads the data files that Masterwork's update scripts generate (items, 
 
 1. The two support classes: what they provide, and how they count toward the roster.
 2. Which buffs count as raid buffs, and whether any are extracted yet by Masterwork.
-3. Whether a plan is saved only in the browser or can be shared by link.
+3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
+   and name).
