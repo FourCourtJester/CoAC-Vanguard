@@ -5,7 +5,17 @@ Masterwork is edited in its own repository; this list is passed on from here.
 
 ## Open
 
-Nothing at the moment.
+- **Primalist pet abilities credited to every Primalist spec.** Demoralizing Screech (24423), Poison
+  Spit (35387), Spore Cloud (50274), Acid Spit (55749) and Sting (56626) come out of the script scan as
+  class-wide `via: "script"` providers from `AscensionPrimalistTalents.cpp`. That script doesn't cast
+  or grant them: it lists them in `PetAbilities` only to add attack power to their damage when a
+  Primalist's pet uses them (`primalist_pet_abilities`). So a Grovekeeper, Geomancy or Mountain King
+  gets Acid Spit's armor reduction, which players have noticed. Only a Wildwalker can tame a pet
+  (Spirit Beast Master, talent 4058), and which ability it has depends on the pet's family. Could the
+  scan skip spell IDs a script only uses to change values, or drop these five? If they should stay,
+  gate them to Spirit Beast Master (spec Wildwalker) and mark them as pet abilities, since one pet
+  brings only one of them. Vanguard's cut drops these credits until then (`NOT_SCRIPT_GRANTED` in
+  `scripts/raid.ts`).
 
 ## Answered in release 2026-12-18.2+1
 

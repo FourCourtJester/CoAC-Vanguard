@@ -28,6 +28,16 @@ const IRRELEVANT = new Set(['dummy', 'other', 'proc', 'control', 'movement', 'th
 const CASTER_ONLY = new Set(['MOD_DAMAGE_FROM_CASTER', 'MOD_CRIT_CHANCE_FOR_CASTER'])
 const FRIENDLY_REACH = new Set<AuraTarget>(['raid', 'party', 'allyArea'])
 const HOSTILE_REACH = new Set<AuraTarget>(['enemy', 'enemyArea'])
+/**
+ * Script credits that aren't real: the Primalist talent script names these hunter-pet abilities only
+ * to scale their damage when a Primalist's pet uses them. It doesn't grant them, so Masterwork's
+ * script scan credits them to every Primalist spec. Only a Wildwalker can tame a pet (Spirit Beast
+ * Master), and which of them it has depends on the pet's family, which a plan doesn't record. Until
+ * Masterwork stops crediting them (docs/masterwork-requests.md), the cut drops these credits.
+ */
+const NOT_SCRIPT_GRANTED: Record<number, Set<number>> = {
+  31: new Set([24423, 35387, 50274, 55749, 56626]), // Demoralizing Screech, Poison Spit, Spore Cloud, Acid Spit, Sting
+}
 
 interface MwTalent {
   id: number
@@ -175,7 +185,8 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
   const auras: RaidAura[] = []
   for (const a of source.auras) {
     const effects = raidEffects(a)
-    if (!effects.length || !a.providers.length) continue
+    const providers = a.providers.filter((p) => !(p.via === 'script' && NOT_SCRIPT_GRANTED[p.classId]?.has(a.id)))
+    if (!effects.length || !providers.length) continue
     auras.push({
       id: a.id,
       name: a.name,
@@ -187,7 +198,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       ...(a.duration !== undefined && { duration: a.duration }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
       ...(a.groups?.length && { groups: a.groups }),
-      providers: a.providers.map((p) => ({
+      providers: providers.map((p) => ({
         classId: p.classId,
         ...(p.specs?.length && { specs: p.specs }),
         ...(p.talent !== undefined && { talent: p.talent }),

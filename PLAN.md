@@ -20,6 +20,12 @@ Masterwork credits a buff a class script casts for a talent to that talent and i
 Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from
 the client's ChrSpecs.dbc) with an icon for each on its site (`role_<role>`).
 
+Who brings an aura: a provider tied to a talent counts only for that talent's spec (and only while
+the talent is on); a class spell counts for every spec of the class, as every spec learns it. The cut
+drops Masterwork's script credits for the Primalist pet abilities (Acid Spit, Sting, Demoralizing
+Screech and two DoTs): the Primalist script only scales their damage, only a Wildwalker has a pet, and
+a plan doesn't record its family. Pets aren't modelled; that's for later, if raids ask for it.
+
 The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
 
 ## Architecture

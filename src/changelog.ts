@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-19',
+    headline: 'Fixes',
+    changes: [
+      'Primalists no longer bring Acid Spit, Sting or Demoralizing Screech. They’re abilities of a Wildwalker’s tamed pet, which the planner doesn’t track, and they were showing up for every Primalist spec.',
+    ],
+  },
+  {
     date: '2026-12-18',
     headline: 'Roles',
     changes: [
