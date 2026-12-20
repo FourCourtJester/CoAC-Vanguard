@@ -5,7 +5,7 @@ import { FAMILY_LABELS, FAMILY_SHORT, type Coverage } from './coverage.ts'
 import type { Preview } from './CoveragePanel.tsx'
 import { formatValue } from './format.ts'
 import { memberName } from './labels.ts'
-import { familyKey, rowDescription, stripRows } from './rowText.ts'
+import { ATTRIBUTES_KEY, attributeRows, familyKey, rowDescription, stripRows } from './rowText.ts'
 
 export interface CoverageStripProps {
   data: RaidFile
@@ -19,15 +19,35 @@ export interface CoverageStripProps {
 const STATUS_TEXT = { missing: 'Missing', covered: 'Covered', redundant: 'Doubled up' } as const
 
 /**
+ * The Base stats tile's state: amber when a source in any of its rows is wasted, else green with
+ * all of them, partly lit with some and unlit with none.
+ */
+function attributesStatus(rows: Coverage['rows']): 'missing' | 'partial' | 'covered' | 'redundant' {
+  if (rows.some((r) => r.status === 'redundant')) return 'redundant'
+  const had = rows.filter((r) => r.status !== 'missing').length
+  return had === 0 ? 'missing' : had === rows.length ? 'covered' : 'partial'
+}
+
+/**
  * Coverage at a glance, under the raid: a tile for each support track family and each raid stat,
- * lit when the raid has it, amber when a source is wasted. A tile opens its details in the side panel.
+ * and one for the base stats, lit when the raid has it, amber when a source is wasted. A tile opens its details in the side panel.
  */
 export function CoverageStrip({ data, plan, coverage, preview, highlight, onHighlight }: CoverageStripProps) {
   const stats = stripRows(coverage)
+  const attributes = attributeRows(coverage)
+  const attributesHad = attributes.filter((r) => r.status !== 'missing').length
+  const attributesState = attributesStatus(attributes)
   const familiesHad = coverage.families.filter((f) => f.status !== 'missing').length
-  const statsHad = stats.filter((r) => r.status !== 'missing').length
+  const statsHad = stats.filter((r) => r.status !== 'missing').length + (attributes.length && attributesHad === attributes.length ? 1 : 0)
+  const statTiles = stats.length + (attributes.length ? 1 : 0)
   const marks = (key: string) =>
     `${preview?.adds.has(key) ? ' would-add' : ''}${preview?.doubles.has(key) ? ' would-double' : ''}${highlight === key ? ' highlighted' : ''}`
+  /** A tile of several rows: it would add if the preview raises any, and double if it only doubles. */
+  const attributeMarks = (keys: string[]) => {
+    const adds = keys.some((k) => preview?.adds.has(k))
+    const doubles = !adds && keys.some((k) => preview?.doubles.has(k))
+    return `${adds ? ' would-add' : ''}${doubles ? ' would-double' : ''}${highlight === ATTRIBUTES_KEY ? ' highlighted' : ''}`
+  }
   const toggle = (key: string) => onHighlight(highlight === key ? undefined : key)
 
   return (
@@ -67,10 +87,10 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
         <span className="strip-label" data-tip="The server lets these stack, but only the largest of each counts.">
           <span>Stats</span>
           <span>
-            <strong>{statsHad}</strong>/{stats.length}
+            <strong>{statsHad}</strong>/{statTiles}
           </span>
         </span>
-        <div className="strip-tiles" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
+        <div className="strip-tiles" style={{ gridTemplateColumns: `repeat(${statTiles}, minmax(0, 1fr))` }}>
           {stats.map((rc) => {
             const key = rc.row.key
             const description = rowDescription(rc)
@@ -84,6 +104,29 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
               </button>
             )
           })}
+          {attributes.length > 0 && (
+            <button
+              type="button"
+              className={`strip-tile ${attributesState}${attributeMarks(attributes.map((r) => r.row.key))}`}
+              onClick={() => toggle(ATTRIBUTES_KEY)}
+              aria-pressed={highlight === ATTRIBUTES_KEY}
+              data-tip={[
+                'Base stats: each is its own buff, and they all stack. Of each, only the largest counts. Armor buffs add 12 to every stat on top.',
+                '',
+                ...attributes.map((rc) => {
+                  const counting = rc.sources.find((s) => s.state === 'counts')
+                  return `${rc.row.title}: ${counting ? `${formatValue(rc.row, rc.best)}, ${counting.aura.name}${rc.status === 'redundant' ? ' (doubled up)' : ''}` : STATUS_TEXT.missing}`
+                }),
+                '',
+                'Click for the details.',
+              ].join('\n')}
+            >
+              <span className="strip-tile-text">
+                <span className="strip-tile-name">Base stats</span>
+                <span className="strip-tile-sub">{attributesHad === 0 ? STATUS_TEXT.missing : `${attributesHad} of ${attributes.length}`}</span>
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </section>

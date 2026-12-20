@@ -76,6 +76,12 @@ All agreed, and built in the alpha; to be iterated on from there.
   panel (who in the raid brings it and, for a family, every support's option of it) and dims the
   specs that don't bring it. The side panel lists the rest: the other raid buffs, party buffs and
   debuffs.
+- The primary stats share one tile, Base stats, so the strip stays one row: Strength, Agility,
+  Stamina, Intellect, Spirit and All stats (the 10% buffs) are rows of their own, titled by their
+  stat, and they all stack. The tile counts how many the raid has ("3 of 6"), partly lit while it
+  has some; its details list the six rows. A row of stat buffs gets its stat's title only when all
+  its auras raise that one stat; a single aura keeps its name (Dark Aura's 5% Stamina is not the
+  Stamina row).
 - Each coverage row is: its status, the icons of the classes in the raid that bring it (click one
   for that member), its name and value; then what it does, from the text of the aura that counts
   (or the largest it could have), cut where the text stops being about the raid, its numbers picked

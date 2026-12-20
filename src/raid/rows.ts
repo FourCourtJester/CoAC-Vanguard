@@ -22,6 +22,11 @@ export interface Row {
    */
   largestKeys: string[]
   title: string
+  /**
+   * The primary stat a row of stat buffs raises ("Strength", or "All stats" for every one), when
+   * all its auras raise the same one. It's also the title. These rows stack with each other.
+   */
+  attribute?: Attribute
   /** The auras' names, to tell rows with the same title apart. */
   detail: string
 }
@@ -111,6 +116,25 @@ function largestTitle(e: RaidEffect): string {
   return CATEGORY_LABELS[e.category] ?? e.auraName
 }
 
+/** The primary stats, in the character sheet's order, then all of them at once. */
+export const ATTRIBUTES = ['Strength', 'Agility', 'Stamina', 'Intellect', 'Spirit', 'All stats'] as const
+
+export type Attribute = (typeof ATTRIBUTES)[number]
+
+/** The primary stat an effect raises (misc -1: all of them), flat or by a percentage. */
+function attributeOf(e: RaidEffect): Attribute | undefined {
+  if (e.auraName !== 'MOD_STAT' && e.auraName !== 'MOD_TOTAL_STAT_PERCENTAGE') return undefined
+  return e.misc === -1 ? 'All stats' : ATTRIBUTES[e.misc]
+}
+
+/** The primary stat every aura raises, if they share exactly one. */
+function sharedAttribute(auras: RaidAura[]): Attribute | undefined {
+  const shared = auras
+    .map((a) => new Set(a.effects.flatMap((e) => attributeOf(e) ?? [])))
+    .reduce((acc, set) => new Set([...acc].filter((x) => set.has(x))))
+  return shared.size === 1 ? [...shared][0] : undefined
+}
+
 const scopeOf = (a: RaidAura): RowScope =>
   a.kind === 'debuff' || a.effects.every((e) => e.hostile) ? 'enemy' : a.targets.some((t) => t === 'raid' || t === 'allyArea') ? 'raid' : 'party'
 
@@ -193,6 +217,8 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
         : auras.length === 1
           ? auras[0]!.name
           : (CATEGORY_LABELS[dominantCategory(auras)] ?? names[0]!)
+    // A row of stat buffs is titled by its stat: Strength and Agility are different rows that stack.
+    const attribute = title === CATEGORY_LABELS.stats ? sharedAttribute(auras) : undefined
     const scopes = new Set(auras.map(scopeOf))
     return {
       key,
@@ -200,7 +226,8 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
       auras,
       sameEffectGroups,
       largestKeys,
-      title,
+      title: attribute ?? title,
+      ...(attribute && { attribute }),
       detail: names.join(', '),
     }
   }

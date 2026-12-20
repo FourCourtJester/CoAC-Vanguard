@@ -4,7 +4,7 @@ import type { Member, Plan } from '../plan/plan.ts'
 import { coverageOf, gains } from './coverage.ts'
 import { kitOf, talentGroups, talentOn } from './kit.ts'
 import { buildRows } from './rows.ts'
-import { familyOptions, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
+import { ATTRIBUTES_KEY, attributeRows, familyOptions, inStrip, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
 
 // Two classes: Warrior-like class 1 (spec 10 support, spec 11 not) and class 2 (spec 20).
 const aura = (id: number, name: string, value: number, extra: Partial<RaidAura> = {}): RaidAura => ({
@@ -323,6 +323,48 @@ describe('coverage strip', () => {
     expect(isStripKey(coverage, 'family:crit')).toBe(true)
     expect(isStripKey(coverage, row(plan([]), 'Party Song').row.key)).toBe(false)
     expect(familyOptions(data, 'burstHaste').map((o) => [o.option.name, o.tip])).toEqual([['Lust', 'One: Support']])
+  })
+})
+
+describe('base stats', () => {
+  // Primary stat buffs: one row per stat, which stack with each other, in one strip tile.
+  const stat = (misc: number, value: number, group?: number) => ({
+    aura: 29,
+    auraName: 'MOD_STAT',
+    misc,
+    value,
+    target: 'raid' as const,
+    category: 'stats',
+    ...(group !== undefined && { sameEffectGroup: group }),
+  })
+  const allStats = { aura: 137, auraName: 'MOD_TOTAL_STAT_PERCENTAGE', misc: -1, value: 10, target: 'raid' as const, category: 'stats' }
+  const one = [{ classId: 1, via: 'class' }]
+  const two = [{ classId: 2, via: 'class' }]
+  const stats: RaidFile = {
+    ...data,
+    auras: [
+      aura(21, 'Might', 77, { providers: one, effects: [stat(0, 77)] }),
+      aura(22, 'Honor', 77, { providers: two, effects: [stat(0, 77)] }),
+      aura(23, 'Wisdom', 31, { providers: one, effects: [stat(3, 31, 902)] }),
+      aura(24, 'Seal', 31, { providers: two, effects: [stat(3, 31, 902)] }),
+      aura(25, 'Kings', 10, { providers: two, effects: [allStats] }),
+      aura(26, 'Emperors', 10, { providers: two, effects: [allStats] }),
+    ],
+    clashes: [
+      { auras: [21, 22], group: 903, rule: 'exclusiveStrongest' },
+      { auras: [25, 26], group: 903, rule: 'exclusiveStrongest' },
+    ],
+    groups: { 902: { id: 902, rule: 'exclusiveSameEffect', auraTypeNames: ['MOD_STAT'] }, 903: { id: 903, rule: 'exclusiveStrongest' } },
+  }
+
+  it('titles each row by its stat, and puts them in one strip tile, out of the list', () => {
+    const coverage = coverageOf(stats, plan([{ classId: 1, group: 1 }]))
+    const rows = attributeRows(coverage)
+    expect(rows.map((r) => r.row.title)).toEqual(['Strength', 'Intellect', 'All stats'])
+    expect(rows.map((r) => r.status)).toEqual(['covered', 'covered', 'missing'])
+    expect(stripRows(coverage).map((r) => r.row.title)).not.toContain('Intellect')
+    expect(rows.every((r) => inStrip(r.row))).toBe(true)
+    expect(isStripKey(coverage, ATTRIBUTES_KEY)).toBe(true)
   })
 })
 
