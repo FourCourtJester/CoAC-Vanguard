@@ -34,7 +34,7 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
     <section className="strip panel" aria-label="Coverage at a glance">
       <div className="strip-row">
         <span className="strip-label" data-tip="The support track: one support brings 4 of these 8, two can bring them all.">
-          <span>Track</span>
+          <span>Support</span>
           <span>
             <strong>{familiesHad}</strong>/{coverage.families.length}
           </span>
