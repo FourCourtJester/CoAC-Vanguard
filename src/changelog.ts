@@ -17,6 +17,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Masterwork, Hourglass and Vanguard now share a top bar: the other two sites are logos on the right, beside help, CoAC’s crest and GitHub.',
       'The help dialog starts with About Vanguard: what it is, the fan-project note, the companion sites, the source and its licence, and where to report a problem.',
       'The Sponsor and Ko-fi buttons are a deeper shade, so their white text is easier to read.',
+      'New game data from 19 December. Ballad of the Dragonslayer is now one debuff, at its level 60 rank.',
     ],
   },
   {

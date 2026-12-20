@@ -7,10 +7,9 @@ Masterwork is edited in its own repository; this list is passed on from here.
 
 Nothing at the moment.
 
-## Answered on Masterwork's dev branch, waiting for its next data refresh
+## Answered in release 2026-12-19.2+1
 
-Keep `NOT_SCRIPT_GRANTED` and `PENDING_SCRIPTED_GROUPS` in `scripts/raid.ts` until the refresh
-reaches `auras.json`; then drop both and re-cut.
+Vanguard's cut no longer works around them.
 
 - Primalist pet abilities: a script that names a spell only through a `SPELL_PET_…` constant no
   longer counts as a class source, so Demoralizing Screech, Poison Spit, Spore Cloud, Acid Spit and
