@@ -87,10 +87,17 @@ All agreed, and built in the alpha; to be iterated on from there.
   left.
 - The member panel: spec and class in the class colour, the group as a full-width dropdown,
   section headings in gold, and room between the lines.
-- The top bar is Masterwork's: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`) and the title in gold, the companion sites, then a help button (how to use the
-  planner, the fan-project note and the links to the source and issues), CoAC's crest linking to its
-  site, and GitHub. Action buttons are icons with tooltips, as in Masterwork: New plan is the gold
-  primary button, red on hover marks delete, close and remove, blue marks sharing.
+- The top bar, the help dialog's About section and the support box follow the spec all three sites
+  share (Masterwork's docs/site-chrome.md; the Masterwork session keeps it and passes changes on).
+  Left: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`,
+  `apple-touch-icon.png`), the title in gold and the Alpha badge. Right: the Masterwork data version,
+  a divider, Masterwork's and Hourglass's logos (copies in `public/sites/`, served from here), a
+  divider, then help, CoAC's crest linking to its site, and GitHub. At 640px and under the data
+  version and "Raid Planner" go; at 400px and under the logos, dividers, crest and GitHub go too.
+  The help dialog ("How to use Vanguard") starts with About Vanguard, in the shared wording. There
+  is no footer: Sponsor and Ko-fi are only in the support box. Action buttons are icons with
+  tooltips, as in Masterwork: New plan is the gold primary button, red on hover marks delete, close
+  and remove, blue marks sharing.
 - CoAC's landing video plays, dimmed, behind the raid groups, as behind Masterwork's stats
   (hotlinked from CoAC's site, left out for reduced motion, hidden if it fails to load).
 - Tooltips are the site's own (`data-tip`), as Masterwork's are.

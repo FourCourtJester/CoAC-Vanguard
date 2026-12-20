@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRaidData } from './data/raidData.ts'
-import { COAC_CREST, COAC_DOMAIN, COAC_SITE, HOURGLASS_URL, MASTERWORK_URL, REPO_URL } from './data/links.ts'
+import { COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES } from './data/links.ts'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
 import { SupportBox } from './ui/SupportBox.tsx'
@@ -64,21 +64,29 @@ export function App() {
         <span className="alpha-badge" data-tip="An early version: expect gaps, and please report what looks wrong.">
           Alpha
         </span>
-        <nav className="app-nav" aria-label="Companion sites">
-          <a className="app-nav-external" href={MASTERWORK_URL} target="_blank" rel="noopener noreferrer" data-tip="Masterwork, the gear planner, in a new tab">
-            Masterwork <Icon name="external" size={12} />
-          </a>
-          <a className="app-nav-external" href={HOURGLASS_URL} target="_blank" rel="noopener noreferrer" data-tip="Hourglass, the raid sim, in a new tab">
-            Hourglass <Icon name="external" size={12} />
-          </a>
-        </nav>
         <div className="app-header-end">
           {raidData.status === 'ready' && (
             <span className="app-data" data-tip={`Masterwork data ${raidData.data.dataVersion}`}>
               Data {raidData.data.release}
             </span>
           )}
-          <button type="button" className="app-help" aria-label="How to use the planner" data-tip="How to use the planner" onClick={() => setHelp(true)}>
+          {/* The companion sites, between dividers, as on all three sites (Masterwork's docs/site-chrome.md). */}
+          <span className="app-divider" aria-hidden="true" />
+          {SIBLING_SITES.map((site) => (
+            <a
+              key={site.logo}
+              className="app-sibling"
+              href={site.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${site.name}, in a new tab`}
+              data-tip={`${site.name}\n${site.tip} Opens in a new tab.`}
+            >
+              <img src={`${import.meta.env.BASE_URL}sites/${site.logo}.svg`} alt="" width={26} height={26} />
+            </a>
+          ))}
+          <span className="app-divider" aria-hidden="true" />
+          <button type="button" className="app-help" aria-label="Help and about" data-tip="Help and about" onClick={() => setHelp(true)}>
             <Icon name="question" size={20} />
           </button>
           <a
@@ -91,8 +99,8 @@ export function App() {
           >
             <img className="app-crest" src={COAC_CREST} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
           </a>
-          <a className="app-github" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Vanguard on GitHub" data-tip="Vanguard on GitHub">
-            <Icon name="github" size={20} />
+          <a className="app-github" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Source code on GitHub" data-tip="Source code on GitHub">
+            <Icon name="github" size={22} />
           </a>
         </div>
       </header>

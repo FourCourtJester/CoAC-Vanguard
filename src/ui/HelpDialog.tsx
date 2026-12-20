@@ -1,39 +1,52 @@
-import { COAC_DOMAIN, COAC_SITE, ISSUES_URL, MASTERWORK_URL, REPO_URL } from '../data/links.ts'
+import { COAC_DOMAIN, COAC_SITE, HOURGLASS_URL, ISSUES_URL, MASTERWORK_URL, REPO_URL } from '../data/links.ts'
 import { Dialog } from './Dialog.tsx'
 
-/** How to use the planner, from the top bar's help button. */
+/** How to use Vanguard, with the About section all three sites share, from the top bar's help button. */
 export function HelpDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="How to use the planner" className="help" onClose={onClose}>
+    <Dialog title="How to use Vanguard" className="help" onClose={onClose}>
       <section>
-        <h3>Vanguard and Conquest of AzerothCore</h3>
+        <h3>About Vanguard</h3>
         <ul>
           <li>
             Vanguard plans raids for{' '}
             <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
               Conquest of AzerothCore
             </a>{' '}
-            (CoAC): who goes in which group, and which buffs and debuffs the raid brings, misses or doubles up.
+            (CoAC): who goes in which group, and which buffs and debuffs the raid brings, misses or doubles up. Its classes, specs,
+            talents and buffs come from Masterwork, which reads them from CoAC&rsquo;s game data.
           </li>
           <li>
-            Its classes, specs, talents and buffs come from{' '}
-            <a href={MASTERWORK_URL} target="_blank" rel="noopener noreferrer">
-              Masterwork
-            </a>
-            , the gear planner, which reads them from CoAC&rsquo;s game data.
-          </li>
-          <li>
-            It&rsquo;s a fan project, not made or endorsed by the CoAC team or Blizzard. For the game itself go to{' '}
+            Vanguard is a fan project, not made or endorsed by the Conquest of AzerothCore team or Blizzard. For the game itself
+            (accounts, downloads, news) go to{' '}
             <a href={COAC_SITE} target="_blank" rel="noopener noreferrer">
               {COAC_DOMAIN}
             </a>
-            ; for a problem with the planner,{' '}
-            <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
-              report it here
+            .
+          </li>
+          <li>
+            It&rsquo;s one of three companion sites:{' '}
+            <a href={MASTERWORK_URL} target="_blank" rel="noopener noreferrer">
+              Masterwork
             </a>
-            . The{' '}
+            , the gear planner, and{' '}
+            <a href={HOURGLASS_URL} target="_blank" rel="noopener noreferrer">
+              Hourglass
+            </a>
+            , the raid sim.
+          </li>
+          <li>
+            Its{' '}
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
               source is on GitHub
+            </a>{' '}
+            under the MIT licence. That covers only the code: the game&rsquo;s data, names and art belong to the CoAC team and
+            Blizzard.
+          </li>
+          <li>
+            Something wrong or missing?{' '}
+            <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
+              Report a problem
             </a>
             .
           </li>
