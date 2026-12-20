@@ -6,7 +6,7 @@
  */
 import type { RaidAura, RaidFile, TrackFamily, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
-import { activeAuras, kitOf, optionAuras, trackOption, type Kit } from './kit.ts'
+import { activeAuras, kitOf, oneOfSets, optionAuras, trackOption, type Kit } from './kit.ts'
 import { auraValue, buildRows, type Row, type Rows } from './rows.ts'
 
 export type SourceState = 'counts' | 'doubles' | 'outclassed'
@@ -39,6 +39,11 @@ export interface Coverage {
   picks: number[][]
   /** Which picks Vanguard made, rather than the player. */
   autoPicks: Set<number>[]
+  /** Each member's sets of buffs it keeps only one of, and the one it keeps of each, by aura ID. */
+  buffSets: RaidAura[][][]
+  buffPicks: number[][]
+  /** Which of those Vanguard picked, rather than the player. */
+  autoBuffs: Set<number>[]
 }
 
 /** The rows, built once per data file. */
@@ -162,14 +167,66 @@ function pickTracks(
   return { picks, autoPicks }
 }
 
+/**
+ * The buffs members keep only one of at a time (a Witch Hunter's Edicts, say): hand picks stay, and
+ * Vanguard picks the rest, member by member, for what the raid lacks most: a row it doesn't have
+ * yet, then a row the pick would raise. Ties keep the set's first.
+ */
+function pickBuffs(data: RaidFile, plan: Plan, kits: Kit[], byAura: Rows['byAura']): Pick<Coverage, 'buffSets' | 'buffPicks' | 'autoBuffs'> {
+  const all = plan.members.map((m, i) => activeAuras(data, m, kits[i]!, []))
+  const buffSets = all.map((list) => oneOfSets(data, list))
+  const best = new Map<string, number>()
+  const place = (i: number, a: RaidAura) => {
+    const row = byAura.get(a.id)
+    if (!row) return undefined
+    return { key: row.scope === 'party' ? `${row.key}|${plan.members[i]!.group}` : row.key, value: auraValue(a, row) }
+  }
+  const note = (i: number, a: RaidAura) => {
+    const p = place(i, a)
+    if (p) best.set(p.key, Math.max(best.get(p.key) ?? 0, p.value))
+  }
+  all.forEach((list, i) => {
+    const inSets = new Set(buffSets[i]!.flat())
+    for (const a of list) if (!inSets.has(a)) note(i, a)
+  })
+  const buffPicks: number[][] = plan.members.map(() => [])
+  const autoBuffs: Set<number>[] = plan.members.map(() => new Set())
+  const handPicked = (i: number, set: RaidAura[]) => set.find((a) => plan.members[i]!.buffs?.includes(a.id))
+  buffSets.forEach((sets, i) =>
+    sets.forEach((set) => {
+      const hand = handPicked(i, set)
+      if (!hand) return
+      buffPicks[i]!.push(hand.id)
+      note(i, hand)
+    }),
+  )
+  buffSets.forEach((sets, i) =>
+    sets.forEach((set) => {
+      if (handPicked(i, set)) return
+      const score = (a: RaidAura) => {
+        const p = place(i, a)
+        if (!p) return 0
+        const had = best.get(p.key) ?? 0
+        return had === 0 ? 2 : p.value > had ? 1 : 0
+      }
+      const pick = set.reduce((chosen, a) => (score(a) > score(chosen) ? a : chosen), set[0]!)
+      buffPicks[i]!.push(pick.id)
+      autoBuffs[i]!.add(pick.id)
+      note(i, pick)
+    }),
+  )
+  return { buffSets, buffPicks, autoBuffs }
+}
+
 export function coverageOf(data: RaidFile, plan: Plan): Coverage {
   const { rows, byAura } = rowsOf(data)
   const kits = plan.members.map((m) => kitOf(data, m))
+  const { buffSets, buffPicks, autoBuffs } = pickBuffs(data, plan, kits, byAura)
 
   // What the raid has before any track picks: the best value in each row.
   const baseBest = new Map<string, number>()
   plan.members.forEach((m, i) => {
-    for (const a of activeAuras(data, m, kits[i]!, [])) {
+    for (const a of activeAuras(data, m, kits[i]!, [], buffPicks[i])) {
       const row = byAura.get(a.id)
       if (row) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
     }
@@ -186,7 +243,7 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
   // Every source of every row.
   const found = new Map<string, Omit<Source, 'state'>[]>()
   plan.members.forEach((m, i) => {
-    for (const aura of activeAuras(data, m, kits[i]!, picks[i]!)) {
+    for (const aura of activeAuras(data, m, kits[i]!, picks[i]!, buffPicks[i])) {
       const row = byAura.get(aura.id)
       if (!row) continue
       found.set(row.key, [...(found.get(row.key) ?? []), { member: i, aura, value: auraValue(aura, row) }])
@@ -253,7 +310,7 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
     return { family, status, sources }
   })
 
-  return { rows: coverage, byRow, families, kits, picks, autoPicks }
+  return { rows: coverage, byRow, families, kits, picks, autoPicks, buffSets, buffPicks, autoBuffs }
 }
 
 /**

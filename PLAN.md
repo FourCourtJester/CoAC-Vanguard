@@ -20,6 +20,12 @@ Masterwork credits a buff a class script casts for a talent to that talent and i
 Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from
 the client's ChrSpecs.dbc) with an icon for each on its site (`role_<role>`).
 
+Who brings an aura: a provider tied to a talent counts only for that talent's spec (and only while
+the talent is on); a class spell counts for every spec of the class, as every spec learns it.
+Masterwork leaves out spells a class script names only as a pet's (the Primalist pet abilities), and
+its scripted groups include the Sun Cleric Devotions and Vows. Pets aren't modelled; that's for
+later, if raids ask for it.
+
 The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
 
 ## Architecture
@@ -56,6 +62,12 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The side panel shows a member's group, track and talents, not its spec: the spec is chosen in the
   palette. Only a member added from a class icon, with no spec yet, gets a spec dropdown there.
   Either-or talents are boxed together.
+- A member keeps only one aura of a one-per-caster group up at a time: the server's same-caster
+  groups (`exclusiveFromSameCaster`: Edicts, Rites, Pheromones, Shouts, Tithes and the like) and
+  Masterwork's scripted ones (Felsworn Pacts, Cultist Whispers). The member panel shows each such
+  set under "One at a time". Hand picks are kept in the plan (`buffs`, `b<aura>` in a share link);
+  Vanguard picks the rest member by member, for a row the raid doesn't have yet, then one the pick
+  would raise, else the set's first. Buff picks come before the track picks, which then see them.
 - Coverage is split. A strip under the raid, beside the support box, has a tile for each support
   track family and each raid stat: dark while missing, lit green when covered, amber when a source
   is wasted, dashed while a hovered spec would add it. Clicking a tile shows its details in the side
@@ -73,10 +85,17 @@ All agreed, and built in the alpha; to be iterated on from there.
   left.
 - The member panel: spec and class in the class colour, the group as a full-width dropdown,
   section headings in gold, and room between the lines.
-- The top bar is Masterwork's: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`) and the title in gold, the companion sites, then a help button (how to use the
-  planner, the fan-project note and the links to the source and issues), CoAC's crest linking to its
-  site, and GitHub. Action buttons are icons with tooltips, as in Masterwork: New plan is the gold
-  primary button, red on hover marks delete, close and remove, blue marks sharing.
+- The top bar, the help dialog's About section and the support box follow the spec all three sites
+  share (Masterwork's docs/site-chrome.md; the Masterwork session keeps it and passes changes on).
+  Left: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`,
+  `apple-touch-icon.png`), the title in gold and the Alpha badge. Right: the Masterwork data version,
+  a divider, Masterwork's and Hourglass's logos (copies in `public/sites/`, served from here), a
+  divider, then help, CoAC's crest linking to its site, and GitHub. At 640px and under the data
+  version and "Raid Planner" go; at 400px and under the logos, dividers, crest and GitHub go too.
+  The help dialog ("How to use Vanguard") starts with About Vanguard, in the shared wording. There
+  is no footer: Sponsor and Ko-fi are only in the support box. Action buttons are icons with
+  tooltips, as in Masterwork: New plan is the gold primary button, red on hover marks delete, close
+  and remove, blue marks sharing.
 - CoAC's landing video plays, dimmed, behind the raid groups, as behind Masterwork's stats
   (hotlinked from CoAC's site, left out for reduced motion, hidden if it fails to load).
 - Tooltips are the site's own (`data-tip`), as Masterwork's are.

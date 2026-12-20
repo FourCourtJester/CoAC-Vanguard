@@ -2,7 +2,7 @@
  * What a member brings: the auras its class and spec always have, the optional talents that bring
  * more (on until switched off, one of an either-or pair), and a support's track.
  */
-import type { RaidAura, RaidFile, RaidProvider, RaidTalent, TrackOption, TrackTier } from '../data/raidFile.ts'
+import type { GroupRule, RaidAura, RaidFile, RaidProvider, RaidTalent, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Member } from '../plan/plan.ts'
 
 export interface OptionalTalent {
@@ -97,10 +97,63 @@ export function optionAuras(data: RaidFile, talentId: number): RaidAura[] {
   return data.auras.filter((a) => a.providers.some((p) => p.talent === talentId))
 }
 
-/** The auras a member brings with its optional talents and the given track picks. */
-export function activeAuras(data: RaidFile, member: Member, kit: Kit, trackPicks: number[]): RaidAura[] {
+/**
+ * Stacking rules under which a caster keeps only one aura of the group up: the server's
+ * same-caster groups, and the ones a class script enforces (Masterwork's scripted groups).
+ */
+const ONE_PER_CASTER = new Set<GroupRule>(['exclusiveFromSameCaster', 'scripted'])
+
+/** Auras' places in the data, built once per data file, to keep sets in the data's order. */
+const orderCache = new WeakMap<RaidFile, Map<number, number>>()
+const orderOf = (data: RaidFile) => {
+  let order = orderCache.get(data)
+  if (!order) orderCache.set(data, (order = new Map(data.auras.map((a, i) => [a.id, i]))))
+  return order
+}
+
+/**
+ * The sets of auras, among those given, that one member keeps only one of up at a time (a Witch
+ * Hunter's Edicts, say): auras joined by a one-per-caster group. Sets of one are left out.
+ */
+export function oneOfSets(data: RaidFile, auras: RaidAura[]): RaidAura[][] {
+  const parent = new Map<number, number>()
+  const find = (x: number): number => {
+    while (parent.get(x) !== x) x = parent.get(x)!
+    return x
+  }
+  const firstInGroup = new Map<number, number>()
+  for (const a of auras) {
+    parent.set(a.id, a.id)
+    for (const g of a.groups ?? []) {
+      const rule = data.groups[g]?.rule
+      if (!rule || !ONE_PER_CASTER.has(rule)) continue
+      const first = firstInGroup.get(g)
+      if (first === undefined) firstInGroup.set(g, a.id)
+      else parent.set(find(a.id), find(first))
+    }
+  }
+  const sets = new Map<number, RaidAura[]>()
+  for (const a of auras) sets.set(find(a.id), [...(sets.get(find(a.id)) ?? []), a])
+  const order = orderOf(data)
+  return [...sets.values()]
+    .filter((s) => s.length > 1)
+    .map((s) => s.sort((a, b) => order.get(a.id)! - order.get(b.id)!))
+    .sort((a, b) => order.get(a[0]!.id)! - order.get(b[0]!.id)!)
+}
+
+/**
+ * The auras a member brings with its optional talents and the given track picks. With `buffPicks`,
+ * it keeps one aura of each set it can have only one of: the picked one, else the set's first.
+ * Without, it has every aura it could put up.
+ */
+export function activeAuras(data: RaidFile, member: Member, kit: Kit, trackPicks: number[], buffPicks?: number[]): RaidAura[] {
   const auras = new Set(kit.always)
   for (const o of kit.optional) if (talentOn(data, member, kit, o.talent.id)) for (const a of o.auras) auras.add(a)
+  if (buffPicks)
+    for (const set of oneOfSets(data, [...auras])) {
+      const keep = set.find((a) => buffPicks.includes(a.id)) ?? set[0]
+      for (const a of set) if (a !== keep) auras.delete(a)
+    }
   for (const pick of trackPicks) for (const a of optionAuras(data, pick)) auras.add(a)
   return [...auras]
 }

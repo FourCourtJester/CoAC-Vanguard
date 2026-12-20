@@ -11,6 +11,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-20',
+    headline: 'One frame for all three sites',
+    changes: [
+      'Masterwork, Hourglass and Vanguard now share a top bar: the other two sites are logos on the right, beside help, CoAC’s crest and GitHub.',
+      'The help dialog starts with About Vanguard: what it is, the fan-project note, the companion sites, the source and its licence, and where to report a problem.',
+      'The Sponsor and Ko-fi buttons are a deeper shade, so their white text is easier to read.',
+      'New game data from 19 December. Ballad of the Dragonslayer is now one debuff, at its level 60 rank.',
+    ],
+  },
+  {
+    date: '2026-12-19',
+    headline: 'Buffs credited as the game does',
+    changes: [
+      'Primalists no longer bring Acid Spit, Sting or Demoralizing Screech. They’re abilities of a Wildwalker’s tamed pet, which the planner doesn’t track, and they were showing up for every Primalist spec.',
+      'A player keeps only one of a set of buffs up at a time, as in the game: one Edict per Witch Hunter, one Devotion per Sun Cleric, one Rite per Reaper and so on. Vanguard picks the one the raid lacks most, and the member panel lets you choose another under One at a time.',
+    ],
+  },
+  {
     date: '2026-12-18',
     headline: 'Roles',
     changes: [

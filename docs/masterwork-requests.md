@@ -7,6 +7,24 @@ Masterwork is edited in its own repository; this list is passed on from here.
 
 Nothing at the moment.
 
+## Answered in release 2026-12-19.2+1
+
+Vanguard's cut no longer works around them.
+
+- Primalist pet abilities: a script that names a spell only through a `SPELL_PET_…` constant no
+  longer counts as a class source, so Demoralizing Screech, Poison Spit, Spore Cloud, Acid Spit and
+  Sting drop out. `spells.json`'s `server.scriptSpells` rows gain an optional `pet` (the files that
+  name the spell only as a pet's).
+- Sun Cleric: Vows (`SunClericVows`) are scripted group -6 and Devotions (`SunClericDevotions`) -7.
+- Ballad of the Dragonslayer: trainer offers follow the chain to its first rank, so the eight ranks
+  are one aura, 501066, at its top rank by level 60 (574364, level 58, -225). The old file had that
+  value already, filed one rank back as 574341, so the value Vanguard shows was right.
+- Greater buffs with no same-caster group (Knight of Xoroth Marks, Witch Doctor Wujus, Ranger
+  Adaptations, Starcaller's Arcane Protection and Celestial Mind, Stormbringer's Call of the
+  Lightning, the resistance buffs): one player can keep them all up, as Vanguard has it. No script
+  removes them and no spell group links them; their only groups are category groups. The devs may
+  mean the classes' shared same-caster groups to be exclusive, but the server doesn't enforce more.
+
 ## Answered in release 2026-12-18.2+1
 
 - Spec roles and role icons: each spec has `role` (tank, healer, damage or support), and the site
