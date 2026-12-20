@@ -15,7 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     headline: 'Base stats, stat by stat',
     changes: [
       'The stat buffs were all called Stats. Each row now names its stat: Strength, Agility, Stamina, Intellect, Spirit, or All stats for the 10% buffs.',
-      'They’re different buffs that all stack, so a raid wants one of each. The strip’s Stats tile, which was only Intellect, is now Base stats: it counts how many of the six the raid has, and opens to list them.',
+      'They’re different buffs that all stack, so a raid wants one of each. The strip’s Stats tile, which was only Intellect, is now Base stats: it counts how many of the six the raid has, and opens to list them. It also notes that armor buffs add 12 to every stat on top.',
     ],
   },
   {

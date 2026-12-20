@@ -111,7 +111,7 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
               onClick={() => toggle(ATTRIBUTES_KEY)}
               aria-pressed={highlight === ATTRIBUTES_KEY}
               data-tip={[
-                'Base stats: each is its own buff, and they all stack. Of each, only the largest counts.',
+                'Base stats: each is its own buff, and they all stack. Of each, only the largest counts. Armor buffs add 12 to every stat on top.',
                 '',
                 ...attributes.map((rc) => {
                   const counting = rc.sources.find((s) => s.state === 'counts')

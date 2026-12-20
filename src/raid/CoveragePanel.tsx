@@ -187,7 +187,7 @@ function AttributesDetail({ data, plan, rows, onSelectMember }: { data: RaidFile
       </div>
       <p className="muted small">
         Each stat is its own buff, and they all stack: a raid wants one of each. Of each stat, only the largest counts. All
-        stats raises the others by a share, the buffs included.
+        stats raises the others by a share, the buffs included. Armor buffs add 12 to every stat on top.
       </p>
       <ul className="coverage-rows detail-rows">
         {rows.map((rc) => (
