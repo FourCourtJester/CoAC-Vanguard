@@ -12,9 +12,10 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-19',
-    headline: 'Fixes',
+    headline: 'Buffs credited as the game does',
     changes: [
       'Primalists no longer bring Acid Spit, Sting or Demoralizing Screech. They’re abilities of a Wildwalker’s tamed pet, which the planner doesn’t track, and they were showing up for every Primalist spec.',
+      'A player keeps only one of a set of buffs up at a time, as in the game: one Edict per Witch Hunter, one Devotion per Sun Cleric, one Rite per Reaper and so on. Vanguard picks the one the raid lacks most, and the member panel lets you choose another under One at a time.',
     ],
   },
   {

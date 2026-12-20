@@ -25,6 +25,8 @@ the talent is on); a class spell counts for every spec of the class, as every sp
 drops Masterwork's script credits for the Primalist pet abilities (Acid Spit, Sting, Demoralizing
 Screech and two DoTs): the Primalist script only scales their damage, only a Wildwalker has a pet, and
 a plan doesn't record its family. Pets aren't modelled; that's for later, if raids ask for it.
+The cut also adds the Sun Cleric Devotions as a scripted group (-100) until Masterwork's data has
+it: their script takes a caster's other Devotions off a target.
 
 The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
 
@@ -62,6 +64,12 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The side panel shows a member's group, track and talents, not its spec: the spec is chosen in the
   palette. Only a member added from a class icon, with no spec yet, gets a spec dropdown there.
   Either-or talents are boxed together.
+- A member keeps only one aura of a one-per-caster group up at a time: the server's same-caster
+  groups (`exclusiveFromSameCaster`: Edicts, Rites, Pheromones, Shouts, Tithes and the like) and
+  Masterwork's scripted ones (Felsworn Pacts, Cultist Whispers). The member panel shows each such
+  set under "One at a time". Hand picks are kept in the plan (`buffs`, `b<aura>` in a share link);
+  Vanguard picks the rest member by member, for a row the raid doesn't have yet, then one the pick
+  would raise, else the set's first. Buff picks come before the track picks, which then see them.
 - Coverage is split. A strip under the raid, beside the support box, has a tile for each support
   track family and each raid stat: dark while missing, lit green when covered, amber when a source
   is wasted, dashed while a hovered spec would add it. Clicking a tile shows its details in the side

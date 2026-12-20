@@ -16,6 +16,26 @@ Masterwork is edited in its own repository; this list is passed on from here.
   gate them to Spirit Beast Master (spec Wildwalker) and mark them as pet abilities, since one pet
   brings only one of them. Vanguard's cut drops these credits until then (`NOT_SCRIPT_GRANTED` in
   `scripts/raid.ts`).
+- **Sun Cleric Devotions as a scripted group.** Like the Felsworn Pacts and Cultist Whispers in
+  `SCRIPTED_GROUPS`, a Sun Cleric keeps one Devotion on a target: `AscensionSunClericAuras.cpp`
+  removes the caster's other `SunClericDevotions` (`AscensionSunClericData.h`) when one lands, and the
+  same for `SunClericVows`. Neither list is in `SCRIPTED_GROUPS`, so the four Greater Devotions
+  (572390, 572553, 575045, 681160) have no group joining them. Vanguard's cut adds the Devotions as
+  group -100 until then (`PENDING_SCRIPTED_GROUPS` in `scripts/raid.ts`).
+- **Ballad of the Dragonslayer ranks.** Guardian's trainer offers (`SpellbookOfferData.h`) chain
+  their ranks through `FirstSpellId`, which is the rank each one upgrades, not the chain's first. The
+  "highest rank of each by level" step keys on it, so every rank is credited as its own aura
+  (501066, 501067, 572717, 572718, 572719 and 574341, -70 to -225 attack power). The ranks at level
+  52 and 58 (574363 and 574364) are missing, so the strongest at level 60 never shows. Could it follow
+  the chain to its first rank, keep the highest by level 60, and include 574364 (or say why it's
+  left out)? Vanguard takes the largest of one name, so the extra ranks do no harm there; the value
+  is the problem.
+- **Unmarked "one at a time" buffs, to confirm.** Several classes have sets of Greater buffs with
+  no same-caster group in the data: Knight of Xoroth Marks, Witch Doctor Wujus, Ranger Adaptations,
+  Starcaller's Celestial Mind and Arcane Protection, Stormbringer's Call of the Lightning, Guardian,
+  Necromancer and Primalist resistance buffs. No class script removes them from each other that we
+  could find, so Vanguard lets one player keep them all. If the game limits any of them, a group or
+  a `SCRIPTED_GROUPS` entry would let Vanguard follow.
 
 ## Answered in release 2026-12-18.2+1
 

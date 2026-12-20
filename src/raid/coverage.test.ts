@@ -259,3 +259,59 @@ describe('coverage strip', () => {
     expect(familyOptions(data, 'burstHaste').map((o) => [o.option.name, o.tip])).toEqual([['Lust', 'One: Support']])
   })
 })
+
+describe('buffs a member keeps one of', () => {
+  // Class 3 has three edicts in a same-caster group; class 4 brings armor of its own.
+  // Armor auras share a same-effect group, so they're one row.
+  const armorRow = (category: string) => (category === 'armor' ? { sameEffectGroup: 960 } : {})
+  const edict = (id: number, name: string, category: string) =>
+    aura(id, name, 10, {
+      providers: [{ classId: 3, via: 'class' }],
+      groups: [950],
+      effects: [{ aura: 1, auraName: 'MOD_STAT', misc: 0, value: 10, target: 'raid', category, ...armorRow(category) }],
+    })
+  const one: RaidFile = {
+    ...data,
+    classes: [
+      { id: 3, name: 'Three', specs: [{ id: 30, name: 'Thirty' }] },
+      { id: 4, name: 'Four', specs: [{ id: 40, name: 'Forty' }] },
+    ],
+    talents: {},
+    auras: [
+      edict(31, 'Armor Edict', 'armor'),
+      edict(32, 'Stats Edict', 'stats'),
+      edict(33, 'Power Edict', 'spellPower'),
+      aura(41, 'Plating', 10, { providers: [{ classId: 4, via: 'class' }], effects: [{ aura: 1, auraName: 'MOD_STAT', misc: 0, value: 10, target: 'raid', category: 'armor', sameEffectGroup: 960 }] }),
+    ],
+    groups: { 950: { id: 950, rule: 'exclusiveFromSameCaster' } },
+    clashes: [],
+    choices: [],
+  }
+  const rowOf = (c: ReturnType<typeof coverageOf>, name: string) => c.rows.find((r) => r.row.auras.some((a) => a.name === name))!
+  const planOf = (...members: Member[]): Plan => ({ id: 'ptest', name: 'Test', members })
+
+  it('keeps one of the set, the first when the raid lacks them all', () => {
+    const c = coverageOf(one, planOf({ classId: 3, specId: 30, group: 1 }))
+    expect(c.buffSets[0]!.map((s) => s.map((a) => a.id))).toEqual([[31, 32, 33]])
+    expect(c.buffPicks[0]).toEqual([31])
+    expect(c.autoBuffs[0]!.has(31)).toBe(true)
+    expect(rowOf(c, 'Armor Edict').status).toBe('covered')
+    expect(rowOf(c, 'Stats Edict').status).toBe('missing')
+    expect(rowOf(c, 'Power Edict').status).toBe('missing')
+  })
+
+  it('picks what the raid lacks: a second member, or a member beside another source, takes the next', () => {
+    const two = coverageOf(one, planOf({ classId: 3, specId: 30, group: 1 }, { classId: 3, specId: 30, group: 2 }))
+    expect(two.buffPicks).toEqual([[31], [32]])
+    const plated = coverageOf(one, planOf({ classId: 4, specId: 40, group: 1 }, { classId: 3, specId: 30, group: 1 }))
+    expect(plated.buffPicks[1]).toEqual([32])
+  })
+
+  it('keeps a pick made by hand', () => {
+    const c = coverageOf(one, planOf({ classId: 3, specId: 30, group: 1, buffs: [33] }))
+    expect(c.buffPicks[0]).toEqual([33])
+    expect(c.autoBuffs[0]!.size).toBe(0)
+    expect(rowOf(c, 'Power Edict').status).toBe('covered')
+    expect(rowOf(c, 'Armor Edict').status).toBe('missing')
+  })
+})

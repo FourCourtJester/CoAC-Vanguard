@@ -22,6 +22,11 @@ export interface Member {
   off?: number[]
   /** Support track picks chosen by hand, by talent ID. Unset: Vanguard picks the track. */
   track?: number[]
+  /**
+   * Buffs chosen by hand where a member keeps only one of a set up at a time (a Witch Hunter's
+   * Edicts, say), by aura ID. Unset: Vanguard picks.
+   */
+  buffs?: number[]
 }
 
 export interface Plan {
@@ -65,12 +70,14 @@ export function cleanMember(raw: unknown): Member | undefined {
   if (!Number.isInteger(m.group) || (m.group as number) < 1 || (m.group as number) > GROUP_COUNT) return undefined
   const off = cleanIds(m.off)
   const track = cleanIds(m.track)
+  const buffs = cleanIds(m.buffs)
   return {
     classId: m.classId,
     ...(positiveId(m.specId) && { specId: m.specId }),
     group: m.group as number,
     ...(off && { off }),
     ...(track && { track }),
+    ...(buffs && { buffs }),
   }
 }
 

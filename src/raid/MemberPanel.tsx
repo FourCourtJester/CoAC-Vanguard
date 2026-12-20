@@ -19,7 +19,7 @@ export interface MemberPanelProps {
   onClose: () => void
 }
 
-/** Edit one member: its spec and group, its optional talents and a support's track. */
+/** Edit one member: its spec and group, the buffs it keeps one of, its optional talents and a support's track. */
 export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: MemberPanelProps) {
   const member = plan.members[index]
   if (!member) return null
@@ -28,6 +28,10 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
   const kit = coverage.kits[index]!
   const picks = coverage.picks[index] ?? []
   const auto = coverage.autoPicks[index] ?? new Set<number>()
+  const buffSets = coverage.buffSets[index] ?? []
+  const buffPicks = coverage.buffPicks[index] ?? []
+  const autoBuffs = coverage.autoBuffs[index] ?? new Set<number>()
+  const inSets = new Set(buffSets.flat())
   const update = (m: Member) => onChange(updateMember(plan, index, m))
 
   const auraLine = (aura: RaidAura) => {
@@ -112,8 +116,8 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
             aria-label="Spec"
             value=""
             onChange={(e) => {
-              // Talents and track picks belong to a spec: it starts from its defaults.
-              const { off: _off, track: _track, ...rest } = member
+              // Talents, track and buff picks belong to a spec: it starts from its defaults.
+              const { off: _off, track: _track, buffs: _buffs, ...rest } = member
               if (e.target.value) update({ ...rest, specId: Number(e.target.value) })
             }}
           >
@@ -190,9 +194,57 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
         </div>
       )}
 
+      {buffSets.length > 0 && (
+        <div className="kit-section">
+          <h3>
+            One at a time
+            {member.buffs?.length ? (
+              <button type="button" className="link-button small" onClick={() => update({ ...member, buffs: undefined })}>
+                Let Vanguard pick
+              </button>
+            ) : (
+              <span className="muted small"> picked by Vanguard</span>
+            )}
+          </h3>
+          <ul className="track-tiers">
+            {buffSets.map((set) => (
+              <li key={set[0]!.id} className="track-tier">
+                <span className="segmented stacked" role="radiogroup" aria-label={`Keep one of ${set.map((a) => a.name).join(', ')}`}>
+                  {set.map((aura) => {
+                    const chosen = buffPicks.includes(aura.id)
+                    const row = rowsOf(data).byAura.get(aura.id)
+                    return (
+                      <button
+                        key={aura.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={chosen}
+                        className={`${chosen ? 'chosen' : ''}${chosen && autoBuffs.has(aura.id) ? ' auto' : ''}`}
+                        onClick={() =>
+                          update({ ...member, buffs: [...(member.buffs ?? []).filter((id) => !set.some((a) => a.id === id)), aura.id].sort((a, b) => a - b) })
+                        }
+                        data-tip={aura.text ? `${aura.name}\n${plainText(aura.text)}` : aura.name}
+                      >
+                        <span className="option-name">{aura.name}</span>
+                        {row && row.title !== aura.name && <span className="option-family">{row.title}</span>}
+                      </button>
+                    )
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <ul className="aura-lines">{buffSets.flatMap((set) => set.filter((a) => buffPicks.includes(a.id))).map(auraLine)}</ul>
+        </div>
+      )}
+
       <div className="kit-section">
         <h3>Always</h3>
-        {kit.always.length ? <ul className="aura-lines">{kit.always.map(auraLine)}</ul> : <p className="muted small">Nothing for the raid.</p>}
+        {kit.always.some((a) => !inSets.has(a)) ? (
+          <ul className="aura-lines">{kit.always.filter((a) => !inSets.has(a)).map(auraLine)}</ul>
+        ) : (
+          <p className="muted small">{buffSets.length ? 'Nothing else for the raid.' : 'Nothing for the raid.'}</p>
+        )}
       </div>
 
       <div className="kit-section">

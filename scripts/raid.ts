@@ -38,6 +38,19 @@ const HOSTILE_REACH = new Set<AuraTarget>(['enemy', 'enemyArea'])
 const NOT_SCRIPT_GRANTED: Record<number, Set<number>> = {
   31: new Set([24423, 35387, 50274, 55749, 56626]), // Demoralizing Screech, Poison Spit, Spore Cloud, Acid Spit, Sting
 }
+/**
+ * One-per-caster sets a class script enforces that Masterwork's scripted groups don't have yet
+ * (docs/masterwork-requests.md), as more scripted groups, numbered from -100 to stay clear of
+ * Masterwork's. Sun Cleric Devotions: putting one on a target takes the caster's others off it
+ * (AscensionSunClericAuras.cpp, SunClericDevotions in AscensionSunClericData.h).
+ */
+const PENDING_SCRIPTED_GROUPS: number[][] = [
+  [
+    300858, 300859, 300862, 300863, 300864, 300865, 300866, 572384, 572385, 572386, 572387, 572388, 572389, 572390, 572552, 572553,
+    575040, 575041, 575042, 575043, 575044, 575045, 681160, 800852,
+  ],
+]
+const pendingGroupsOf = (spell: number) => PENDING_SCRIPTED_GROUPS.flatMap((spells, i) => (spells.includes(spell) ? [-100 - i] : []))
 
 interface MwTalent {
   id: number
@@ -197,7 +210,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       targets: a.targets,
       ...(a.duration !== undefined && { duration: a.duration }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
-      ...(a.groups?.length && { groups: a.groups }),
+      ...((a.groups?.length || pendingGroupsOf(a.id).length) && { groups: [...(a.groups ?? []), ...pendingGroupsOf(a.id)] }),
       providers: providers.map((p) => ({
         classId: p.classId,
         ...(p.specs?.length && { specs: p.specs }),
@@ -223,6 +236,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     for (const id of [...(a.groups ?? []), ...a.effects.flatMap((e) => (e.sameEffectGroup !== undefined ? [e.sameEffectGroup] : []))]) {
       const g = source.groups[String(id)]
       if (g) groups[id] = { id: g.id, rule: g.rule, ...(g.auraTypeNames && { auraTypeNames: g.auraTypeNames }), ...(g.areaOnly && { areaOnly: g.areaOnly }) }
+      else if (id <= -100) groups[id] = { id, rule: 'scripted' }
     }
 
   const clashes: RaidClash[] = source.clashes

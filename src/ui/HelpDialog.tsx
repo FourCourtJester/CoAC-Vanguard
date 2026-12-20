@@ -80,6 +80,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             Supports have a track of 4 picks. Vanguard picks them to cover what the raid lacks (dashed), with two supports
             sharing the work. Click an option to choose it yourself; <strong>Let Vanguard pick</strong> hands it back.
           </li>
+          <li>
+            Some buffs a player can only keep one of up at a time, such as a Witch Hunter&rsquo;s Edicts or a Sun
+            Cleric&rsquo;s Devotions. They&rsquo;re under <strong>One at a time</strong>: Vanguard picks the one the raid
+            lacks most (dashed), and you can choose another.
+          </li>
         </ul>
       </section>
       <section>

@@ -26,4 +26,15 @@ describe('cutRaid', () => {
     ]))
     expect(out.auras[0]?.providers).toEqual([{ classId: 31, specs: [59], talent: 1, via: 'talent' }])
   })
+
+  it("gives the Sun Cleric Devotions a one-per-caster group until Masterwork's data has one", () => {
+    const buff = (id: number, name: string) => ({
+      ...debuff(id, name, [{ classId: 31, via: 'class' }]),
+      kind: 'buff', target: 'raid', targets: ['raid'],
+      effects: [{ aura: 29, auraName: 'MOD_STAT', misc: -1, value: 10, target: 'raid', category: 'stats' }],
+    })
+    const out = cutRaid(items, auras([buff(572390, 'Greater Devotion of Dawn'), buff(681160, 'Greater Devotion of Grace')]))
+    expect(out.auras.map((a) => a.groups)).toEqual([[-100], [-100]])
+    expect(out.groups[-100]).toEqual({ id: -100, rule: 'scripted' })
+  })
 })

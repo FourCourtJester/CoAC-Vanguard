@@ -1287,6 +1287,25 @@ button:disabled {
   border-style: dashed;
 }
 
+/* A set a member keeps one of: its options stacked, as their names are long. */
+.segmented.stacked {
+  flex-direction: column;
+}
+
+.segmented.stacked button,
+.segmented.stacked button:first-child,
+.segmented.stacked button:last-child {
+  border-radius: 0;
+}
+
+.segmented.stacked button:first-child {
+  border-radius: 6px 6px 0 0;
+}
+
+.segmented.stacked button:last-child {
+  border-radius: 0 0 6px 6px;
+}
+
 .segmented button {
   flex-direction: column;
   gap: 0;
