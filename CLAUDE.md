@@ -10,6 +10,7 @@ Rules that always hold:
 - Work on a branch and open a pull request. Pushes to `main` deploy the live site.
 - Keep your branch current with `git merge origin/main`. Don't rebase or force-push.
 - No model names or IDs in commits, code or docs.
+- End every commit message with `Co-Authored-By: Claude <noreply@anthropic.com>`, so Claude is credited as a co-author. Keep the name plain "Claude", with no model name.
 - Don't reformat files you didn't otherwise change.
 
 Commands run from the repo root:
