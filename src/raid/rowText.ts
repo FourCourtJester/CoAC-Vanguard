@@ -2,11 +2,17 @@
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Coverage, RowCoverage } from './coverage.ts'
 import { plainText, textColor } from './format.ts'
-import { auraValue, rowKind } from './rows.ts'
+import { auraValue, rowKind, type Row } from './rows.ts'
+
+/**
+ * Whether the coverage strip shows a row as a tile: a raid stat the server's groups count only the
+ * largest of. Rows tied only by a largest-only aura type (resistances, say) stay in the side panel.
+ */
+export const isStripRow = (row: Row) => row.scope === 'raid' && rowKind(row) === 'stat' && row.sameEffectGroups.length > 0
 
 /** The rows the coverage strip shows as tiles: the raid's stats, the largest of each counting. */
 export function stripRows(coverage: Coverage): RowCoverage[] {
-  return coverage.rows.filter((r) => r.row.scope === 'raid' && rowKind(r.row) === 'stat')
+  return coverage.rows.filter((r) => isStripRow(r.row))
 }
 
 /** The key a family's tile highlights with, beside the rows' keys. */
@@ -17,7 +23,7 @@ export function isStripKey(coverage: Coverage, key: string | undefined): boolean
   if (!key) return false
   if (key.startsWith('family:')) return true
   const rc = coverage.byRow.get(key)
-  return rc !== undefined && rc.row.scope === 'raid' && rowKind(rc.row) === 'stat'
+  return rc !== undefined && isStripRow(rc.row)
 }
 
 export interface FamilyOption {

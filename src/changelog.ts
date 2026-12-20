@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    headline: 'Only the largest heal counts',
+    changes: [
+      'Buffs to healing taken don’t stack in the game: only the largest one counts. Shadra’s Presence, Ring of Life, Solar Invigoration, Moonwell and the others now share one Healing taken row, and the separate Shadra’s Presence tile is gone from the strip.',
+      'Moonwell keeps its own row too, for its mana regeneration, and counts in Healing taken as well.',
+      'Resistance buffs are compared school by school: the largest Fire resistance counts, and so on. The same goes for debuffs that lower healing or spell crit taken.',
+      'New game data from 20 December.',
+    ],
+  },
+  {
+    date: '2026-12-20',
     headline: 'One frame for all three sites',
     changes: [
       'Masterwork, Hourglass and Vanguard now share a top bar: the other two sites are logos on the right, beside help, CoAC’s crest and GitHub.',

@@ -12,6 +12,8 @@ Vanguard reads the data files that Masterwork's update scripts generate. `npm ru
 
 - auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, and debuffs that help only the caster are left out;
 - the exclusive groups and clashes between them (clashes from the same caster only are left out);
+- which effects count only their largest server-wide (Masterwork's `largestOnly` list), with what
+  they're compared by: the aura type alone, or per school;
 - the talents that bring them, and the talent trees' either-or pairs that touch them;
 - the classes and specs, with each support spec's track (Masterwork's `tracks`) as tiers sorted
   by level: both options, the spells that say what they do, their family and any lockout.
@@ -120,6 +122,12 @@ All agreed, and built in the alpha; to be iterated on from there.
   stat groups, where all stay on but only the largest counts (attack power, crit, haste, hit, damage
   done and so on); families of auras that won't stack, by clash or shared group; and single auras
   (one spell, a second caster wasted; auras with the same name from the same classes are one row).
+  Some aura types count only their largest effect server-wide, grouped or not (Masterwork's
+  `largestOnly` list: healing taken, resistance per school, spell crit taken per school); each such
+  kind, by sign, is a row too. An aura joins that row outright only when all of it is about that
+  kind; an aura that also does something else (Moonwell's mana regeneration, a Mark's stats) keeps
+  its own row and counts in the largest-only row as well (`rowsOfAura`). Resistance rows stay out of
+  the strip and show in the side list.
   Each row is missing, covered or redundant, and each source in it counts, doubles another or is
   outclassed by a larger one. Party rows are judged per group. Raid buffs, party buffs and debuffs on
   the enemy each have a tab.

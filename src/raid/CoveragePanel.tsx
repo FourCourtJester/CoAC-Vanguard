@@ -6,7 +6,7 @@ import { FAMILY_LABELS, type Coverage, type FamilyCoverage, type RowCoverage } f
 import { CoverageRow, NumberedText } from './CoverageRow.tsx'
 import { formatValue, optionText, textColor } from './format.ts'
 import { classOf, memberName, pickIcon } from './labels.ts'
-import { familyKey, familyOptions, isStripKey } from './rowText.ts'
+import { familyKey, familyOptions, isStripKey, isStripRow } from './rowText.ts'
 import { rowKind, type RowKind, type RowScope } from './rows.ts'
 
 export interface Preview {
@@ -68,7 +68,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
   }
 
   // The raid's stats are tiles in the strip under the raid.
-  const listed = (r: RowCoverage) => !(r.row.scope === 'raid' && rowKind(r.row) === 'stat')
+  const listed = (r: RowCoverage) => !isStripRow(r.row)
   const rows = coverage.rows.filter(
     (r) => listed(r) && r.row.scope === scope && (filter === 'all' || (filter === 'missing' ? r.status === 'missing' : r.status !== 'missing')),
   )
