@@ -89,6 +89,72 @@ describe('rows', () => {
   })
 })
 
+describe('largest-only rows', () => {
+  // Healing taken and resistances: the server counts only the largest of each, in a group or not.
+  const effect = (auraName: string, aura: number, misc: number, value: number, largestOnly: 'type' | 'school', category: string, sameEffectGroup?: number) => ({
+    aura,
+    auraName,
+    misc,
+    value,
+    target: 'raid' as const,
+    category,
+    largestOnly,
+    ...(sameEffectGroup !== undefined && { sameEffectGroup }),
+  })
+  const heal = (value: number, group?: number) => effect('MOD_HEALING_PCT', 118, 127, value, 'type', 'healing', group)
+  const resist = (school: number, value: number) => effect('MOD_RESISTANCE_EXCLUSIVE', 143, school, value, 'school', 'resistance')
+  const one = [{ classId: 1, via: 'class' }]
+  const two = [{ classId: 2, via: 'class' }]
+  const largest: RaidFile = {
+    ...data,
+    auras: [
+      aura(11, 'Ring', 6, { providers: one, effects: [heal(6, 901)] }),
+      aura(12, 'Grove', 6, { providers: two, effects: [heal(6, 901)] }),
+      aura(13, 'Presence', 6, { providers: two, effects: [heal(6)] }),
+      aura(14, 'Moonwell', 25, {
+        providers: two,
+        effects: [heal(25), { aura: 85, auraName: 'MOD_POWER_REGEN_PERCENT', misc: 0, value: 100, target: 'raid', category: 'regen' }],
+      }),
+      aura(15, 'Fire Ward', 60, { providers: one, effects: [resist(4, 60)] }),
+      aura(16, 'Nature Ward', 60, { providers: one, effects: [resist(8, 60)] }),
+      aura(17, 'Wild Ward', 62, { providers: two, effects: [resist(8, 62)] }),
+    ],
+    groups: { 901: { id: 901, rule: 'exclusiveSameEffect', auraTypeNames: ['MOD_HEALING_PCT'] } },
+  }
+
+  it('puts every aura of a largest-only kind in one row, in a group or not', () => {
+    const { rows, byAura } = buildRows(largest)
+    const healing = rows.find((r) => r.title === 'Healing taken')!
+    expect(healing.auras.map((a) => a.name)).toEqual(['Ring', 'Grove', 'Presence', 'Moonwell'])
+    expect(byAura.get(13)).toBe(healing)
+    expect(rows.find((r) => r.title === 'Nature resistance')?.auras.map((a) => a.name)).toEqual(['Nature Ward', 'Wild Ward'])
+  })
+
+  it('keeps an aura with more to give in its own row, and counts it in the largest-only row besides', () => {
+    const { rows, byAura } = buildRows(largest)
+    expect(byAura.get(14)?.title).toBe('Moonwell')
+    expect(rows.filter((r) => r.auras.some((a) => a.id === 14)).map((r) => r.title)).toEqual(['Healing taken', 'Moonwell'])
+    const c = coverageOf(largest, plan([{ classId: 1, specId: 11, group: 1 }, { classId: 2, specId: 20, group: 2 }]))
+    const healing = c.rows.find((r) => r.row.title === 'Healing taken')!
+    expect(healing.best).toBe(25)
+    expect(healing.sources.map((s) => [s.aura.name, s.state])).toEqual([
+      ['Moonwell', 'counts'],
+      ['Ring', 'outclassed'],
+      ['Grove', 'outclassed'],
+      ['Presence', 'outclassed'],
+    ])
+    expect(c.rows.find((r) => r.row.title === 'Moonwell')?.status).toBe('covered')
+  })
+
+  it('matches resistances school by school, and leaves them out of the strip', () => {
+    const { byAura } = buildRows(largest)
+    expect(byAura.get(15)?.title).toBe('Fire Ward')
+    const c = coverageOf(largest, plan([{ classId: 1, specId: 11, group: 1 }]))
+    expect(isStripKey(c, byAura.get(16)!.key)).toBe(false)
+    expect(isStripKey(c, byAura.get(11)!.key)).toBe(true)
+  })
+})
+
 describe('kits', () => {
   it('splits what a member always has from optional talents and the track', () => {
     const kit = kitOf(data, { classId: 2, specId: 20, group: 1 })

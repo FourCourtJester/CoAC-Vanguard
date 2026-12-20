@@ -7,7 +7,7 @@
 import type { RaidAura, RaidFile, TrackFamily, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { activeAuras, kitOf, oneOfSets, optionAuras, trackOption, type Kit } from './kit.ts'
-import { auraValue, buildRows, type Row, type Rows } from './rows.ts'
+import { auraValue, buildRows, rowsOfAura, type Row, type Rows } from './rows.ts'
 
 export type SourceState = 'counts' | 'doubles' | 'outclassed'
 
@@ -172,18 +172,14 @@ function pickTracks(
  * Vanguard picks the rest, member by member, for what the raid lacks most: a row it doesn't have
  * yet, then a row the pick would raise. Ties keep the set's first.
  */
-function pickBuffs(data: RaidFile, plan: Plan, kits: Kit[], byAura: Rows['byAura']): Pick<Coverage, 'buffSets' | 'buffPicks' | 'autoBuffs'> {
+function pickBuffs(data: RaidFile, plan: Plan, kits: Kit[], rows: Rows): Pick<Coverage, 'buffSets' | 'buffPicks' | 'autoBuffs'> {
   const all = plan.members.map((m, i) => activeAuras(data, m, kits[i]!, []))
   const buffSets = all.map((list) => oneOfSets(data, list))
   const best = new Map<string, number>()
-  const place = (i: number, a: RaidAura) => {
-    const row = byAura.get(a.id)
-    if (!row) return undefined
-    return { key: row.scope === 'party' ? `${row.key}|${plan.members[i]!.group}` : row.key, value: auraValue(a, row) }
-  }
+  const places = (i: number, a: RaidAura) =>
+    rowsOfAura(rows, a.id).map((row) => ({ key: row.scope === 'party' ? `${row.key}|${plan.members[i]!.group}` : row.key, value: auraValue(a, row) }))
   const note = (i: number, a: RaidAura) => {
-    const p = place(i, a)
-    if (p) best.set(p.key, Math.max(best.get(p.key) ?? 0, p.value))
+    for (const p of places(i, a)) best.set(p.key, Math.max(best.get(p.key) ?? 0, p.value))
   }
   all.forEach((list, i) => {
     const inSets = new Set(buffSets[i]!.flat())
@@ -203,12 +199,14 @@ function pickBuffs(data: RaidFile, plan: Plan, kits: Kit[], byAura: Rows['byAura
   buffSets.forEach((sets, i) =>
     sets.forEach((set) => {
       if (handPicked(i, set)) return
-      const score = (a: RaidAura) => {
-        const p = place(i, a)
-        if (!p) return 0
-        const had = best.get(p.key) ?? 0
-        return had === 0 ? 2 : p.value > had ? 1 : 0
-      }
+      const score = (a: RaidAura) =>
+        Math.max(
+          0,
+          ...places(i, a).map((p) => {
+            const had = best.get(p.key) ?? 0
+            return had === 0 ? 2 : p.value > had ? 1 : 0
+          }),
+        )
       const pick = set.reduce((chosen, a) => (score(a) > score(chosen) ? a : chosen), set[0]!)
       buffPicks[i]!.push(pick.id)
       autoBuffs[i]!.add(pick.id)
@@ -219,23 +217,20 @@ function pickBuffs(data: RaidFile, plan: Plan, kits: Kit[], byAura: Rows['byAura
 }
 
 export function coverageOf(data: RaidFile, plan: Plan): Coverage {
-  const { rows, byAura } = rowsOf(data)
+  const allRows = rowsOf(data)
+  const { rows } = allRows
+  const rowsOfA = (id: number) => rowsOfAura(allRows, id)
   const kits = plan.members.map((m) => kitOf(data, m))
-  const { buffSets, buffPicks, autoBuffs } = pickBuffs(data, plan, kits, byAura)
+  const { buffSets, buffPicks, autoBuffs } = pickBuffs(data, plan, kits, allRows)
 
   // What the raid has before any track picks: the best value in each row.
   const baseBest = new Map<string, number>()
   plan.members.forEach((m, i) => {
-    for (const a of activeAuras(data, m, kits[i]!, [], buffPicks[i])) {
-      const row = byAura.get(a.id)
-      if (row) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
-    }
+    for (const a of activeAuras(data, m, kits[i]!, [], buffPicks[i]))
+      for (const row of rowsOfA(a.id)) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
   })
   const useful = (option: TrackOption) => {
-    const inRows = optionAuras(data, option.talent).flatMap((a) => {
-      const row = byAura.get(a.id)
-      return row ? [{ a, row }] : []
-    })
+    const inRows = optionAuras(data, option.talent).flatMap((a) => rowsOfA(a.id).map((row) => ({ a, row })))
     return !inRows.length || inRows.some(({ a, row }) => auraValue(a, row) > (baseBest.get(row.key) ?? 0))
   }
   const { picks, autoPicks } = pickTracks(plan, kits, useful)
@@ -243,11 +238,8 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
   // Every source of every row.
   const found = new Map<string, Omit<Source, 'state'>[]>()
   plan.members.forEach((m, i) => {
-    for (const aura of activeAuras(data, m, kits[i]!, picks[i]!, buffPicks[i])) {
-      const row = byAura.get(aura.id)
-      if (!row) continue
-      found.set(row.key, [...(found.get(row.key) ?? []), { member: i, aura, value: auraValue(aura, row) }])
-    }
+    for (const aura of activeAuras(data, m, kits[i]!, picks[i]!, buffPicks[i]))
+      for (const row of rowsOfA(aura.id)) found.set(row.key, [...(found.get(row.key) ?? []), { member: i, aura, value: auraValue(aura, row) }])
   })
 
   const judge = (row: Row, list: Omit<Source, 'state'>[]): Source[] => {
@@ -298,11 +290,12 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
         const option = trackOption(data, talent)
         if (option?.family !== family) continue
         const doubles = option.familyGroup !== undefined && sources.some((s) => s.option.familyGroup === option.familyGroup)
-        const counted = optionAuras(data, talent).flatMap((a) => {
-          const row = byAura.get(a.id)
-          const source = row && byRow.get(row.key)?.sources.find((s) => s.member === member && s.aura.id === a.id)
-          return source ? [source.state === 'counts'] : []
-        })
+        const counted = optionAuras(data, talent).flatMap((a) =>
+          rowsOfA(a.id).flatMap((row) => {
+            const source = byRow.get(row.key)?.sources.find((s) => s.member === member && s.aura.id === a.id)
+            return source ? [source.state === 'counts'] : []
+          }),
+        )
         sources.push({ member, option, doubles, outclassed: counted.length > 0 && !counted.includes(true) })
       }
     })

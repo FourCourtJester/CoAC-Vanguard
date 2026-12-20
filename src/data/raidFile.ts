@@ -109,7 +109,16 @@ export interface RaidEffect {
   hostile?: true
   category: string
   sameEffectGroup?: number
+  /**
+   * The server counts only the largest effect of this aura type on a unit (Masterwork's
+   * `largestOnly`): of every one of the type, of each misc value, or of each school mask. Positive
+   * and negative values are counted apart.
+   */
+  largestOnly?: LargestOnlyPer
 }
+
+/** What the server takes the largest of, for a largest-only aura type. */
+export type LargestOnlyPer = 'type' | 'misc' | 'school'
 
 export interface RaidProvider {
   classId: number

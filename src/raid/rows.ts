@@ -1,10 +1,11 @@
 /**
  * Coverage rows: the auras that compete for one place on a unit. Two auras share a row when the
- * server keeps them from stacking (a clash from any two casters), or when their effects are in the
- * same exclusiveSameEffect group (all stay on, but only the largest counts): the raid needs one of
- * each row, and a second source in a row is wasted.
+ * server keeps them from stacking (a clash from any two casters), or when only the largest of their
+ * effects counts though all stay on: effects in the same exclusiveSameEffect group, or of an aura
+ * type the server takes the largest of (healing taken, say). The raid needs one of each row, and a
+ * second source in a row is wasted.
  */
-import type { RaidAura, RaidFile } from '../data/raidFile.ts'
+import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
 
 /** Who a row's auras reach: the whole raid, the caster's group only, or enemies. */
 export type RowScope = 'raid' | 'party' | 'enemy'
@@ -15,6 +16,11 @@ export interface Row {
   auras: RaidAura[]
   /** The exclusiveSameEffect groups that tie its auras together, if any. */
   sameEffectGroups: number[]
+  /**
+   * The largest-only kinds of effect that tie its auras together, if any (see `largestKey`). Its
+   * auras include the ones whose own row is another, that give one of these kinds besides.
+   */
+  largestKeys: string[]
   title: string
   /** The auras' names, to tell rows with the same title apart. */
   detail: string
@@ -24,6 +30,8 @@ export interface Rows {
   rows: Row[]
   /** The row of each aura, by aura ID. */
   byAura: Map<number, Row>
+  /** The largest-only rows an aura fills besides its own, by aura ID (see `buildRows`). */
+  alsoByAura: Map<number, Row[]>
 }
 
 /** The stats of the server's raid groups, by the aura types they count. */
@@ -71,6 +79,38 @@ export const CATEGORY_LABELS: Record<string, string> = {
   absorb: 'Absorb',
 }
 
+/**
+ * The effects the server takes only the largest of on a unit: the same aura type, for some types
+ * of each misc value or school mask too, and of the same sign. A school mask is matched whole, so
+ * two auras with overlapping masks (fire, and every school) keep rows of their own.
+ */
+export function largestKey(e: RaidEffect): string | undefined {
+  if (!e.largestOnly) return undefined
+  return `L${e.aura}|${e.largestOnly === 'type' ? '' : e.misc}|${e.value < 0 ? '-' : '+'}`
+}
+
+/** Row titles for largest-only aura types, by sign. */
+const LARGEST_LABELS: Record<string, [string, string]> = {
+  MOD_HEALING_PCT: ['Healing taken', 'Healing taken reduction'],
+  MOD_ATTACKER_SPELL_CRIT_CHANCE: ['Spell crit taken', 'Spell crit taken reduction'],
+}
+
+const SCHOOLS = ['Physical', 'Holy', 'Fire', 'Nature', 'Frost', 'Shadow', 'Arcane']
+
+/** A school mask's name: one school's, "All" for every magic school, else the schools joined. */
+function schoolName(mask: number): string {
+  if ((mask & 126) === 126) return 'All'
+  return SCHOOLS.filter((_, i) => mask & (1 << i)).join(' and ') || 'No school'
+}
+
+/** A row title for the largest-only kind of effect a row is tied by. */
+function largestTitle(e: RaidEffect): string {
+  const label = LARGEST_LABELS[e.auraName]
+  if (label) return label[e.value < 0 ? 1 : 0]
+  if (e.auraName === 'MOD_RESISTANCE_EXCLUSIVE') return `${schoolName(e.misc)} resistance`
+  return CATEGORY_LABELS[e.category] ?? e.auraName
+}
+
 const scopeOf = (a: RaidAura): RowScope =>
   a.kind === 'debuff' || a.effects.every((e) => e.hostile) ? 'enemy' : a.targets.some((t) => t === 'raid' || t === 'allyArea') ? 'raid' : 'party'
 
@@ -106,40 +146,97 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
     union(`a${a.id}`, `n${a.name}|${classes}`)
   }
 
+  // Largest-only effects tie rows together too, but only rows that are wholly about them: an aura
+  // with more to give (Moonwell's mana as well as its healing) keeps its own row, and fills the
+  // largest-only row besides. A kind only one row gives ties nothing.
+  const keysOf = (a: RaidAura) => [...new Set(a.effects.flatMap((e) => largestKey(e) ?? []))]
+  const tied = (e: RaidEffect) => e.sameEffectGroup !== undefined || largestKey(e) !== undefined
+  const wholly = (a: RaidAura, key: string) => a.effects.some((e) => largestKey(e) === key && (e.sameEffectGroup !== undefined || a.effects.every(tied)))
+  const firstRows = new Map<string, RaidAura[]>()
+  for (const a of data.auras) {
+    const root = find(`a${a.id}`)
+    firstRows.set(root, [...(firstRows.get(root) ?? []), a])
+  }
+  const rowsGiving = new Map<string, Set<string>>()
+  for (const [root, auras] of firstRows) for (const a of auras) for (const key of keysOf(a)) rowsGiving.set(key, new Set([...(rowsGiving.get(key) ?? []), root]))
+  const joined = new Set<string>()
+  for (const [root, auras] of firstRows)
+    for (const key of new Set(auras.flatMap(keysOf)))
+      if (rowsGiving.get(key)!.size > 1 && auras.every((a) => wholly(a, key))) {
+        union(root, key)
+        joined.add(key)
+      }
+
   const members = new Map<string, RaidAura[]>()
   for (const a of data.auras) {
     const root = find(`a${a.id}`)
     members.set(root, [...(members.get(root) ?? []), a])
   }
+  const joinedBy = new Map<string, string[]>()
+  for (const key of joined) joinedBy.set(find(key), [...(joinedBy.get(find(key)) ?? []), key])
 
   const rows: Row[] = []
   const byAura = new Map<number, Row>()
-  for (const auras of members.values()) {
+  const alsoByAura = new Map<number, Row[]>()
+  const makeRow = (key: string, auras: RaidAura[], largestKeys: string[]): Row => {
     auras.sort((a, b) => a.id - b.id)
     const sameEffectGroups = [...new Set(auras.flatMap((a) => a.effects.flatMap((e) => (e.sameEffectGroup !== undefined ? [e.sameEffectGroup] : []))))].sort(
       (a, b) => a - b,
     )
     const stat = sameEffectGroups.flatMap((g) => data.groups[g]?.auraTypeNames ?? []).find((n) => STAT_LABELS[n])
+    const tie = largestKeys.length === 1 ? auras.flatMap((a) => a.effects).find((e) => largestKey(e) === largestKeys[0]) : undefined
     const names = [...new Set(auras.map((a) => a.name))]
     const title = stat
       ? STAT_LABELS[stat]!
-      : auras.length === 1
-        ? auras[0]!.name
-        : (CATEGORY_LABELS[dominantCategory(auras)] ?? names[0]!)
+      : tie
+        ? largestTitle(tie)
+        : auras.length === 1
+          ? auras[0]!.name
+          : (CATEGORY_LABELS[dominantCategory(auras)] ?? names[0]!)
     const scopes = new Set(auras.map(scopeOf))
-    const row: Row = {
-      key: `r${auras[0]!.id}`,
+    return {
+      key,
       scope: scopes.has('raid') ? 'raid' : scopes.has('party') ? 'party' : 'enemy',
       auras,
       sameEffectGroups,
+      largestKeys,
       title,
       detail: names.join(', '),
     }
+  }
+  const rowOfKey = new Map<string, Row>()
+  for (const [root, auras] of members) {
+    const largestKeys = (joinedBy.get(root) ?? []).sort()
+    const row = makeRow(`r${Math.min(...auras.map((a) => a.id))}`, auras, largestKeys)
     rows.push(row)
     for (const a of auras) byAura.set(a.id, row)
+    for (const key of largestKeys) rowOfKey.set(key, row)
+  }
+  // The auras that give a largest-only kind from a row of their own fill its row besides: the row
+  // it joined, or one of their own when no row is wholly about it.
+  const also = new Map<string, RaidAura[]>()
+  for (const a of data.auras)
+    for (const key of keysOf(a)) if (rowsGiving.get(key)!.size > 1 && rowOfKey.get(key) !== byAura.get(a.id)) also.set(key, [...(also.get(key) ?? []), a])
+  for (const [key, auras] of also) {
+    let row = rowOfKey.get(key)
+    if (row) {
+      row.auras = [...row.auras, ...auras].sort((a, b) => a.id - b.id)
+      row.detail = [...new Set(row.auras.map((a) => a.name))].join(', ')
+    } else {
+      row = makeRow(`l${key}`, auras, [key])
+      row.sameEffectGroups = []
+      rows.push(row)
+    }
+    for (const a of auras) alsoByAura.set(a.id, [...(alsoByAura.get(a.id) ?? []), row])
   }
   rows.sort((a, b) => ROW_KINDS.indexOf(rowKind(a)) - ROW_KINDS.indexOf(rowKind(b)) || a.title.localeCompare(b.title) || a.key.localeCompare(b.key))
-  return { rows, byAura }
+  return { rows, byAura, alsoByAura }
+}
+
+/** Every row an aura fills: its own, then the largest-only rows it fills besides. */
+export function rowsOfAura(rows: Rows, auraId: number): Row[] {
+  const own = rows.byAura.get(auraId)
+  return [...(own ? [own] : []), ...(rows.alsoByAura.get(auraId) ?? [])]
 }
 
 /**
@@ -151,12 +248,19 @@ export type RowKind = 'stat' | 'family' | 'single'
 export const ROW_KINDS: RowKind[] = ['stat', 'family', 'single']
 
 export function rowKind(row: Row): RowKind {
-  return row.sameEffectGroups.length ? 'stat' : row.auras.length > 1 ? 'family' : 'single'
+  return row.sameEffectGroups.length || row.largestKeys.length ? 'stat' : row.auras.length > 1 ? 'family' : 'single'
 }
 
-/** How much an aura gives in its row: its effect the row's group counts, else its largest. */
+/** Whether a row counts an effect: one in its group, or of its largest-only kind. */
+function counts(e: RaidEffect, row: Row): boolean {
+  if (e.sameEffectGroup !== undefined && row.sameEffectGroups.includes(e.sameEffectGroup)) return true
+  const key = largestKey(e)
+  return key !== undefined && row.largestKeys.includes(key)
+}
+
+/** How much an aura gives in its row: its effects the row counts, else its largest. */
 export function auraValue(aura: RaidAura, row: Row): number {
-  const counted = aura.effects.filter((e) => e.sameEffectGroup !== undefined && row.sameEffectGroups.includes(e.sameEffectGroup))
+  const counted = aura.effects.filter((e) => counts(e, row))
   const effects = counted.length ? counted : aura.effects
   return Math.max(0, ...effects.map((e) => Math.abs(e.value)))
 }

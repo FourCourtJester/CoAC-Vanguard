@@ -11,6 +11,7 @@ import {
   RAID_SCHEMA_VERSION,
   type AuraTarget,
   type GroupRule,
+  type LargestOnlyPer,
   type RaidAura,
   type RaidClass,
   type RaidClash,
@@ -65,6 +66,12 @@ interface MwEffect {
   hostile?: true
   category: string
   sameEffectGroup?: number
+  largestOnly?: true
+}
+
+interface MwLargestOnly {
+  aura: number
+  per: LargestOnlyPer
 }
 
 interface MwAura {
@@ -117,6 +124,7 @@ interface MwAuras {
   clashes: { auras: [number, number]; group?: number; rule?: GroupRule; specific?: string; sameCasterOnly?: true }[]
   tracks?: MwTrack[]
   talentChoices?: { talents: { id: number }[] }[]
+  largestOnly?: MwLargestOnly[]
 }
 
 /** A track option as Vanguard shows it: the spells that say what it does, and its family. */
@@ -169,6 +177,13 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     throw new Error(`auras.json (${source.dataVersion}) and items.json (${items.dataVersion}) are from different data updates`)
   }
 
+  const perByAura = new Map((source.largestOnly ?? []).map((l) => [l.aura, l.per]))
+  const largestPer = (aura: number): LargestOnlyPer => {
+    const per = perByAura.get(aura)
+    if (!per) throw new Error(`auras.json marks an effect of aura type ${aura} largest-only, but its largestOnly list doesn't have the type`)
+    return per
+  }
+
   const talentById = new Map<number, { t: MwTalent; classId: number }>()
   for (const c of mwClasses) for (const t of c.talents ?? []) talentById.set(t.id, { t, classId: c.id })
 
@@ -202,6 +217,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
         ...(e.hostile && { hostile: e.hostile }),
         category: e.category,
         ...(e.sameEffectGroup !== undefined && { sameEffectGroup: e.sameEffectGroup }),
+        ...(e.largestOnly && { largestOnly: largestPer(e.aura) }),
       })),
     })
   }
