@@ -12,7 +12,7 @@ import { RaidGrid } from './RaidGrid.tsx'
 import { ChangelogBox } from '../ui/ChangelogBox.tsx'
 import { SupportBox } from '../ui/SupportBox.tsx'
 import { CoverageStrip } from './CoverageStrip.tsx'
-import { familyKey } from './rowText.ts'
+import { ATTRIBUTES_KEY, familyKey, isAttributeRow } from './rowText.ts'
 
 /** The first group with room, where a palette entry would go when previewed. */
 function firstOpenGroup(plan: Plan): number | undefined {
@@ -33,7 +33,7 @@ function withPick(data: RaidFile, plan: Plan, pick: Pick): { coverage: Coverage;
   return added && { coverage: coverageOf(data, added.plan), index: added.index }
 }
 
-/** The palette entries that bring any aura of a row, or for a family's key, an option of it. */
+/** The palette entries that bring any aura of a row (of every base stat row, for Base stats), or for a family's key, an option of it. */
 function providersOf(data: RaidFile, rowKey: string): Set<string> {
   const keys = new Set<string>()
   if (rowKey.startsWith('family:')) {
@@ -42,8 +42,8 @@ function providersOf(data: RaidFile, rowKey: string): Set<string> {
         if (s.track?.some((t) => t.options.some((o) => familyKey(o.family!) === rowKey))) keys.add(pickKey({ classId: c.id, specId: s.id }))
     return keys
   }
-  const row = rowsOf(data).rows.find((r) => r.key === rowKey)
-  for (const a of row?.auras ?? [])
+  const rows = rowsOf(data).rows.filter((r) => (rowKey === ATTRIBUTES_KEY ? isAttributeRow(r) : r.key === rowKey))
+  for (const a of rows.flatMap((r) => r.auras))
     for (const p of a.providers) {
       const talent = p.talent !== undefined ? data.talents[p.talent] : undefined
       const specs = p.specs ?? (talent?.spec !== undefined ? [talent.spec] : undefined)

@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    headline: 'Base stats, stat by stat',
+    changes: [
+      'The stat buffs were all called Stats. Each row now names its stat: Strength, Agility, Stamina, Intellect, Spirit, or All stats for the 10% buffs.',
+      'They’re different buffs that all stack, so a raid wants one of each. The strip’s Stats tile, which was only Intellect, is now Base stats: it counts how many of the six the raid has, and opens to list them.',
+    ],
+  },
+  {
+    date: '2026-12-20',
     headline: 'Only the largest heal counts',
     changes: [
       'Buffs to healing taken don’t stack in the game: only the largest one counts. Shadra’s Presence, Ring of Life, Solar Invigoration, Moonwell and the others now share one Healing taken row, and the separate Shadra’s Presence tile is gone from the strip.',

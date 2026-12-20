@@ -2,26 +2,41 @@
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Coverage, RowCoverage } from './coverage.ts'
 import { plainText, textColor } from './format.ts'
-import { auraValue, rowKind, type Row } from './rows.ts'
+import { ATTRIBUTES, auraValue, rowKind, type Row } from './rows.ts'
+
+/** Whether a row raises a primary stat for the raid: these share one strip tile, Base stats. */
+export const isAttributeRow = (row: Row) => row.scope === 'raid' && row.attribute !== undefined
 
 /**
- * Whether the coverage strip shows a row as a tile: a raid stat the server's groups count only the
- * largest of. Rows tied only by a largest-only aura type (resistances, say) stay in the side panel.
+ * Whether the coverage strip shows a row as a tile of its own: a raid stat the server's groups count
+ * only the largest of. Rows tied only by a largest-only aura type (resistances, say) stay in the side
+ * panel, and the primary stats share the Base stats tile.
  */
-export const isStripRow = (row: Row) => row.scope === 'raid' && rowKind(row) === 'stat' && row.sameEffectGroups.length > 0
+export const isStripRow = (row: Row) => row.scope === 'raid' && rowKind(row) === 'stat' && row.sameEffectGroups.length > 0 && !isAttributeRow(row)
+
+/** Whether the strip shows a row: as a tile of its own, or in Base stats. The side list leaves these out. */
+export const inStrip = (row: Row) => isStripRow(row) || isAttributeRow(row)
 
 /** The rows the coverage strip shows as tiles: the raid's stats, the largest of each counting. */
 export function stripRows(coverage: Coverage): RowCoverage[] {
   return coverage.rows.filter((r) => isStripRow(r.row))
 }
 
+/** The key the Base stats tile highlights with. */
+export const ATTRIBUTES_KEY = 'attributes'
+
+/** The rows in the Base stats tile, in the character sheet's order. */
+export function attributeRows(coverage: Coverage): RowCoverage[] {
+  return coverage.rows.filter((r) => isAttributeRow(r.row)).sort((a, b) => ATTRIBUTES.indexOf(a.row.attribute!) - ATTRIBUTES.indexOf(b.row.attribute!))
+}
+
 /** The key a family's tile highlights with, beside the rows' keys. */
 export const familyKey = (family: TrackFamily) => `family:${family}`
 
-/** Whether a highlight key is one of the strip's tiles: a family or a raid stat. */
+/** Whether a highlight key is one of the strip's tiles: a family, a raid stat or Base stats. */
 export function isStripKey(coverage: Coverage, key: string | undefined): boolean {
   if (!key) return false
-  if (key.startsWith('family:')) return true
+  if (key.startsWith('family:') || key === ATTRIBUTES_KEY) return true
   const rc = coverage.byRow.get(key)
   return rc !== undefined && isStripRow(rc.row)
 }

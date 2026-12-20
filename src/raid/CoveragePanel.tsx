@@ -6,7 +6,7 @@ import { FAMILY_LABELS, type Coverage, type FamilyCoverage, type RowCoverage } f
 import { CoverageRow, NumberedText } from './CoverageRow.tsx'
 import { formatValue, optionText, textColor } from './format.ts'
 import { classOf, memberName, pickIcon } from './labels.ts'
-import { familyKey, familyOptions, isStripKey, isStripRow } from './rowText.ts'
+import { ATTRIBUTES_KEY, attributeRows, familyKey, familyOptions, inStrip, isStripKey } from './rowText.ts'
 import { rowKind, type RowKind, type RowScope } from './rows.ts'
 
 export interface Preview {
@@ -57,7 +57,9 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
           </button>
         </div>
         <div className="coverage-detail">
-          {highlight!.startsWith('family:') ? (
+          {highlight === ATTRIBUTES_KEY ? (
+            <AttributesDetail data={data} plan={plan} rows={attributeRows(coverage)} onSelectMember={onSelectMember} />
+          ) : highlight!.startsWith('family:') ? (
             <FamilyDetail data={data} plan={plan} family={coverage.families.find((f) => familyKey(f.family) === highlight)!} onSelectMember={onSelectMember} />
           ) : (
             <StatDetail data={data} plan={plan} rc={coverage.byRow.get(highlight!)!} onSelectMember={onSelectMember} />
@@ -68,7 +70,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
   }
 
   // The raid's stats are tiles in the strip under the raid.
-  const listed = (r: RowCoverage) => !isStripRow(r.row)
+  const listed = (r: RowCoverage) => !inStrip(r.row)
   const rows = coverage.rows.filter(
     (r) => listed(r) && r.row.scope === scope && (filter === 'all' || (filter === 'missing' ? r.status === 'missing' : r.status !== 'missing')),
   )
@@ -172,6 +174,26 @@ function StatDetail({ data, plan, rc, onSelectMember }: { data: RaidFile; plan: 
       ) : (
         <p className="muted small">Nobody in the raid brings it.</p>
       )}
+    </>
+  )
+}
+
+/** The Base stats tile, opened: each primary stat's row, as in the list. */
+function AttributesDetail({ data, plan, rows, onSelectMember }: { data: RaidFile; plan: Plan; rows: RowCoverage[]; onSelectMember: (index: number) => void }) {
+  return (
+    <>
+      <div className="coverage-row-head detail-title">
+        <strong>Base stats</strong>
+      </div>
+      <p className="muted small">
+        Each stat is its own buff, and they all stack: a raid wants one of each. Of each stat, only the largest counts. All
+        stats raises the others by a share, the buffs included.
+      </p>
+      <ul className="coverage-rows detail-rows">
+        {rows.map((rc) => (
+          <CoverageRow key={rc.row.key} data={data} plan={plan} rc={rc} highlighted={false} onHighlight={() => {}} onSelectMember={onSelectMember} />
+        ))}
+      </ul>
     </>
   )
 }

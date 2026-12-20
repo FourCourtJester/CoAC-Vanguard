@@ -1385,7 +1385,8 @@ button:disabled {
   gap: 6px;
 }
 
-/* Unlit while missing, lit green once the raid has it, amber when a source is wasted. */
+/* Unlit while missing, lit green once the raid has it, amber when a source is wasted. Base stats is
+   partly lit while the raid has some of them. */
 .strip-tile {
   justify-content: center;
   gap: 6px;
@@ -1406,6 +1407,12 @@ button:disabled {
   border-color: rgb(95 208 104 / 0.6);
   background: rgb(95 208 104 / 0.12);
   box-shadow: 0 0 10px rgb(95 208 104 / 0.18);
+  color: var(--text);
+}
+
+.strip-tile.partial {
+  border-color: rgb(95 208 104 / 0.4);
+  background: rgb(95 208 104 / 0.05);
   color: var(--text);
 }
 
@@ -1470,6 +1477,10 @@ button:disabled {
 .strip-tile.covered .strip-tile-sub {
   color: var(--good);
   opacity: 1;
+}
+
+.strip-tile.partial .strip-tile-sub {
+  color: var(--good);
 }
 
 .strip-tile.redundant .strip-tile-sub {
