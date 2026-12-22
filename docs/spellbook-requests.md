@@ -6,15 +6,16 @@ release 2026-12-20+1 the data came from Masterwork, so the answers below were Ma
 
 ## Open
 
-Seen in release 2026-12-20+7:
+Nothing at the moment.
+
+## Answered in release 2026-12-22+1
 
 - Abyssal Aura (302580): its damage taken effect has school mask 0, and the server matches the mask
-  against the damage's school, so it does nothing (Spellbook read the code; not tested in game). The
-  tooltip says 5%, so the server may fix it. Spellbook plans to stop counting it while the mask is 0,
-  two releases on; until then the cut leaves such effects out.
-- Texts: Abyssal Aura's is the client's placeholder, which the cut drops, and Jungle Idol's (505212)
-  is about critical damage where its effect is 60 Nature resistance. Spellbook plans to use the
-  client's tooltip for both, in the same release.
+  against the damage's school, so it does nothing (read from the code, not tested in game). It now
+  has category `other`, so the cut leaves it out for that too. Its text still says 5%, as the
+  client's tooltip does: the server may fix it.
+- Jungle Idol (505212) has the text for its 60 Nature resistance, and the client's placeholder text
+  ("If you are reading this...") is gone. The cut still drops the placeholder, should it come back.
 
 ## Answered in release 2026-12-20+7
 

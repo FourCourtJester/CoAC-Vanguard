@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Two descriptions fixed',
+    changes: ['Jungle Idol now says it gives 60 Nature resistance, and Bone Toss says how much attack power it takes: 223. The game data is release 2026-12-22+1.'],
+  },
+  {
+    date: '2026-12-22',
     headline: 'More enemy debuffs',
     changes: [
       'Added 32 debuffs the data lacked, such as Psychic Suppression (15% more damage taken), Justicar’s Wrath and Vulnerable (10% more magic damage taken), Terrasurge (half armor) and Precision Shot (4% more physical damage taken).',
