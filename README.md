@@ -56,27 +56,41 @@ localStorage and leave it only as share links.
 ## Raid data
 
 The app reads `public/data/raid.json`. Vanguard doesn't read the game client or the server: it cuts
-that file from the data Masterwork generates (`public/data/items.json` and `public/data/auras.json`).
-The generated file is committed, so you only need this to refresh it.
+that file from the data [Spellbook](https://github.com/FourCourtJester/CoAC-Spellbook) generates
+(`data/items.json` and `data/auras.json`), the game data all three companion sites share. Spellbook
+is a git submodule at `coac-spellbook/`, pinned to a data tag. The generated file is committed, so
+you only need this to refresh it, and the build doesn't need the submodule.
 
-To refresh it, update your Masterwork checkout first, then run:
+To refresh it, fetch the submodule and move it to the new tag, then run the cut:
+
+```bash
+git submodule update --init
+```
+
+```bash
+git -C coac-spellbook fetch --tags
+```
+
+```bash
+git -C coac-spellbook checkout data-<version>
+```
 
 ```bash
 npm run data
 ```
 
-That reads `../CoAC-Masterwork`. To read another checkout, give its path:
+That reads `coac-spellbook`. To read another Spellbook checkout, give its path:
 
 ```bash
-npm run data -- /path/to/CoAC-Masterwork
+npm run data -- /path/to/CoAC-Spellbook
 ```
 
-It prints what it wrote and which Masterwork release and data version it came from. Both Masterwork
-files must come from the same data version. What the cut keeps and leaves out is in
-[PLAN.md](PLAN.md#data), and anything Vanguard still needs from Masterwork is in
-[docs/masterwork-requests.md](docs/masterwork-requests.md).
+It prints what it wrote and which release and data version it came from. Commit the new pin with
+`raid.json`. What the cut keeps and leaves out is in [PLAN.md](PLAN.md#data), and anything Vanguard
+still needs from the data is in [docs/spellbook-requests.md](docs/spellbook-requests.md).
 
-Class, spell and role icons are loaded from Masterwork's site rather than copied here.
+Class, spell and role icons and the companion sites' logos are loaded from Spellbook's site rather
+than copied here.
 
 ## Deployment
 
@@ -95,12 +109,12 @@ The planner's code is under the MIT license ([LICENSE](LICENSE)), the same as
 That license covers only the code written for this project. It doesn't cover the game material the
 planner shows, which belongs to its owners and isn't ours to license:
 
-- Class, spec, talent and spell data under `public/data/` comes from Masterwork's data, which is
+- Class, spec, talent and spell data under `public/data/` comes from Spellbook's data, which is
   extracted from the
   [Conquest of AzerothCore server repository](https://github.com/Conquest-of-AzerothCore/azerothcore-wotlk-coa)
   (GPL-2.0) and the game client. CoAC's custom content (its classes, specs and systems) is the CoAC
   team's.
-- Icons and artwork loaded from Masterwork's site are Blizzard Entertainment's. The CoAC crest and
+- Icons and artwork loaded from Spellbook's site are Blizzard Entertainment's. The CoAC crest and
   video are the Conquest of AzerothCore team's, loaded from their site.
 
 World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard

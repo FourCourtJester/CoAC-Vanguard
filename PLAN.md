@@ -8,27 +8,27 @@ CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mu
 
 ## Data
 
-Vanguard reads the data files that Masterwork's update scripts generate. `npm run data` (`scripts/cut-data.ts`) reads Masterwork's `public/data/items.json` (classes, specs, talents) and `auras.json` (schema 1: auras, their exclusive groups and clashes) from a checkout beside this one, or from the path given, and writes the part Vanguard uses to `public/data/raid.json`:
+Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJester/CoAC-Spellbook) generates, the game data Masterwork and Hourglass read too. Spellbook is a git submodule at `coac-spellbook/`, pinned to a data tag (`data-<version>`). `npm run data` (`scripts/cut-data.ts`) reads its `data/items.json` (classes, specs, talents) and `data/auras.json` (schema 1: auras, their exclusive groups and clashes), or those of the checkout given, and writes the part Vanguard uses to `public/data/raid.json`:
 
 - auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, and debuffs that help only the caster are left out;
 - the exclusive groups and clashes between them (clashes from the same caster only are left out);
-- which effects count only their largest server-wide (Masterwork's `largestOnly` list), with what
+- which effects count only their largest server-wide (the data's `largestOnly` list), with what
   they're compared by: the aura type alone, or per school;
 - the talents that bring them, and the talent trees' either-or pairs that touch them;
-- the classes and specs, with each support spec's track (Masterwork's `tracks`) as tiers sorted
+- the classes and specs, with each support spec's track (the data's `tracks`) as tiers sorted
   by level: both options, the spells that say what they do, their family and any lockout.
 
-Masterwork credits a buff a class script casts for a talent to that talent and its spec (so only a
+The data credits a buff a class script casts for a talent to that talent and its spec (so only a
 Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from
-the client's ChrSpecs.dbc) with an icon for each on its site (`role_<role>`).
+the client's ChrSpecs.dbc) with an icon for each on Spellbook's site (`role_<role>`).
 
 Who brings an aura: a provider tied to a talent counts only for that talent's spec (and only while
 the talent is on); a class spell counts for every spec of the class, as every spec learns it.
-Masterwork leaves out spells a class script names only as a pet's (the Primalist pet abilities), and
+The data leaves out spells a class script names only as a pet's (the Primalist pet abilities), and
 its scripted groups include the Sun Cleric Devotions and Vows. Pets aren't modelled; that's for
 later, if raids ask for it.
 
-The two files must come from the same Masterwork data version. Icons are loaded from Masterwork's site. Until the data moves into its own sub-repo, Vanguard uses the files Masterwork publishes. What Vanguard still needs from Masterwork is in [docs/masterwork-requests.md](docs/masterwork-requests.md).
+The two files must come from the same data version. Icons and the companion sites' logos are loaded from Spellbook's site. Through release 2026-12-20+1 the data came from Masterwork's `public/data`; it moved to Spellbook unchanged. What Vanguard still needs from the data is in [docs/spellbook-requests.md](docs/spellbook-requests.md); data requests go to the Spellbook session, and site questions stay with Masterwork. To move the pin: fetch the submodule's tags, check out the new tag, run `npm run data`, and commit the pin with `raid.json`.
 
 ## Architecture
 
@@ -96,8 +96,8 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The top bar, the help dialog's About section and the support box follow the spec all three sites
   share (Masterwork's docs/site-chrome.md; the Masterwork session keeps it and passes changes on).
   Left: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`,
-  `apple-touch-icon.png`), the title in gold and the Alpha badge. Right: the Masterwork data version,
-  a divider, Masterwork's and Hourglass's logos (copies in `public/sites/`, served from here), a
+  `apple-touch-icon.png`), the title in gold and the Alpha badge. Right: the Spellbook data version,
+  a divider, Masterwork's and Hourglass's logos (from Spellbook's `sites/`), a
   divider, then help, CoAC's crest linking to its site, and GitHub. At 640px and under the data
   version and "Raid Planner" go; at 400px and under the logos, dividers, crest and GitHub go too.
   The help dialog ("How to use Vanguard") starts with About Vanguard, in the shared wording. There
@@ -185,10 +185,10 @@ All agreed, and built in the alpha; to be iterated on from there.
    Done (alpha).
 3. **Buff model.** Which buffs each class and spec provides, party or raid, their exclusive groups,
    the optional picks and the support track. Done (alpha), with the gaps in
-   [docs/masterwork-requests.md](docs/masterwork-requests.md).
+   [docs/spellbook-requests.md](docs/spellbook-requests.md).
 4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks. Done
    (alpha).
-5. **Alpha feedback.** Iterate on the layout and the rules from use, and pick up Masterwork's fixes.
+5. **Alpha feedback.** Iterate on the layout and the rules from use, and pick up the data's fixes.
 
 ## Open questions
 

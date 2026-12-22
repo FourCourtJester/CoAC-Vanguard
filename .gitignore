@@ -3,5 +3,5 @@ dist/
 *.tsbuildinfo
 .DS_Store
 
-# Data copied from Masterwork's build (see README)
+# The data cut's scratch files (see README)
 public/data/*.json.tmp

@@ -12,9 +12,9 @@ export const GROUP_SIZE = 5
 export const NAME_MAX = 60
 
 export interface Member {
-  /** The class, by Masterwork's class ID. */
+  /** The class, by the data's class ID (Masterwork's too). */
   classId: number
-  /** The spec, by Masterwork's spec ID; unset until chosen. */
+  /** The spec, by the data's spec ID (Masterwork's too); unset until chosen. */
   specId?: number
   /** The group the member is in, 1 to `GROUP_COUNT`. */
   group: number

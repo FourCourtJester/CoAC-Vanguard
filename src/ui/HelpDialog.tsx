@@ -14,7 +14,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
               Conquest of AzerothCore
             </a>{' '}
             (CoAC): who goes in which group, and which buffs and debuffs the raid brings, misses or doubles up. Its classes, specs,
-            talents and buffs come from Masterwork, which reads them from CoAC&rsquo;s game data.
+            talents and buffs come from Spellbook, the companion sites&rsquo; shared data, read from CoAC&rsquo;s game data.
           </li>
           <li>
             Vanguard is a fan project, not made or endorsed by the Conquest of AzerothCore team or Blizzard. For the game itself

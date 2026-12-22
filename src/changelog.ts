@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-22',
+    headline: 'Data from Spellbook',
+    changes: [
+      'The game data now comes from Spellbook, the data the three companion sites share, at release 2026-12-20+5. Nothing in it changes for raids.',
+    ],
+  },
+  {
     date: '2026-12-20',
     headline: 'Base stats, stat by stat',
     changes: [

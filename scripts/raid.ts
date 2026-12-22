@@ -1,5 +1,5 @@
 /**
- * Cuts raid.json from Masterwork's items.json (classes, specs, talents) and auras.json (auras and
+ * Cuts raid.json from Spellbook's items.json (classes, specs, talents) and auras.json (auras and
  * their stacking rules): only what a raid plan needs.
  *
  * Kept auras: buffs that reach the party or raid (or friends in an area), and debuffs on enemies
@@ -170,9 +170,9 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
   const items = itemsRaw as MwItems
   const source = aurasRaw as MwAuras
   const mwClasses = items.characters?.classes
-  if (!Array.isArray(mwClasses) || !mwClasses.length) throw new Error("Masterwork's items.json has no classes (characters.classes)")
-  if (!Array.isArray(source.auras)) throw new Error("Masterwork's auras.json has no auras")
-  if (!Array.isArray(source.tracks) || !source.tracks.length) throw new Error("Masterwork's auras.json has no support tracks (tracks)")
+  if (!Array.isArray(mwClasses) || !mwClasses.length) throw new Error("Spellbook's items.json has no classes (characters.classes)")
+  if (!Array.isArray(source.auras)) throw new Error("Spellbook's auras.json has no auras")
+  if (!Array.isArray(source.tracks) || !source.tracks.length) throw new Error("Spellbook's auras.json has no support tracks (tracks)")
   if (items.dataVersion && source.dataVersion !== items.dataVersion) {
     throw new Error(`auras.json (${source.dataVersion}) and items.json (${items.dataVersion}) are from different data updates`)
   }
