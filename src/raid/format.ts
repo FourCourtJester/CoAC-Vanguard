@@ -3,7 +3,7 @@ import type { RaidAura, RaidFile, TrackOption } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { rowsOf, type Coverage } from './coverage.ts'
 import { memberName } from './labels.ts'
-import { isPercent, type Row } from './rows.ts'
+import { isPercent, rowsOfAura, type Row } from './rows.ts'
 
 /** Spell text without the game's colour codes (|cAARRGGBB ... |r). */
 export function plainText(text: string): string {
@@ -32,14 +32,19 @@ export function formatValue(row: Row, value: number): string {
   return isPercent(row) ? `${value}%` : String(value)
 }
 
-export type AuraState = { state: 'off' | 'counts' | 'doubles' | 'outclassed'; text: string }
+export type AuraState = { state: 'off' | 'counts' | 'doubles' | 'outclassed'; text: string; row?: Row }
 
-/** What a member's aura does for the raid right now. */
+/**
+ * What a member's aura does for the raid right now, and the row it does it in: its own, unless only
+ * another it fills counts it.
+ */
 export function auraState(data: RaidFile, plan: Plan, coverage: Coverage, member: number, aura: RaidAura): AuraState {
-  const row = rowsOf(data).byAura.get(aura.id)
+  const filled = rowsOfAura(rowsOf(data), aura.id)
+  const sourceIn = (r: Row | undefined) => r && coverage.byRow.get(r.key)?.sources.find((s) => s.member === member && s.aura.id === aura.id)
+  const row = filled.find((r) => sourceIn(r)?.state === 'counts') ?? filled[0]
   const rc = row && coverage.byRow.get(row.key)
-  const source = rc?.sources.find((s) => s.member === member && s.aura.id === aura.id)
-  if (!row || !rc || !source) return { state: 'off', text: 'Not counted' }
+  const source = sourceIn(row)
+  if (!row || !rc || !source) return { state: 'off', text: 'Not counted', row }
   const group = plan.members[member]?.group
   const counting = rc.sources.find(
     (s) => s.state === 'counts' && s.member !== member && (row.scope !== 'party' || plan.members[s.member]?.group === group),
@@ -47,11 +52,11 @@ export function auraState(data: RaidFile, plan: Plan, coverage: Coverage, member
   const other = counting ? memberName(data, plan.members[counting.member]!) : 'another member'
   switch (source.state) {
     case 'counts':
-      return { state: 'counts', text: row.scope === 'party' ? `Counts for group ${group}` : 'Counts' }
+      return { state: 'counts', text: row.scope === 'party' ? `Counts for group ${group}` : 'Counts', row }
     case 'doubles':
-      return { state: 'doubles', text: `Doubles ${other}` }
+      return { state: 'doubles', text: `Doubles ${other}`, row }
     case 'outclassed':
-      return { state: 'outclassed', text: `Outclassed by ${other} (${formatValue(row, rc.best)})` }
+      return { state: 'outclassed', text: `Outclassed by ${other} (${formatValue(row, rc.best)})`, row }
   }
 }
 

@@ -17,7 +17,13 @@ export interface Source {
   aura: RaidAura
   value: number
   state: SourceState
+  /** It counts neither here nor in another row its aura fills. */
+  wasted: boolean
 }
+
+/** A source of a row, before it's judged against the others, then before the other rows are looked at. */
+type Found = Omit<Source, 'state' | 'wasted'>
+type Judged = Omit<Source, 'wasted'>
 
 export interface RowCoverage {
   row: Row
@@ -236,13 +242,13 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
   const { picks, autoPicks } = pickTracks(plan, kits, useful)
 
   // Every source of every row.
-  const found = new Map<string, Omit<Source, 'state'>[]>()
+  const found = new Map<string, Found[]>()
   plan.members.forEach((m, i) => {
     for (const aura of activeAuras(data, m, kits[i]!, picks[i]!, buffPicks[i]))
       for (const row of rowsOfA(aura.id)) found.set(row.key, [...(found.get(row.key) ?? []), { member: i, aura, value: auraValue(aura, row) }])
   })
 
-  const judge = (row: Row, list: Omit<Source, 'state'>[]): Source[] => {
+  const judge = (row: Row, list: Found[]): Judged[] => {
     const best = Math.max(0, ...list.map((s) => s.value))
     // One aura that several casters each keep on a unit: every copy counts.
     const allCount = row.auras.length === 1 && row.auras[0]!.stacksFromSeveralCasters
@@ -259,13 +265,12 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
       })
   }
 
-  const coverage: RowCoverage[] = rows.map((row) => {
+  const judged = rows.map((row) => {
     const list = found.get(row.key) ?? []
-    if (!list.length) return { row, status: 'missing', best: 0, sources: [] }
-    let sources: Source[]
+    let sources: Judged[]
     let groups: number[] | undefined
     if (row.scope === 'party') {
-      const byGroup = new Map<number, Omit<Source, 'state'>[]>()
+      const byGroup = new Map<number, Found[]>()
       for (const s of list) {
         const g = plan.members[s.member]!.group
         byGroup.set(g, [...(byGroup.get(g) ?? []), s])
@@ -275,8 +280,17 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
     } else {
       sources = judge(row, list)
     }
+    return { row, sources, groups }
+  })
+
+  // An aura that fills several rows (both kinds of haste, say) is wasted only when none counts it.
+  const useKey = (s: Judged) => `${s.member}|${s.aura.id}`
+  const inUse = new Set(judged.flatMap((r) => r.sources.filter((s) => s.state === 'counts').map(useKey)))
+  const coverage: RowCoverage[] = judged.map(({ row, sources: list, groups }) => {
+    if (!list.length) return { row, status: 'missing', best: 0, sources: [] }
+    const sources: Source[] = list.map((s) => ({ ...s, wasted: !inUse.has(useKey(s)) }))
     const best = Math.max(...sources.map((s) => s.value))
-    const status = sources.some((s) => s.state !== 'counts') ? 'redundant' : 'covered'
+    const status = sources.some((s) => s.wasted) ? 'redundant' : 'covered'
     return { row, status, best, sources, ...(groups && { groups }) }
   })
 

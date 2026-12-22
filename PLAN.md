@@ -66,7 +66,7 @@ All agreed, and built in the alpha; to be iterated on from there.
   Either-or talents are boxed together.
 - A member keeps only one aura of a one-per-caster group up at a time: the server's same-caster
   groups (`exclusiveFromSameCaster`: Edicts, Rites, Pheromones, Shouts, Tithes and the like) and
-  Masterwork's scripted ones (Felsworn Pacts, Cultist Whispers). The member panel shows each such
+  the data's scripted ones (Felsworn Pacts, Cultist Whispers). The member panel shows each such
   set under "One at a time". Hand picks are kept in the plan (`buffs`, `b<aura>` in a share link);
   Vanguard picks the rest member by member, for a row the raid doesn't have yet, then one the pick
   would raise, else the set's first. Buff picks come before the track picks, which then see them.
@@ -128,19 +128,26 @@ All agreed, and built in the alpha; to be iterated on from there.
   stat groups, where all stay on but only the largest counts (attack power, crit, haste, hit, damage
   done and so on); families of auras that won't stack, by clash or shared group; and single auras
   (one spell, a second caster wasted; auras with the same name from the same classes are one row).
-  Some aura types count only their largest effect server-wide, grouped or not (Masterwork's
+  Some aura types count only their largest effect server-wide, grouped or not (the data's
   `largestOnly` list: healing taken, resistance per school, spell crit taken per school); each such
   kind, by sign, is a row too. An aura joins that row outright only when all of it is about that
   kind; an aura that also does something else (Moonwell's mana regeneration, a Mark's stats) keeps
   its own row and counts in the largest-only row as well (`rowsOfAura`). Resistance rows stay out of
   the strip and show in the side list.
+  The raid haste group (2000182) is two rows, Physical haste (melee and ranged) and Spell haste: the
+  server takes the largest of each kind on its own, so neither covers or outclasses the other
+  (confirmed from the server's code by the Spellbook session). Supports' haste picks give both and
+  fill both rows, Tailwind and Horn of Alacrity too, though the server leaves those two out of the
+  group. Attack power's melee and ranged halves are apart as well, but nearly every buff gives both,
+  so they stay one row.
   Each row is missing, covered or redundant, and each source in it counts, doubles another or is
-  outclassed by a larger one. Party rows are judged per group. Raid buffs, party buffs and debuffs on
-  the enemy each have a tab.
+  outclassed by a larger one. A source outclassed in one row that counts in another isn't wasted, so
+  it doesn't make the first redundant. Party rows are judged per group. Raid buffs, party buffs and
+  debuffs on the enemy each have a tab.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
 - Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
-  listed; optional picks (buffs from talents) are toggles, off by default; one-of-a-set choices are
+  listed; optional picks (buffs from talents) are toggles, on by default; one-of-a-set choices are
   segmented controls. Of two talents the talent window lets a character learn only one of, the
   first in the data is on, and switching the other on switches it off. Optional picks start **on**: a raid leader turns off what a player doesn't take,
   rather than turning on every talent. A share link stores only the changes (`x<talent>` for a pick
@@ -162,7 +169,7 @@ All agreed, and built in the alpha; to be iterated on from there.
   mandatory.
 - The supports are Ancestry Barbarian, Wind Stormbringer, Inspiration Guardian, Fleshweaver
   Bloodmage, Farstrider Ranger and Grovekeeper Primalist.
-- Each option belongs to one of 8 families, from Masterwork: burst haste (Bloodlust and its
+- Each option belongs to one of 8 families, from the data: burst haste (Bloodlust and its
   equivalents), raid cooldown (Neptulon's Wrath and its equivalents, which leave Exhaustion),
   damage taken, attack and spell power, crit, haste, hit and armor. Tiers don't line up across
   specs (Ranger's are in another order, and two specs start at 15), so Vanguard picks every
@@ -192,11 +199,13 @@ All agreed, and built in the alpha; to be iterated on from there.
 
 ## Open questions
 
-1. The track's crit, haste, hit and armor options share the server's stat groups with buffs other
-   specs bring, so a support's 5% outclasses another spec's 3%. Vanguard counts the largest, as the
-   server does; worth checking in game.
+1. The track's crit, hit and armor options share the server's stat groups with buffs other specs
+   bring, so a support's 5% crit outclasses another spec's 3%. Vanguard counts the largest, as the
+   server does; nobody has checked it in game.
 2. Gutpiercer lowers the damage its target takes by 2% where the other track debuffs raise it: the
-   server never patches it as it does the others, so Vanguard counts it as the server has it. Worth
-   checking in game.
-3. Whether a Masterwork character link can be dropped into a plan as a member (it carries class, spec
-   and name).
+   server never patches it as it does the others, so Vanguard counts it as the server has it. Nobody
+   has checked it in game.
+
+## Decided against
+
+- Dropping a Masterwork character link into a plan as a member.

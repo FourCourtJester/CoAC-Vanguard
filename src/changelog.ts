@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Physical and spell haste, apart',
+    changes: [
+      'Physical haste (melee and ranged) and spell haste are now separate stats, as on the server. A 10% physical haste buff no longer hides that the casters have none, or makes a spell haste buff look wasted.',
+      'Supports’ haste picks give both kinds, so Vanguard now picks them when either is worth having.',
+      'Tailwind shows its 5% haste, not the 10% damage it gives its caster.',
+    ],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Data from Spellbook',
     changes: [
       'The game data now comes from Spellbook, the data the three companion sites share, at release 2026-12-20+5. Nothing in it changes for raids.',

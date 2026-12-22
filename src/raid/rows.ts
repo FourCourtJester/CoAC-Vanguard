@@ -21,6 +21,8 @@ export interface Row {
    * auras include the ones whose own row is another, that give one of these kinds besides.
    */
   largestKeys: string[]
+  /** For a row of one kind of haste: the aura type it counts (see `HASTE_LABELS`). */
+  hasteType?: string
   title: string
   /**
    * The primary stat a row of stat buffs raises ("Strength", or "All stats" for every one), when
@@ -35,7 +37,7 @@ export interface Rows {
   rows: Row[]
   /** The row of each aura, by aura ID. */
   byAura: Map<number, Row>
-  /** The largest-only rows an aura fills besides its own, by aura ID (see `buildRows`). */
+  /** The rows an aura fills besides its own, largest-only or the other haste, by aura ID (see `buildRows`). */
   alsoByAura: Map<number, Row[]>
 }
 
@@ -54,6 +56,20 @@ const STAT_LABELS: Record<string, string> = {
   MOD_DAMAGE_PERCENT_DONE: 'Damage done',
   MOD_RESISTANCE: 'Armor',
 }
+
+/**
+ * The two kinds of haste the raid haste group counts. The server takes the largest of each on its
+ * own, so they stack: 10% physical haste doesn't cancel 3% spell haste. Each is a row, and a buff
+ * that gives both fills both. (The group's attack power types are apart as well, but the buffs give
+ * the two together, so they stay one row.)
+ */
+const HASTE_LABELS: Record<string, string> = {
+  MOD_MELEE_RANGED_HASTE: 'Physical haste',
+  HASTE_SPELLS: 'Spell haste',
+}
+
+/** Whether an aura gives the raid (not just its caster) a kind of haste. */
+const givesHaste = (a: RaidAura, type: string) => a.effects.some((e) => e.auraName === type && e.target !== 'self')
 
 export const CATEGORY_LABELS: Record<string, string> = {
   armor: 'Armor',
@@ -235,6 +251,26 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
   for (const [root, auras] of members) {
     const largestKeys = (joinedBy.get(root) ?? []).sort()
     const row = makeRow(`r${Math.min(...auras.map((a) => a.id))}`, auras, largestKeys)
+    const hastes = Object.keys(HASTE_LABELS).filter((type) => row.sameEffectGroups.length && auras.some((a) => givesHaste(a, type)))
+    if (hastes.length > 1) {
+      for (const type of hastes) {
+        const giving = auras.filter((a) => givesHaste(a, type))
+        const hasteRow: Row = {
+          ...row,
+          key: `${row.key}:${type}`,
+          auras: giving,
+          hasteType: type,
+          title: HASTE_LABELS[type]!,
+          detail: [...new Set(giving.map((a) => a.name))].join(', '),
+        }
+        rows.push(hasteRow)
+        for (const a of giving) {
+          if (byAura.has(a.id)) alsoByAura.set(a.id, [...(alsoByAura.get(a.id) ?? []), hasteRow])
+          else byAura.set(a.id, hasteRow)
+        }
+      }
+      continue
+    }
     rows.push(row)
     for (const a of auras) byAura.set(a.id, row)
     for (const key of largestKeys) rowOfKey.set(key, row)
@@ -260,7 +296,7 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
   return { rows, byAura, alsoByAura }
 }
 
-/** Every row an aura fills: its own, then the largest-only rows it fills besides. */
+/** Every row an aura fills: its own, then the ones it fills besides. */
 export function rowsOfAura(rows: Rows, auraId: number): Row[] {
   const own = rows.byAura.get(auraId)
   return [...(own ? [own] : []), ...(rows.alsoByAura.get(auraId) ?? [])]
@@ -278,8 +314,10 @@ export function rowKind(row: Row): RowKind {
   return row.sameEffectGroups.length || row.largestKeys.length ? 'stat' : row.auras.length > 1 ? 'family' : 'single'
 }
 
-/** Whether a row counts an effect: one in its group, or of its largest-only kind. */
+/** Whether a row counts an effect: one in its group, of its largest-only kind, or its kind of haste. */
 function counts(e: RaidEffect, row: Row): boolean {
+  // A few supports' haste picks aren't in the group, but their text says they don't stack with it.
+  if (row.hasteType) return e.auraName === row.hasteType && e.target !== 'self'
   if (e.sameEffectGroup !== undefined && row.sameEffectGroups.includes(e.sameEffectGroup)) return true
   const key = largestKey(e)
   return key !== undefined && row.largestKeys.includes(key)
