@@ -8,12 +8,13 @@ release 2026-12-20+1 the data came from Masterwork, so the answers below were Ma
 
 Seen in release 2026-12-20+7:
 
-- Abyssal Aura (302580): its damage taken effect has school mask 0, which would match no damage at
-  all if the server checks the mask as it does for others. Does it do anything? Its text is the
-  client's placeholder ("If you are reading this..."), which the cut drops.
-- Jungle Idol (505212): its text is about critical damage, but its effect and the client's tooltip
-  for it are 60 Nature resistance. The tooltip would be the better text, for Abyssal Aura too
-  ("Reduces all damage taken by 5%").
+- Abyssal Aura (302580): its damage taken effect has school mask 0, and the server matches the mask
+  against the damage's school, so it does nothing (Spellbook read the code; not tested in game). The
+  tooltip says 5%, so the server may fix it. Spellbook plans to stop counting it while the mask is 0,
+  two releases on; until then the cut leaves such effects out.
+- Texts: Abyssal Aura's is the client's placeholder, which the cut drops, and Jungle Idol's (505212)
+  is about critical damage where its effect is 60 Nature resistance. Spellbook plans to use the
+  client's tooltip for both, in the same release.
 
 ## Answered in release 2026-12-20+7
 
