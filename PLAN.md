@@ -38,6 +38,9 @@ The two files must come from the same data version. Icons and the companion site
   its characters, and leave the browser only as share links (`src/plan/storage.ts`).
 - A share link carries the whole plan in the address after `#/?` (`src/plan/link.ts`). Opening it, or
   pasting it into the import box, adds the plan, or replaces the copy with the same plan ID.
+- Google Translate swaps the page's text for its own, which React doesn't see, so
+  `src/ui/translate.ts` puts the text back when it changes. It started as Hourglass's file of the
+  same name, and also covers sentences made of several texts and text React replaces whole.
 
 ## Planner shape
 

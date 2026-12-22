@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Works with page translation',
+    changes: ["With the page translated by Google Translate, the raid count, buff counts and member details now keep up as you change the raid. Before, they could show old numbers or the wrong player."],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Two descriptions fixed',
     changes: ['Jungle Idol now says it gives 60 Nature resistance, and Bone Toss says how much attack power it takes: 223. The game data is release 2026-12-22+1.'],
   },
