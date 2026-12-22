@@ -221,6 +221,16 @@ describe('coverage', () => {
     expect(r.sources.map((s) => s.state)).toEqual(['counts', 'doubles'])
   })
 
+  it("doesn't call a member's own second version of a buff wasted", () => {
+    const by = [{ classId: 1, via: 'class' }]
+    const versions: RaidFile = { ...data, auras: [crit(1, 'Big Crit', 5, by), crit(7, 'Big Crit', 5, by), crit(2, 'Small Crit', 3, [{ classId: 2, via: 'class' }])] }
+    const one = { classId: 1, specId: 11, group: 1 }
+    const status = (...members: Member[]) => coverageOf(versions, plan(members)).rows.find((r) => r.row.title === 'Critical strike')!.status
+    expect(status(one)).toBe('covered')
+    expect(status(one, { ...one, group: 2 })).toBe('redundant')
+    expect(status(one, { classId: 2, specId: 20, group: 2 })).toBe('redundant')
+  })
+
   it('lets every copy count for an aura several casters keep up', () => {
     const r = row(plan([{ classId: 2, specId: 20, group: 1 }, { classId: 2, specId: 20, group: 2 }]), 'Bleed')
     expect(r.status).toBe('covered')

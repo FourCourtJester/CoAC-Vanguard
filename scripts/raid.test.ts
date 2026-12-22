@@ -40,10 +40,11 @@ describe('cutRaid', () => {
     expect(cut(own, slow).map((a) => a.name)).toEqual(['Famine'])
   })
 
-  it('leaves out damage taken from no school, which the server never matches', () => {
+  it('leaves out damage taken from no school, which the server never matches, or by 0', () => {
     const abyssal = buff(6, 'Abyssal', [effect('MOD_DAMAGE_PERCENT_TAKEN', -5, 'damageReduction', { misc: 0 })])
     const every = buff(7, 'Every School', [effect('MOD_DAMAGE_PERCENT_TAKEN', -5, 'damageReduction')])
-    expect(cut(abyssal, every).map((a) => a.name)).toEqual(['Every School'])
+    const brambles = buff(8, 'Bramblepatch', [effect('MOD_DAMAGE_PERCENT_TAKEN', 0, 'damageTaken')])
+    expect(cut(abyssal, brambles, every).map((a) => a.name)).toEqual(['Every School'])
   })
 
   it('tidies names, and drops the placeholder text', () => {

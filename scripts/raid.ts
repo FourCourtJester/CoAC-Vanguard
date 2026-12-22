@@ -167,12 +167,15 @@ function raidEffects(a: MwAura): MwEffect[] {
   return valued.length || a.effects.some((e) => CASTER_ONLY.has(e.auraName)) ? valued : effects
 }
 
-/** Damage taken from no school: the server matches the damage's school against the mask, so it does nothing (Abyssal Aura). */
-const matchesNothing = (e: MwEffect) => e.auraName === 'MOD_DAMAGE_PERCENT_TAKEN' && e.misc === 0
+/**
+ * Damage taken changed by 0 (Bramblepatch, whose text says so), or from no school: the server matches
+ * the damage's school against the mask, so it does nothing (Abyssal Aura).
+ */
+const doesNothing = (e: MwEffect) => e.auraName === 'MOD_DAMAGE_PERCENT_TAKEN' && (e.misc === 0 || e.value === 0)
 
 /** The effects of an aura that reach the raid or its enemies, of a kind that matters. */
 function reachingEffects(a: MwAura): MwEffect[] {
-  const useful = (e: MwEffect) => !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName) && !matchesNothing(e)
+  const useful = (e: MwEffect) => !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName) && !doesNothing(e)
   if (a.kind !== 'debuff' && a.targets.some((t) => FRIENDLY_REACH.has(t))) {
     const effects = a.effects.filter((e) => !e.hostile && useful(e))
     if (effects.length) return effects

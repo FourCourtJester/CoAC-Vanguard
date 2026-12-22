@@ -18,7 +18,10 @@ export interface Source {
   aura: RaidAura
   value: number
   state: SourceState
-  /** It counts neither here nor in another row its aura fills. */
+  /**
+   * It counts neither here nor in another row its aura fills. A member's own second version of the
+   * aura that counts (the same buff, by another of its spells) isn't wasted.
+   */
   wasted: boolean
 }
 
@@ -296,7 +299,8 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
   const inUse = new Set(judged.flatMap((r) => r.sources.filter((s) => s.state === 'counts').map(useKey)))
   const coverage: RowCoverage[] = judged.map(({ row, sources: list, groups }) => {
     if (!list.length) return { row, status: 'missing', best: 0, sources: [] }
-    const sources: Source[] = list.map((s) => ({ ...s, wasted: s.state !== 'cooldown' && !inUse.has(useKey(s)) }))
+    const isOwnVersion = (s: Judged) => list.some((o) => o.state === 'counts' && o.member === s.member && o.aura.name === s.aura.name)
+    const sources: Source[] = list.map((s) => ({ ...s, wasted: s.state !== 'cooldown' && !inUse.has(useKey(s)) && !isOwnVersion(s) }))
     const best = Math.max(0, ...sources.filter((s) => s.state !== 'cooldown').map((s) => s.value))
     const status = sources.every((s) => s.state === 'cooldown') ? 'missing' : sources.some((s) => s.wasted) ? 'redundant' : 'covered'
     return { row, status, best, sources, ...(groups && { groups }) }
