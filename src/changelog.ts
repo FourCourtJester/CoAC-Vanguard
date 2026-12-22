@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'More enemy debuffs',
+    changes: [
+      'Added 32 debuffs the data lacked, such as Psychic Suppression (15% more damage taken), Justicar’s Wrath and Vulnerable (10% more magic damage taken), Terrasurge (half armor) and Precision Shot (4% more physical damage taken).',
+      'Heartbreak shows its real 165 attack and spell power, not 1.',
+      'Sporelord and Fetid Mark are gone, as the server never casts them, and so is Gaze of Ysera, which gave the raid nothing.',
+      'A buff one player brings in two versions, such as Necessary Preparations, no longer looks doubled up.',
+    ],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Abyssal Aura taken out',
     changes: ['The Knight of Xoroth’s Abyssal Aura is no longer listed. Its tooltip says 5% less damage taken, but as the server is set up it reduces nothing.'],
   },
