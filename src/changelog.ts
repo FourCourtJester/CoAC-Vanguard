@@ -12,6 +12,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Abyssal Aura taken out',
+    changes: ['The Knight of Xoroth’s Abyssal Aura is no longer listed. Its tooltip says 5% less damage taken, but as the server is set up it reduces nothing.'],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Buffs the data was missing',
     changes: [
       'Added 17 buffs and debuffs the game’s scripts cast, which the data lacked: the Knight of Xoroth’s Pestilences of Conquest and Famine, Guardian standards, Witch Doctor idols and effigies, Primal Totem, Roaring Pyre, Sacred Grove, Blood Mark and more.',
