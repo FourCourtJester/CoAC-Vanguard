@@ -1,8 +1,8 @@
 /**
- * public/data/raid.json: what Vanguard reads, cut by `npm run data` from Masterwork's generated data
+ * public/data/raid.json: what Vanguard reads, cut by `npm run data` from Spellbook's generated data
  * (items.json for the classes and talents, auras.json for the auras and their stacking rules). IDs
- * are Masterwork's, so plans and Masterwork's share links agree. Types only: the cut script reads
- * them too. See Masterwork's src/data/auraSchema.ts for what the aura fields mean.
+ * are Spellbook's, as Masterwork's are, so plans and Masterwork's share links agree. Types only: the cut script reads
+ * them too. See coac-spellbook/schema/auraSchema.ts for what the aura fields mean.
  */
 
 export const RAID_SCHEMA_VERSION = 2
@@ -162,7 +162,7 @@ export interface RaidClash {
 
 export interface RaidFile {
   schemaVersion: number
-  /** Masterwork's data version and release it was cut from. */
+  /** Spellbook's data version and release it was cut from. */
   dataVersion: string
   release: string
   level: number

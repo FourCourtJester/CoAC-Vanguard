@@ -2,7 +2,7 @@ import type { SpecRole } from '../data/raidFile.ts'
 import { iconUrl } from '../data/links.ts'
 import { ROLE_LABELS } from '../raid/labels.ts'
 
-/** A role's icon from Masterwork's site (the game's group finder art), hidden if it fails to load. */
+/** A role's icon from Spellbook's site (the game's group finder art), hidden if it fails to load. */
 export function RoleIcon({ role, size = 16, tip }: { role: SpecRole; size?: number; tip?: boolean }) {
   return (
     <img

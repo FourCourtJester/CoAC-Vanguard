@@ -1,9 +1,10 @@
 /**
- * Cuts the data Vanguard reads from a Masterwork checkout's generated data, as Hourglass does: run
- * Masterwork's data update first (or pull it), then this.
+ * Cuts the data Vanguard reads from Spellbook's generated data, as Masterwork and Hourglass read it.
+ * Spellbook is a git submodule at coac-spellbook/, pinned to a data tag: move the pin first, then
+ * run this.
  *
- *   npm run data                         reads ../CoAC-Masterwork
- *   npm run data -- /path/to/Masterwork  reads that checkout
+ *   npm run data                         reads coac-spellbook
+ *   npm run data -- /path/to/Spellbook   reads that checkout
  *
  * Writes public/data/raid.json (see src/data/raidFile.ts).
  */
@@ -13,15 +14,15 @@ import { fileURLToPath } from 'node:url'
 import { cutRaid } from './raid.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const masterwork = resolve(process.argv[2] ?? resolve(root, '..', 'CoAC-Masterwork'))
+const spellbook = resolve(process.argv[2] ?? resolve(root, 'coac-spellbook'))
 
 function readData(name: string): unknown {
-  const path = resolve(masterwork, 'public', 'data', name)
+  const path = resolve(spellbook, 'data', name)
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch (e) {
-    console.error(`Can't read Masterwork's ${name} at ${path}: ${(e as Error).message}`)
-    console.error('Pass the path to your Masterwork checkout: npm run data -- /path/to/CoAC-Masterwork')
+    console.error(`Can't read Spellbook's ${name} at ${path}: ${(e as Error).message}`)
+    console.error('Fetch the submodule (git submodule update --init), or pass a Spellbook checkout: npm run data -- /path/to/CoAC-Spellbook')
     process.exit(1)
   }
 }
@@ -34,5 +35,5 @@ const specs = out.classes.reduce((n, c) => n + c.specs.length, 0)
 const supports = out.classes.flatMap((c) => c.specs.filter((s) => s.track)).length
 console.log(
   `Wrote ${target}: ${out.classes.length} classes, ${specs} specs (${supports} supports), ${out.auras.length} auras, ` +
-    `${Object.keys(out.groups).length} groups, ${out.clashes.length} clashes (Masterwork data ${out.dataVersion}, ${out.release}).`,
+    `${Object.keys(out.groups).length} groups, ${out.clashes.length} clashes (Spellbook data ${out.dataVersion}, ${out.release}).`,
 )

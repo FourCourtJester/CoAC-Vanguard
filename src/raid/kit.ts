@@ -99,7 +99,7 @@ export function optionAuras(data: RaidFile, talentId: number): RaidAura[] {
 
 /**
  * Stacking rules under which a caster keeps only one aura of the group up: the server's
- * same-caster groups, and the ones a class script enforces (Masterwork's scripted groups).
+ * same-caster groups, and the ones a class script enforces (the data's scripted groups).
  */
 const ONE_PER_CASTER = new Set<GroupRule>(['exclusiveFromSameCaster', 'scripted'])
 

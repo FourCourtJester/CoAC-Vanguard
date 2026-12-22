@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRaidData } from './data/raidData.ts'
-import { COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES } from './data/links.ts'
+import { COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES, siteLogoUrl } from './data/links.ts'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
 import { SupportBox } from './ui/SupportBox.tsx'
@@ -66,7 +66,7 @@ export function App() {
         </span>
         <div className="app-header-end">
           {raidData.status === 'ready' && (
-            <span className="app-data" data-tip={`Masterwork data ${raidData.data.dataVersion}`}>
+            <span className="app-data" data-tip={`Spellbook data ${raidData.data.dataVersion}`}>
               Data {raidData.data.release}
             </span>
           )}
@@ -82,7 +82,7 @@ export function App() {
               aria-label={`${site.name}, in a new tab`}
               data-tip={`${site.name}\n${site.tip} Opens in a new tab.`}
             >
-              <img src={`${import.meta.env.BASE_URL}sites/${site.logo}.svg`} alt="" width={26} height={26} />
+              <img src={siteLogoUrl(site.logo)} alt="" width={26} height={26} />
             </a>
           ))}
           <span className="app-divider" aria-hidden="true" />

@@ -1,7 +1,8 @@
-# Requests for Masterwork's data
+# Requests for Spellbook's data
 
-What Vanguard needs from Masterwork's `auras.json` that it doesn't have yet, or that looks off.
-Masterwork is edited in its own repository; this list is passed on from here.
+What Vanguard needs from Spellbook's `auras.json` or `items.json` that it doesn't have yet, or that
+looks off. Spellbook is edited in its own repository; this list is passed on from here. Through
+release 2026-12-20+1 the data came from Masterwork, so the answers below were Masterwork's.
 
 ## Open
 
