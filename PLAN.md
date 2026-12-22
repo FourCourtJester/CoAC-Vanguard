@@ -10,7 +10,7 @@ CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mu
 
 Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJester/CoAC-Spellbook) generates, the game data Masterwork and Hourglass read too. Spellbook is a git submodule at `coac-spellbook/`, pinned to a data tag (`data-<version>`). `npm run data` (`scripts/cut-data.ts`) reads its `data/items.json` (classes, specs, talents) and `data/auras.json` (schema 1: auras, their exclusive groups and clashes), or those of the checkout given, and writes the part Vanguard uses to `public/data/raid.json`:
 
-- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, and debuffs that help only the caster are left out;
+- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, debuffs that help only the caster, and effects of 0 beside one with a value are left out;
 - the exclusive groups and clashes between them (clashes from the same caster only are left out);
 - which effects count only their largest server-wide (the data's `largestOnly` list), with what
   they're compared by: the aura type alone, or per school;

@@ -6,11 +6,20 @@ release 2026-12-20+1 the data came from Masterwork, so the answers below were Ma
 
 ## Open
 
-- Knight of Xoroth's Pestilences: the slows they put on nearby enemies aren't in `auras.json` (seen
-  in release 2026-12-20+6), so Vanguard gives the class no credit for them. They're spells of their
-  own, which the Pestilences' texts point to: 802347 for Famine (802344), 10% attack speed, and
-  801071 for Conquest (801053), 10% cast speed. Only one Pestilence is up at a time (group -9), so
-  the slows need that group too, or Vanguard would count both for one Knight.
+Seen in release 2026-12-20+7:
+
+- Abyssal Aura (302580): its damage taken effect has school mask 0, which would match no damage at
+  all if the server checks the mask as it does for others. Does it do anything? Its text is the
+  client's placeholder ("If you are reading this..."), which the cut drops.
+- Jungle Idol (505212): its text is about critical damage, but its effect and the client's tooltip
+  for it are 60 Nature resistance. The tooltip would be the better text, for Abyssal Aura too
+  ("Reduces all damage taken by 5%").
+
+## Answered in release 2026-12-20+7
+
+- Knight of Xoroth's Pestilences: the slows they put on enemies (Famine 802347, Conquest 801071) are
+  in, one per Knight (group -10), with other area auras only class scripts cast. A script cast them,
+  which the reader didn't follow.
 
 ## Answered in release 2026-12-19.2+1
 

@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    headline: 'Buffs the data was missing',
+    changes: [
+      'Added 17 buffs and debuffs the game’s scripts cast, which the data lacked: the Knight of Xoroth’s Pestilences of Conquest and Famine, Guardian standards, Witch Doctor idols and effigies, Primal Totem, Roaring Pyre, Sacred Grove, Blood Mark and more.',
+      'Standards, idols, effigies and Pestilences are one at a time: the member panel lets you choose which.',
+      'Precision Shot, Scattered Stars and Napalm are gone from the debuffs: they only help the player who casts them.',
+    ],
+  },
+  {
+    date: '2026-12-22',
     headline: 'Physical and spell haste, apart',
     changes: [
       'Physical haste (melee and ranged) and spell haste are now separate stats, as on the server. A 10% physical haste buff no longer hides that the casters have none, or makes a spell haste buff look wasted.',

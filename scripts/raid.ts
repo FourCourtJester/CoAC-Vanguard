@@ -153,8 +153,22 @@ function trackOption(o: MwTrackOption): TrackOption {
   }
 }
 
-/** The effects of an aura that matter to a raid, or none when it's not a raid aura. */
+/** The client's stand-in for a spell with no text yet. */
+const PLACEHOLDER_TEXT = /^If you are reading this you need to update/i
+
+/**
+ * The effects of an aura that matter to a raid, or none when it's not a raid aura. An effect of 0
+ * says nothing beside one with a value, or beside one that helps only the caster. On its own it's
+ * kept: a script sets its value.
+ */
 function raidEffects(a: MwAura): MwEffect[] {
+  const effects = reachingEffects(a)
+  const valued = effects.filter((e) => e.value !== 0)
+  return valued.length || a.effects.some((e) => CASTER_ONLY.has(e.auraName)) ? valued : effects
+}
+
+/** The effects of an aura that reach the raid or its enemies, of a kind that matters. */
+function reachingEffects(a: MwAura): MwEffect[] {
   const useful = (e: MwEffect) => !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName)
   if (a.kind !== 'debuff' && a.targets.some((t) => FRIENDLY_REACH.has(t))) {
     const effects = a.effects.filter((e) => !e.hostile && useful(e))
@@ -193,9 +207,9 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     if (!effects.length || !a.providers.length) continue
     auras.push({
       id: a.id,
-      name: a.name,
+      name: a.name.trim(),
       ...(a.icon && { icon: a.icon }),
-      ...(a.text && { text: a.text }),
+      ...(a.text && !PLACEHOLDER_TEXT.test(a.text) && { text: a.text }),
       kind: a.kind,
       target: a.target,
       targets: a.targets,
