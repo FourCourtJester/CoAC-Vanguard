@@ -6,7 +6,11 @@ release 2026-12-20+1 the data came from Masterwork, so the answers below were Ma
 
 ## Open
 
-Nothing at the moment.
+- Knight of Xoroth's Pestilences: the slows they put on nearby enemies aren't in `auras.json` (seen
+  in release 2026-12-20+6), so Vanguard gives the class no credit for them. They're spells of their
+  own, which the Pestilences' texts point to: 802347 for Famine (802344), 10% attack speed, and
+  801071 for Conquest (801053), 10% cast speed. Only one Pestilence is up at a time (group -9), so
+  the slows need that group too, or Vanguard would count both for one Knight.
 
 ## Answered in release 2026-12-19.2+1
 
