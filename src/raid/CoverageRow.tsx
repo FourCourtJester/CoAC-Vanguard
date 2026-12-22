@@ -7,7 +7,7 @@ import { formatValue } from './format.ts'
 import { classOf, memberName } from './labels.ts'
 import { rowDescription, rowSourceNames, splitNumbers } from './rowText.ts'
 
-const STATE_TEXT = { counts: 'counts', doubles: 'doubles another', outclassed: 'outclassed' } as const
+const STATE_TEXT = { counts: 'counts', doubles: 'doubles another', outclassed: 'outclassed', cooldown: 'cooldown' } as const
 
 /** The row's sources by their members' class, in the raid's order: one icon a class. */
 function classSources(plan: Plan, rc: RowCoverage): { classId: number; sources: Source[] }[] {

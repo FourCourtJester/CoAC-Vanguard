@@ -135,7 +135,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
   )
 }
 
-const STATE_TEXT = { counts: 'Counts', doubles: 'Doubles another', outclassed: 'Outclassed' } as const
+const STATE_TEXT = { counts: 'Counts', doubles: 'Doubles another', outclassed: 'Outclassed', cooldown: 'Cooldown' } as const
 
 /** A raid stat's tile, opened: the row as in the list, then who in the raid brings it. */
 function StatDetail({ data, plan, rc, onSelectMember }: { data: RaidFile; plan: Plan; rc: RowCoverage; onSelectMember: (index: number) => void }) {
@@ -148,7 +148,7 @@ function StatDetail({ data, plan, rc, onSelectMember }: { data: RaidFile; plan: 
       {rc.sources.length ? (
         <ul className="detail-list">
           {[...rc.sources]
-            .sort((a, b) => b.value - a.value)
+            .sort((a, b) => Number(a.state === 'cooldown') - Number(b.state === 'cooldown') || b.value - a.value)
             .map((s) => {
               const m = plan.members[s.member]!
               const cls = classOf(data, m.classId)

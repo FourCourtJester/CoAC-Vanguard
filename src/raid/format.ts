@@ -32,7 +32,7 @@ export function formatValue(row: Row, value: number): string {
   return isPercent(row) ? `${value}%` : String(value)
 }
 
-export type AuraState = { state: 'off' | 'counts' | 'doubles' | 'outclassed'; text: string; row?: Row }
+export type AuraState = { state: 'off' | 'counts' | 'doubles' | 'outclassed' | 'cooldown'; text: string; row?: Row }
 
 /**
  * What a member's aura does for the raid right now, and the row it does it in: its own, unless only
@@ -53,6 +53,8 @@ export function auraState(data: RaidFile, plan: Plan, coverage: Coverage, member
   switch (source.state) {
     case 'counts':
       return { state: 'counts', text: row.scope === 'party' ? `Counts for group ${group}` : 'Counts', row }
+    case 'cooldown':
+      return { state: 'cooldown', text: 'Cooldown', row }
     case 'doubles':
       return { state: 'doubles', text: `Doubles ${other}`, row }
     case 'outclassed':

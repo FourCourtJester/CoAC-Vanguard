@@ -1242,6 +1242,7 @@ button:disabled {
 }
 
 .aura-state.off,
+.aura-state.cooldown,
 .aura-line.off .aura-name {
   color: var(--muted);
 }

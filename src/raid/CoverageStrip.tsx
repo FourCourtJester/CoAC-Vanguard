@@ -99,7 +99,7 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
               <button key={key} type="button" className={`strip-tile ${rc.status}${marks(key)}`} onClick={() => toggle(key)} aria-pressed={highlight === key} data-tip={tip}>
                 <span className="strip-tile-text">
                   <span className="strip-tile-name">{rc.row.title}</span>
-                  <span className="strip-tile-sub">{rc.status === 'missing' ? STATUS_TEXT.missing : formatValue(rc.row, rc.best)}</span>
+                  <span className="strip-tile-sub">{rc.status !== 'missing' ? formatValue(rc.row, rc.best) : rc.sources.length ? 'Cooldown' : STATUS_TEXT.missing}</span>
                 </span>
               </button>
             )

@@ -2,7 +2,7 @@
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Coverage, RowCoverage } from './coverage.ts'
 import { plainText, textColor } from './format.ts'
-import { ATTRIBUTES, auraValue, rowKind, type Row } from './rows.ts'
+import { ATTRIBUTES, auraValue, isCooldown, rowKind, type Row } from './rows.ts'
 
 /** Whether a row raises a primary stat for the raid: these share one strip tile, Base stats. */
 export const isAttributeRow = (row: Row) => row.scope === 'raid' && row.attribute !== undefined
@@ -75,11 +75,13 @@ export function raidText(aura: RaidAura): string | undefined {
 
 /**
  * The row's description: the text of the aura that counts, or with none in the raid, of the
- * largest the row can have. Auras whose text is just their name are passed over.
+ * largest the row can have, cooldowns last. Auras whose text is just their name are passed over.
  */
 export function rowDescription(rc: RowCoverage): string | undefined {
   const counting = rc.sources.find((s) => s.state === 'counts' && s.value === rc.best)?.aura
-  const bySize = [...rc.row.auras].sort((a, b) => auraValue(b, rc.row) - auraValue(a, rc.row))
+  const bySize = [...rc.row.auras].sort(
+    (a, b) => Number(isCooldown(a, rc.row)) - Number(isCooldown(b, rc.row)) || auraValue(b, rc.row) - auraValue(a, rc.row),
+  )
   for (const aura of counting ? [counting, ...bySize] : bySize) {
     const text = raidText(aura)
     if (text) return text
