@@ -196,9 +196,9 @@ All agreed, and built in the alpha; to be iterated on from there.
    spell haste (3% buffs), and supports' haste picks give 5% of both. Vanguard has them all in one
    Haste row where the largest counts, so a 10% melee buff outclasses every spell haste buff. If the
    server takes the largest of each type apart, they're two rows. Asked of the Spellbook session.
-2. The track's crit and hit options share the server's stat groups with buffs other specs bring, so
-   a support's 5% crit outclasses another spec's 3%. Vanguard counts the largest, as the server
-   does; nobody has checked it in game.
+2. The track's crit, hit and armor options share the server's stat groups with buffs other specs
+   bring, so a support's 5% crit outclasses another spec's 3%. Vanguard counts the largest, as the
+   server does; nobody has checked it in game.
 3. Gutpiercer lowers the damage its target takes by 2% where the other track debuffs raise it: the
    server never patches it as it does the others, so Vanguard counts it as the server has it. Nobody
    has checked it in game.
