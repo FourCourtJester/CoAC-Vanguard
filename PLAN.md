@@ -142,7 +142,12 @@ All agreed, and built in the alpha; to be iterated on from there.
   so they stay one row.
   Each row is missing, covered or redundant, and each source in it counts, doubles another or is
   outclassed by a larger one. A source outclassed in one row that counts in another isn't wasted, so
-  it doesn't make the first redundant. Party rows are judged per group. Raid buffs, party buffs and
+  it doesn't make the first redundant.
+  Healing taken mixes lasting 6% buffs with cooldowns of 15% to 25% (Moonwell, Sacred Grove). Its
+  auras of 5 to 60 seconds are cooldowns: listed with who brings them, but they don't cover the row
+  or waste a lasting buff, and with nothing else the tile reads "Cooldown". Other rows' short
+  buffs are kept up in a fight, so this is for Healing taken alone.
+  Party rows are judged per group. Raid buffs, party buffs and
   debuffs on the enemy each have a tab.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.

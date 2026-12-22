@@ -323,6 +323,20 @@ function counts(e: RaidEffect, row: Row): boolean {
   return key !== undefined && row.largestKeys.includes(key)
 }
 
+/** The longest a healing cooldown lasts, and the shortest: an area aura renewed every tick is shorter. */
+const COOLDOWN_MS = { min: 5_000, max: 60_000 }
+
+/**
+ * Whether an aura is only a cooldown in its row: Healing taken mixes 6% buffs that are always up
+ * with 15% to 25% ones that last 15 seconds or so (Moonwell, Sacred Grove). The larger applies while
+ * it's up, but the raid still wants the lasting one. Other rows' short buffs are kept up in a
+ * fight (supports' haste, say), so only this row tells them apart.
+ */
+export function isCooldown(aura: RaidAura, row: Row): boolean {
+  if (aura.duration === undefined || aura.duration < COOLDOWN_MS.min || aura.duration > COOLDOWN_MS.max) return false
+  return aura.effects.some((e) => e.auraName === 'MOD_HEALING_PCT' && e.value > 0 && row.largestKeys.includes(largestKey(e) ?? ''))
+}
+
 /** How much an aura gives in its row: its effects the row counts, else its largest. */
 export function auraValue(aura: RaidAura, row: Row): number {
   const counted = aura.effects.filter((e) => counts(e, row))

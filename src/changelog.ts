@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       'Added 17 buffs and debuffs the game’s scripts cast, which the data lacked: the Knight of Xoroth’s Pestilences of Conquest and Famine, Guardian standards, Witch Doctor idols and effigies, Primal Totem, Roaring Pyre, Sacred Grove, Blood Mark and more.',
       'Standards, idols, effigies and Pestilences are one at a time: the member panel lets you choose which.',
+      'Healing cooldowns such as Moonwell and Sacred Grove are listed under Healing taken as cooldowns. They no longer hide a missing 6% buff, or make one look wasted.',
       'Precision Shot, Scattered Stars and Napalm are gone from the debuffs: they only help the player who casts them.',
     ],
   },

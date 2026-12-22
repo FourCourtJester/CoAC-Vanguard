@@ -147,6 +147,30 @@ describe('largest-only rows', () => {
     expect(c.rows.find((r) => r.row.title === 'Moonwell')?.status).toBe('covered')
   })
 
+  it('sets healing cooldowns beside the lasting buffs, neither counting nor wasting them', () => {
+    const timed: RaidFile = {
+      ...largest,
+      auras: [
+        aura(11, 'Ring', 6, { providers: one, effects: [heal(6, 901)], duration: -1 }),
+        aura(12, 'Grove', 25, { providers: one, effects: [heal(25)], duration: 16000 }),
+        aura(13, 'Presence', 6, { providers: two, effects: [heal(6)], duration: -1 }),
+        aura(18, 'Brew', 8, { providers: [{ classId: 3, via: 'class' }], effects: [heal(8)], duration: 2000 }),
+        aura(19, 'Dawn', 15, { providers: [{ classId: 4, via: 'class' }], effects: [heal(15)], duration: 15000 }),
+      ],
+    }
+    const healing = (...ids: number[]) =>
+      coverageOf(timed, plan(ids.map((classId, i) => ({ classId, group: i + 1 })))).rows.find((r) => r.row.title === 'Healing taken')!
+    const states = (r: ReturnType<typeof healing>) => [r.status, r.best, r.sources.map((s) => [s.aura.name, s.state, s.wasted])]
+    expect(states(healing(1))).toEqual(['covered', 6, [['Ring', 'counts', false], ['Grove', 'cooldown', false]]])
+    // A second lasting buff is still wasted, and an aura renewed every 2 seconds is a lasting one.
+    expect(healing(1, 2).status).toBe('redundant')
+    expect(healing(3).best).toBe(8)
+    // A cooldown alone leaves the lasting buff missing.
+    expect(states(healing(4))).toEqual(['missing', 0, [['Dawn', 'cooldown', false]]])
+    const p = plan([{ classId: 4, group: 1 }])
+    expect(auraState(timed, p, coverageOf(timed, p), 0, timed.auras[4]!).text).toBe('Cooldown')
+  })
+
   it('matches resistances school by school, and leaves them out of the strip', () => {
     const { byAura } = buildRows(largest)
     expect(byAura.get(15)?.title).toBe('Fire Ward')

@@ -7,9 +7,10 @@
 import type { RaidAura, RaidFile, TrackFamily, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { activeAuras, kitOf, oneOfSets, optionAuras, trackOption, type Kit } from './kit.ts'
-import { auraValue, buildRows, rowsOfAura, type Row, type Rows } from './rows.ts'
+import { auraValue, buildRows, isCooldown, rowsOfAura, type Row, type Rows } from './rows.ts'
 
-export type SourceState = 'counts' | 'doubles' | 'outclassed'
+/** A cooldown is listed beside the lasting buffs, neither counting for the row nor against them (see `isCooldown`). */
+export type SourceState = 'counts' | 'doubles' | 'outclassed' | 'cooldown'
 
 export interface Source {
   /** The member's index in `plan.members`. */
@@ -30,6 +31,7 @@ export interface RowCoverage {
   status: 'missing' | 'covered' | 'redundant'
   /** The value that counts (the largest), 0 when missing. */
   best: number
+  /** Who brings it. A missing row can still have cooldowns. */
   sources: Source[]
   /** Party rows: the groups (1 to 8) that have it. */
   groups?: number[]
@@ -59,6 +61,9 @@ export function rowsOf(data: RaidFile): Rows {
   if (!rows) rowsCache.set(data, (rows = buildRows(data)))
   return rows
 }
+
+/** The rows an aura fills for good, leaving out those it's only a cooldown in. */
+const lastingRows = (rows: Rows, aura: RaidAura): Row[] => rowsOfAura(rows, aura.id).filter((row) => !isCooldown(aura, row))
 
 /** The track families, in the order they're shown: the level 50 ones first. */
 export const FAMILIES: TrackFamily[] = ['burstHaste', 'raidCooldown', 'damageTaken', 'power', 'crit', 'haste', 'hit', 'armor']
@@ -183,7 +188,7 @@ function pickBuffs(data: RaidFile, plan: Plan, kits: Kit[], rows: Rows): Pick<Co
   const buffSets = all.map((list) => oneOfSets(data, list))
   const best = new Map<string, number>()
   const places = (i: number, a: RaidAura) =>
-    rowsOfAura(rows, a.id).map((row) => ({ key: row.scope === 'party' ? `${row.key}|${plan.members[i]!.group}` : row.key, value: auraValue(a, row) }))
+    lastingRows(rows, a).map((row) => ({ key: row.scope === 'party' ? `${row.key}|${plan.members[i]!.group}` : row.key, value: auraValue(a, row) }))
   const note = (i: number, a: RaidAura) => {
     for (const p of places(i, a)) best.set(p.key, Math.max(best.get(p.key) ?? 0, p.value))
   }
@@ -233,10 +238,10 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
   const baseBest = new Map<string, number>()
   plan.members.forEach((m, i) => {
     for (const a of activeAuras(data, m, kits[i]!, [], buffPicks[i]))
-      for (const row of rowsOfA(a.id)) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
+      for (const row of lastingRows(allRows, a)) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
   })
   const useful = (option: TrackOption) => {
-    const inRows = optionAuras(data, option.talent).flatMap((a) => rowsOfA(a.id).map((row) => ({ a, row })))
+    const inRows = optionAuras(data, option.talent).flatMap((a) => lastingRows(allRows, a).map((row) => ({ a, row })))
     return !inRows.length || inRows.some(({ a, row }) => auraValue(a, row) > (baseBest.get(row.key) ?? 0))
   }
   const { picks, autoPicks } = pickTracks(plan, kits, useful)
@@ -248,12 +253,14 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
       for (const row of rowsOfA(aura.id)) found.set(row.key, [...(found.get(row.key) ?? []), { member: i, aura, value: auraValue(aura, row) }])
   })
 
-  const judge = (row: Row, list: Found[]): Judged[] => {
+  const judge = (row: Row, found: Found[]): Judged[] => {
+    const list = found.filter((s) => !isCooldown(s.aura, row))
+    const cooldowns = found.filter((s) => isCooldown(s.aura, row)).sort((a, b) => b.value - a.value || a.member - b.member)
     const best = Math.max(0, ...list.map((s) => s.value))
     // One aura that several casters each keep on a unit: every copy counts.
     const allCount = row.auras.length === 1 && row.auras[0]!.stacksFromSeveralCasters
     let counted = false
-    return [...list]
+    const lasting = [...list]
       .sort((a, b) => b.value - a.value || a.member - b.member)
       .map((s) => {
         if (s.value < best) return { ...s, state: 'outclassed' as const }
@@ -263,6 +270,7 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
         }
         return { ...s, state: 'doubles' as const }
       })
+    return [...lasting, ...cooldowns.map((s) => ({ ...s, state: 'cooldown' as const }))]
   }
 
   const judged = rows.map((row) => {
@@ -288,9 +296,9 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
   const inUse = new Set(judged.flatMap((r) => r.sources.filter((s) => s.state === 'counts').map(useKey)))
   const coverage: RowCoverage[] = judged.map(({ row, sources: list, groups }) => {
     if (!list.length) return { row, status: 'missing', best: 0, sources: [] }
-    const sources: Source[] = list.map((s) => ({ ...s, wasted: !inUse.has(useKey(s)) }))
-    const best = Math.max(...sources.map((s) => s.value))
-    const status = sources.some((s) => s.wasted) ? 'redundant' : 'covered'
+    const sources: Source[] = list.map((s) => ({ ...s, wasted: s.state !== 'cooldown' && !inUse.has(useKey(s)) }))
+    const best = Math.max(0, ...sources.filter((s) => s.state !== 'cooldown').map((s) => s.value))
+    const status = sources.every((s) => s.state === 'cooldown') ? 'missing' : sources.some((s) => s.wasted) ? 'redundant' : 'covered'
     return { row, status, best, sources, ...(groups && { groups }) }
   })
 
