@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Member, Plan } from '../plan/plan.ts'
 import { coverageOf, gains } from './coverage.ts'
+import { auraState } from './format.ts'
 import { kitOf, talentGroups, talentOn } from './kit.ts'
 import { buildRows } from './rows.ts'
 import { ATTRIBUTES_KEY, attributeRows, familyOptions, inStrip, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
@@ -306,7 +307,7 @@ describe('row text', () => {
     const small = withText(data.auras[1]!, 'Raises crit by 3% within 40 yards.')
     const rc = { ...row(plan([]), 'Critical strike'), sources: [] }
     expect(rowDescription({ ...rc, row: { ...rc.row, auras: [small, big] } })).toBe('Raises crit by 5%.')
-    expect(rowDescription({ ...rc, best: 3, row: { ...rc.row, auras: [small, big] }, sources: [{ member: 0, aura: small, value: 3, state: 'counts' }] })).toBe(
+    expect(rowDescription({ ...rc, best: 3, row: { ...rc.row, auras: [small, big] }, sources: [{ member: 0, aura: small, value: 3, state: 'counts', wasted: false }] })).toBe(
       'Raises crit by 3% within 40 yards.',
     )
     expect(raidText(withText(data.auras[0]!, 'Big Crit'))).toBeUndefined()
@@ -365,6 +366,61 @@ describe('base stats', () => {
     expect(stripRows(coverage).map((r) => r.row.title)).not.toContain('Intellect')
     expect(rows.every((r) => inStrip(r.row))).toBe(true)
     expect(isStripKey(coverage, ATTRIBUTES_KEY)).toBe(true)
+  })
+})
+
+describe('haste', () => {
+  // The server takes the largest physical haste and the largest spell haste apart.
+  const physical = (value: number, group?: number) => ({ aura: 192, auraName: 'MOD_MELEE_RANGED_HASTE', misc: 0, value, target: 'raid' as const, category: 'haste', ...(group && { sameEffectGroup: group }) })
+  const spell = (value: number, group?: number) => ({ ...physical(value, group), aura: 216, auraName: 'HASTE_SPELLS' })
+  const own = { aura: 79, auraName: 'MOD_DAMAGE_PERCENT_DONE', misc: 126, value: 10, target: 'self' as const, category: 'damageDone' }
+  const by = (classId: number) => ({ providers: [{ classId, via: 'class' }] })
+  const hasted: RaidFile = {
+    ...data,
+    classes: [1, 2, 3, 4].map((id) => ({ id, name: `Class ${id}`, specs: [{ id: id * 10, name: 'Spec' }] })),
+    talents: {},
+    choices: [],
+    auras: [
+      aura(51, 'Swift Blades', 10, { ...by(1), effects: [physical(10, 904)] }),
+      aura(52, 'Quick Minds', 3, { ...by(2), effects: [spell(3, 904)] }),
+      aura(53, 'Surge', 5, { ...by(3), effects: [spell(5, 904), physical(5, 904)] }),
+      // Outside the raid group, tied by a clash, with a bigger effect on its caster only.
+      aura(54, 'Breeze', 5, { ...by(4), effects: [physical(5), spell(5), own] }),
+    ],
+    groups: { 904: { id: 904, rule: 'exclusiveSameEffect', auraTypeNames: ['MOD_MELEE_RANGED_HASTE', 'HASTE_SPELLS'] } },
+    clashes: [{ auras: [53, 54], group: 905, rule: 'exclusive' }],
+  }
+  const withClasses = (...ids: number[]) => coverageOf(hasted, plan(ids.map((classId, i) => ({ classId, group: i + 1 }))))
+  const summary = (c: ReturnType<typeof coverageOf>) => stripRows(c).map((r) => [r.row.title, r.status, r.best])
+
+  it('keeps physical and spell haste apart, with buffs that give both in each', () => {
+    const rows = stripRows(withClasses())
+    expect(rows.map((r) => [r.row.title, r.row.auras.map((a) => a.id)])).toEqual([
+      ['Physical haste', [51, 53, 54]],
+      ['Spell haste', [52, 53, 54]],
+    ])
+    expect(new Set(rows.map((r) => r.row.key)).size).toBe(2)
+  })
+
+  it("doesn't let one kind cover or outclass the other", () => {
+    expect(summary(withClasses(1))).toEqual([['Physical haste', 'covered', 10], ['Spell haste', 'missing', 0]])
+    expect(summary(withClasses(1, 2))).toEqual([['Physical haste', 'covered', 10], ['Spell haste', 'covered', 3]])
+  })
+
+  it('calls a buff wasted only when neither kind counts it', () => {
+    expect(summary(withClasses(1, 3))).toEqual([['Physical haste', 'covered', 10], ['Spell haste', 'covered', 5]])
+    expect(summary(withClasses(1, 2, 3))).toEqual([['Physical haste', 'covered', 10], ['Spell haste', 'redundant', 5]])
+    expect(summary(withClasses(3, 3)).map((r) => r[1])).toEqual(['redundant', 'redundant'])
+  })
+
+  it("reads the haste, not the caster's own bonus", () => {
+    expect(summary(withClasses(4))).toEqual([['Physical haste', 'covered', 5], ['Spell haste', 'covered', 5]])
+  })
+
+  it("shows a member's buff by the kind that counts", () => {
+    const p = plan([{ classId: 1, group: 1 }, { classId: 3, group: 2 }])
+    const state = auraState(hasted, p, coverageOf(hasted, p), 1, hasted.auras[2]!)
+    expect([state.state, state.row?.title]).toEqual(['counts', 'Spell haste'])
   })
 })
 

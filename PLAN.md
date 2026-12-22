@@ -134,9 +134,16 @@ All agreed, and built in the alpha; to be iterated on from there.
   kind; an aura that also does something else (Moonwell's mana regeneration, a Mark's stats) keeps
   its own row and counts in the largest-only row as well (`rowsOfAura`). Resistance rows stay out of
   the strip and show in the side list.
+  The raid haste group (2000182) is two rows, Physical haste (melee and ranged) and Spell haste: the
+  server takes the largest of each kind on its own, so neither covers or outclasses the other
+  (confirmed from the server's code by the Spellbook session). Supports' haste picks give both and
+  fill both rows, Tailwind and Horn of Alacrity too, though the server leaves those two out of the
+  group. Attack power's melee and ranged halves are apart as well, but nearly every buff gives both,
+  so they stay one row.
   Each row is missing, covered or redundant, and each source in it counts, doubles another or is
-  outclassed by a larger one. Party rows are judged per group. Raid buffs, party buffs and debuffs on
-  the enemy each have a tab.
+  outclassed by a larger one. A source outclassed in one row that counts in another isn't wasted, so
+  it doesn't make the first redundant. Party rows are judged per group. Raid buffs, party buffs and
+  debuffs on the enemy each have a tab.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
 - Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
@@ -192,14 +199,10 @@ All agreed, and built in the alpha; to be iterated on from there.
 
 ## Open questions
 
-1. The raid haste group (2000182) counts two aura types: melee and ranged haste (10% buffs) and
-   spell haste (3% buffs), and supports' haste picks give 5% of both. Vanguard has them all in one
-   Haste row where the largest counts, so a 10% melee buff outclasses every spell haste buff. If the
-   server takes the largest of each type apart, they're two rows. Asked of the Spellbook session.
-2. The track's crit, hit and armor options share the server's stat groups with buffs other specs
+1. The track's crit, hit and armor options share the server's stat groups with buffs other specs
    bring, so a support's 5% crit outclasses another spec's 3%. Vanguard counts the largest, as the
    server does; nobody has checked it in game.
-3. Gutpiercer lowers the damage its target takes by 2% where the other track debuffs raise it: the
+2. Gutpiercer lowers the damage its target takes by 2% where the other track debuffs raise it: the
    server never patches it as it does the others, so Vanguard counts it as the server has it. Nobody
    has checked it in game.
 

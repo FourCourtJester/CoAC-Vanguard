@@ -35,8 +35,8 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
   const update = (m: Member) => onChange(updateMember(plan, index, m))
 
   const auraLine = (aura: RaidAura) => {
-    const row = rowsOf(data).byAura.get(aura.id)
     const state = auraState(data, plan, coverage, index, aura)
+    const row = state.row
     const value = row ? auraValue(aura, row) : 0
     return (
       <li key={aura.id} className={`aura-line ${state.state}`} data-tip={aura.text ? `${aura.name}\n${plainText(aura.text)}` : aura.name}>

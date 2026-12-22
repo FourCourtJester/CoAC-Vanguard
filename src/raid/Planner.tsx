@@ -80,7 +80,7 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
     if (!after) return undefined
     const adds = new Set(gains(coverage, after.coverage))
     const doubles = new Set(
-      after.coverage.rows.filter((r) => !adds.has(r.row.key) && r.sources.some((s) => s.member === after.index && s.state !== 'counts')).map((r) => r.row.key),
+      after.coverage.rows.filter((r) => !adds.has(r.row.key) && r.sources.some((s) => s.member === after.index && s.wasted)).map((r) => r.row.key),
     )
     return { name: pickName(data, previewPick), adds, doubles }
   }, [data, plan, coverage, previewPick])
