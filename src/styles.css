@@ -949,7 +949,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 8px 16px;
-  margin: -2px 0 14px;
+  margin: -2px 0 9px;
 }
 
 .raid-hint {
@@ -1128,7 +1128,7 @@ button:disabled {
 /* The side panels share a shape: a title, its controls, then a rule before what follows. */
 .palette > .panel-title,
 .coverage > .panel-title {
-  margin-bottom: 12px;
+  margin-bottom: 7px;
 }
 
 .panel-rule {
@@ -1547,6 +1547,13 @@ button:disabled {
 .either-or {
   display: block;
   margin: 0 0 10px;
+}
+
+/* The titled panels sit closer to their titles, leaving more room for what's below. */
+.palette.panel,
+.raid.panel,
+.side.panel {
+  padding-top: 11px;
 }
 
 /* ---------- Coverage strip: a tile for each track family and raid stat ---------- */
