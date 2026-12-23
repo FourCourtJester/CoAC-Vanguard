@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { RaidAura, RaidEffect } from '../data/raidFile.ts'
+import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
 import { debuffAmount, debuffCoverage, debuffKindsOf, debuffOptions, debuffText, debuffValue, DEBUFF_KINDS } from './debuffs.ts'
+import { strengthen } from './strengthen.ts'
 
 const effect = (auraName: string, misc: number, value: number, extra: Partial<RaidEffect> = {}): RaidEffect => ({
   aura: 1,
@@ -23,6 +24,7 @@ const debuff = (id: number, name: string, effects: RaidEffect[], extra: Partial<
   effects,
   ...extra,
 })
+const data = { talents: { 9: { id: 9, name: 'Harbinger', classId: 1 } } } as unknown as RaidFile
 const kind = (id: string) => DEBUFF_KINDS.find((k) => k.id === id)!
 const ids = (a: RaidAura) => debuffKindsOf(a).map((k) => k.id)
 
@@ -76,6 +78,15 @@ describe('debuff coverage', () => {
   })
 
   it('says how it stacks and how long it lasts', () => {
-    expect(debuffText(sunder)).toBe('Armor reduced by 4%. Stacks 5 times. Lasts 30 sec.')
+    expect(debuffText(data, sunder)).toBe('Armor reduced by 4%. Stacks 5 times. Lasts 30 sec.')
+  })
+
+  it("lists the raid's own as strong as its talents make it", () => {
+    const howl = debuff(6, 'Howl', [effect('MOD_MELEE_RANGED_HASTE', 0, -10)], { boosts: [{ talent: 9, pct: 50, effects: [0] }] })
+    const speed = (brought: RaidAura[][]) => debuffOptions([howl], debuffCoverage(brought).find((d) => d.kind.id === 'attackSpeed')!)
+    const [plain] = speed([])
+    expect([plain!.amount, debuffText(data, plain!.aura)]).toEqual([10, 'Attack speed reduced by 10%. 50% stronger with Harbinger.'])
+    const [strong] = speed([[howl], [strengthen(data, howl, howl.boosts!)]])
+    expect([strong!.amount, strong!.members, debuffText(data, strong!.aura)]).toEqual([15, [1, 0], 'Attack speed reduced by 15%. Includes 50% from Harbinger.'])
   })
 })

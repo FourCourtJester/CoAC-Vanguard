@@ -15,6 +15,10 @@ Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJeste
 - which effects count only their largest server-wide (the data's `largestOnly` list), with what
   they're compared by: the aura type alone, or per school;
 - the talents that bring them, and the talent trees' either-or pairs that touch them;
+- the talents that strengthen them for good (`boosts` on an aura, from `scripts/boosts.ts`): Devotee
+  adds 20% to a Sun Cleric's Greater Devotions. Spellbook's auras carry only the plain amounts, so
+  these come from the talents' own spell modifiers in its `data/spells.json`. A talent whose modifier
+  runs out, or that can't change the amount (0, or already 100% less), is left out;
 - the classes and specs, with each support spec's track (the data's `tracks`) as tiers sorted
   by level: both options, the spells that say what they do, their family and any lockout.
 
@@ -175,6 +179,11 @@ All agreed, and built in the alpha; to be iterated on from there.
   first in the data is on, and switching the other on switches it off. Optional picks start **on**: a raid leader turns off what a player doesn't take,
   rather than turning on every talent. A share link stores only the changes (`x<talent>` for a pick
   turned off, `t<talent>` for a track option chosen by hand).
+- Talents that strengthen a buff or debuff are optional picks too, on by default, and those every
+  player has always count. Each member's own amount is used throughout: which source counts, the
+  stats, the debuffs and the previews. Amounts are whole numbers, rounded toward zero (10% and a
+  quarter more is 12%). Texts show the raised number and name the talent; what nobody brings yet
+  shows the plain one and what would make it stronger.
 - Racial buffs aren't counted, Draenei's included.
 
 **Supports**

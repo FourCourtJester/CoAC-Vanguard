@@ -1,6 +1,6 @@
 /**
- * Cuts raid.json from Spellbook's items.json (classes, specs, talents) and auras.json (auras and
- * their stacking rules): only what a raid plan needs.
+ * Cuts raid.json from Spellbook's items.json (classes, specs, talents), auras.json (auras and their
+ * stacking rules) and spells.json (what talents strengthen): only what a raid plan needs.
  *
  * Kept auras: buffs that reach the party or raid (or friends in an area), and debuffs on enemies
  * that help everyone, by their effects' categories. Left out: effects that do nothing for a raid
@@ -23,6 +23,7 @@ import {
   type TrackOption,
   type TrackTier,
 } from '../src/data/raidFile.ts'
+import { boostFinder, type MwSpells } from './boosts.ts'
 
 const IRRELEVANT = new Set(['dummy', 'other', 'proc', 'control', 'movement', 'threat', 'spellModifier', 'dot', 'hot'])
 /** Debuffs that help only the player who cast them. */
@@ -48,6 +49,7 @@ interface MwTalent {
   signature?: number[]
   choiceGroup?: number
   level?: number
+  ranks?: { spell: number; text?: string }[]
 }
 
 interface MwClass {
@@ -67,6 +69,8 @@ interface MwItems {
 }
 
 interface MwEffect {
+  /** Its place in the spell, 0 to 2. */
+  index: number
   aura: number
   auraName: string
   misc: number
@@ -85,6 +89,7 @@ interface MwLargestOnly {
 
 interface MwAura {
   id: number
+  spell: number
   name: string
   icon?: string
   text?: string
@@ -209,15 +214,21 @@ function reachingEffects(a: MwAura): MwEffect[] {
   return []
 }
 
-export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
+export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown = { spells: {} }): RaidFile {
   const items = itemsRaw as MwItems
   const source = aurasRaw as MwAuras
+  const spells = spellsRaw as MwSpells
   const mwClasses = items.characters?.classes
   if (!Array.isArray(mwClasses) || !mwClasses.length) throw new Error("Spellbook's items.json has no classes (characters.classes)")
   if (!Array.isArray(source.auras)) throw new Error("Spellbook's auras.json has no auras")
   if (!Array.isArray(source.tracks) || !source.tracks.length) throw new Error("Spellbook's auras.json has no support tracks (tracks)")
   if (items.dataVersion && source.dataVersion !== items.dataVersion) {
     throw new Error(`auras.json (${source.dataVersion}) and items.json (${items.dataVersion}) are from different data updates`)
+  }
+
+  if (!spells.spells) throw new Error("Spellbook's spells.json has no spells")
+  if (spells.dataVersion && spells.dataVersion !== source.dataVersion) {
+    throw new Error(`auras.json (${source.dataVersion}) and spells.json (${spells.dataVersion}) are from different data updates`)
   }
 
   const perByAura = new Map((source.largestOnly ?? []).map((l) => [l.aura, l.per]))
@@ -230,10 +241,19 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
   const talentById = new Map<number, { t: MwTalent; classId: number }>()
   for (const c of mwClasses) for (const t of c.talents ?? []) talentById.set(t.id, { t, classId: c.id })
 
+  const boostsOf = boostFinder(
+    spells,
+    [...talentById.values()].flatMap(({ t, classId }) => {
+      const rank = t.ranks?.at(-1)
+      return rank ? [{ id: t.id, classId, spell: rank.spell, text: rank.text ?? '' }] : []
+    }),
+  )
+
   const auras: RaidAura[] = []
   for (const a of source.auras) {
     const effects = raidEffects(a)
     if (!effects.length || !a.providers.length) continue
+    const boosts = boostsOf({ id: a.id, spell: a.spell, name: a.name.trim(), classIds: a.providers.map((p) => p.classId), effects })
     auras.push({
       id: a.id,
       name: a.name.trim(),
@@ -263,6 +283,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
         ...(e.sameEffectGroup !== undefined && { sameEffectGroup: e.sameEffectGroup }),
         ...(e.largestOnly && { largestOnly: largestPer(e.aura) }),
       })),
+      ...(boosts.length && { boosts }),
     })
   }
   const kept = new Set(auras.map((a) => a.id))
@@ -278,7 +299,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     .filter((c) => !c.sameCasterOnly && kept.has(c.auras[0]) && kept.has(c.auras[1]))
     .map((c) => ({ auras: c.auras, ...(c.group !== undefined && { group: c.group }), ...(c.rule && { rule: c.rule }), ...(c.specific && { specific: c.specific }) }))
 
-  // The talents the auras name, and every track option, aura or not.
+  // The talents the auras name, those that strengthen them, and every track option, aura or not.
   const talents: Record<number, RaidTalent> = {}
   const addTalent = (id: number) => {
     const found = talentById.get(id)
@@ -296,8 +317,9 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     }
   }
   for (const a of auras) for (const p of a.providers) if (p.talent !== undefined) addTalent(p.talent)
+  for (const a of auras) for (const b of a.boosts ?? []) addTalent(b.talent)
 
-  // Either-or talents, when either brings an aura: the other is what a member gives up for it.
+  // Either-or talents, when either brings or strengthens an aura: the other is what a member gives up for it.
   const choices: [number, number][] = []
   for (const c of source.talentChoices ?? []) {
     const ids = c.talents.map((t) => t.id)

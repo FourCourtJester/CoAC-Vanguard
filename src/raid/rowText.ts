@@ -4,6 +4,7 @@ import type { Coverage, RowCoverage } from './coverage.ts'
 import { effectText, isPercentType, namesEffect } from './effectText.ts'
 import { plainText, textColor } from './format.ts'
 import { ATTRIBUTES, auraValue, isCooldown, rowKind, type Row } from './rows.ts'
+import { boostNote, includedNote, type KitAura } from './strengthen.ts'
 
 /** Whether a row raises a primary stat for the raid: these share one strip tile, Base stats. */
 export const isAttributeRow = (row: Row) => row.scope === 'raid' && row.attribute !== undefined
@@ -73,8 +74,9 @@ function gameText(aura: RaidAura): string | undefined {
   return text && text !== aura.name ? text : undefined
 }
 
-/** An aura's text in full, for its tooltip: the game's, or what its effects do. */
-export const auraText = (aura: RaidAura): string | undefined => gameText(aura) ?? effectText(aura)
+/** An aura's text in full, for its tooltip: the game's, or what its effects do, then the talents that strengthen it. */
+export const auraText = (data: RaidFile, aura: KitAura): string | undefined =>
+  [gameText(aura) ?? effectText(aura), boostNote(data, aura)].filter(Boolean).join('\n') || undefined
 
 /** Whether a text gives the value an aura has in a row. A value a script sets (0) can't be looked for. */
 function givesValue(text: string, aura: RaidAura, row: Row): boolean {
@@ -101,11 +103,11 @@ export function raidText(aura: RaidAura, row: Row): string | undefined {
 /**
  * The row's description: the text of the aura that counts, or with none in the raid, of the
  * largest the row can have, those that don't do what its title says and cooldowns last. Of equals,
- * one the game has a full text for comes first.
+ * one the game has a full text for comes first. A number raised by a talent says so.
  */
 export function rowDescription(rc: RowCoverage): string | undefined {
   const { row } = rc
-  const counting = rc.sources.find((s) => s.state === 'counts' && s.value === rc.best)?.aura
+  const counting: KitAura | undefined = rc.sources.find((s) => s.state === 'counts' && s.value === rc.best)?.aura
   const unclear = (a: RaidAura) => {
     const text = gameText(a)
     return Number(!text || !givesValue(text, a, row))
@@ -116,7 +118,7 @@ export function rowDescription(rc: RowCoverage): string | undefined {
   )
   for (const aura of counting ? [counting, ...bySize] : bySize) {
     const text = raidText(aura, row)
-    if (text) return text
+    if (text) return [text, includedNote(aura)].filter(Boolean).join(' ')
   }
   return undefined
 }

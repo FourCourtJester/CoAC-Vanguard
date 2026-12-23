@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Member, Plan } from '../plan/plan.ts'
 import { coverageOf, gains } from './coverage.ts'
-import { auraState } from './format.ts'
+import { auraState, formatValue } from './format.ts'
 import { kitOf, talentGroups, talentOn } from './kit.ts'
 import { buildRows } from './rows.ts'
-import { ATTRIBUTES_KEY, attributeRows, familyOptions, inStrip, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
+import { ATTRIBUTES_KEY, attributeRows, auraText, familyOptions, inStrip, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
+import { strengthen } from './strengthen.ts'
 
 // Two classes: Warrior-like class 1 (spec 10 support, spec 11 not) and class 2 (spec 20).
 const aura = (id: number, name: string, value: number, extra: Partial<RaidAura> = {}): RaidAura => ({
@@ -513,5 +514,83 @@ describe('buffs a member keeps one of', () => {
     expect(c.autoBuffs[0]!.size).toBe(0)
     expect(rowOf(c, 'Power Edict').status).toBe('covered')
     expect(rowOf(c, 'Armor Edict').status).toBe('missing')
+  })
+})
+
+describe('formatValue', () => {
+  it('goes by the effect a row counts, not another of the same buff', () => {
+    const resist = (id: number, extra: RaidAura['effects'] = []) =>
+      aura(id, `Resist ${id}`, 0, {
+        providers: [{ classId: 1, via: 'class' }],
+        effects: [...extra, { aura: 143, auraName: 'MOD_RESISTANCE_EXCLUSIVE', misc: 64, value: 60, target: 'raid', category: 'resistance', largestOnly: 'school' }],
+      })
+    const cheaper: RaidAura['effects'][number] = { aura: 72, auraName: 'MOD_POWER_COST_SCHOOL_PCT', misc: 127, value: -5, target: 'raid', category: 'costReduction' }
+    const row = buildRows({ ...data, auras: [resist(60, [cheaper]), resist(61)] }).rows.find((r) => r.title === 'Arcane resistance')!
+    expect(formatValue(row, 60)).toBe('60')
+  })
+})
+
+describe('talents that strengthen', () => {
+  const talents: RaidFile['talents'] = {
+    ...data.talents,
+    301: { id: 301, name: 'Devotee', classId: 2 },
+    302: { id: 302, name: 'Rival', classId: 2 },
+    303: { id: 303, name: 'Twenty Only', classId: 2, spec: 20 },
+    304: { id: 304, name: 'Granted Too', classId: 2, automatic: true },
+    305: { id: 305, name: 'Other Class', classId: 1 },
+  }
+  const only = (boosts: RaidAura['boosts'], extra: Partial<RaidAura> = {}): RaidFile => ({
+    ...data,
+    talents,
+    choices: [],
+    auras: [{ ...crit(50, 'Zeal', 10, [{ classId: 2, via: 'class' }]), text: 'Raises crit by 10% for 30 min.', boosts, ...extra }],
+  })
+  const best = (file: RaidFile, member: Partial<Member> = {}) =>
+    coverageOf(file, { id: 'p', name: 'P', members: [{ classId: 2, specId: 20, group: 1, ...member }] }).rows.find((r) => r.sources.length)!.best
+
+  it('count from the start, in whole numbers, until switched off', () => {
+    const file = only([{ talent: 301, pct: 25, effects: [0] }])
+    expect(best(file)).toBe(12)
+    expect(best(file, { off: [301] })).toBe(10)
+    // Offered before a spec is chosen, as it's in the class tree.
+    expect(best(file, { specId: undefined })).toBe(12)
+    const kit = kitOf(file, { classId: 2, specId: 20, group: 1 })
+    expect(kit.optional.map((o) => [o.talent.name, o.auras.length, o.strengthens.map((s) => s.aura.name)])).toEqual([['Devotee', 0, ['Zeal']]])
+  })
+
+  it("count only for the talent's own spec and class, and always when it's granted", () => {
+    const ofSpec = only([{ talent: 303, pct: 20, effects: [0] }])
+    expect([best(ofSpec), best(ofSpec, { specId: undefined })]).toEqual([12, 10])
+    expect(best(only([{ talent: 305, pct: 20, effects: [0] }]))).toBe(10)
+    const granted = only([{ talent: 304, pct: 100, effects: [0] }])
+    expect(best(granted)).toBe(20)
+    expect(kitOf(granted, { classId: 2, specId: 20, group: 1 }).optional).toEqual([])
+  })
+
+  it('count one of an either-or pair', () => {
+    const file = { ...only([{ talent: 301, pct: 20, effects: [0] }, { talent: 302, pct: 50, effects: [0] }]), choices: [[301, 302]] as [number, number][] }
+    expect(best(file)).toBe(12)
+    expect(best(file, { off: [301] })).toBe(15)
+  })
+
+  it('raise the largest over another class', () => {
+    const file = only([{ talent: 301, pct: 20, effects: [0] }])
+    file.auras.push(crit(51, 'Rally', 11, [{ classId: 1, via: 'class' }]))
+    const members: Member[] = [{ classId: 1, specId: 11, group: 1 }, { classId: 2, specId: 20, group: 1 }]
+    const counting = (ms: Member[]) => coverageOf(file, { id: 'p', name: 'P', members: ms }).rows[0]!.sources.find((s) => s.state === 'counts')!.aura.name
+    expect(counting(members)).toBe('Zeal')
+    expect(counting([members[0]!, { ...members[1]!, off: [301] }])).toBe('Rally')
+  })
+
+  it('say the raised amount in the text, and where it comes from', () => {
+    const boosts = [{ talent: 301, pct: 20, effects: [0] }]
+    const file = only(boosts)
+    expect(auraText(file, file.auras[0]!)).toBe('Raises crit by 10% for 30 min.\n20% stronger with Devotee.')
+    expect(auraText(file, strengthen(file, file.auras[0]!, boosts))).toBe('Raises crit by 12% for 30 min.\nIncludes 20% from Devotee.')
+    // A text that gives the amount twice can't be changed: its effects say it.
+    const twice = only(boosts, { text: '10% crit, and 10% more.' })
+    expect(auraText(twice, strengthen(twice, twice.auras[0]!, boosts))).toBe('Critical strike chance increased by 12%.\nIncludes 20% from Devotee.')
+    const flat = [{ talent: 301, flat: 5, effects: [0] }]
+    expect(auraText(file, strengthen(file, file.auras[0]!, flat))).toBe('Raises crit by 15% for 30 min.\nIncludes 5 from Devotee.')
   })
 })

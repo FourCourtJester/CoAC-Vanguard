@@ -5,6 +5,7 @@ import type { RaidFile } from '../src/data/raidFile.ts'
 import { coverageOf, gains, isGroupedDebuff } from '../src/raid/coverage.ts'
 import { DEBUFF_KINDS, debuffAmount } from '../src/raid/debuffs.ts'
 import { auraText, rowDescription } from '../src/raid/rowText.ts'
+import { strengthen } from '../src/raid/strengthen.ts'
 
 const data = JSON.parse(readFileSync('public/data/raid.json', 'utf8')) as RaidFile
 
@@ -16,7 +17,7 @@ describe('raid.json', () => {
   })
 
   it('has a text for every aura', () => {
-    expect(data.auras.filter((a) => !auraText(a)).map((a) => a.name)).toEqual([])
+    expect(data.auras.filter((a) => !auraText(data, a)).map((a) => a.name)).toEqual([])
   })
 
   it('has debuffs of every kind, and few of none', () => {
@@ -35,5 +36,17 @@ describe('raid.json', () => {
       expect(keys.filter((k) => k.startsWith('debuff:')).length).toBe(one.debuffs.filter((d) => d.sources.length).length)
       expect(keys.some((k) => one.byRow.has(k) && isGroupedDebuff(one.byRow.get(k)!.row))).toBe(false)
     }
+  })
+
+  it('has the talents that strengthen a buff, and a text with the strengthened amount', () => {
+    for (const a of data.auras) for (const b of a.boosts ?? []) expect(a.effects[b.effects[0]!]!.value).not.toBe(0)
+    const strong = (name: string) => {
+      const a = data.auras.find((x) => x.name === name)!
+      return auraText(data, strengthen(data, a, a.boosts ?? []))
+    }
+    expect(strong('Greater Devotion of Emperors')).toMatch(/total stats by 12%.*\nIncludes 20% from Devotee\.$/s)
+    expect(strong("Greater Seal of Al'ar")).toContain('restoring 39 mana')
+    // Potions a talent doubles for a few seconds aren't stronger for good.
+    expect(Object.values(data.talents).map((t) => t.name)).not.toContain('Master Mixologist')
   })
 })

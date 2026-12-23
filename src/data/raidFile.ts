@@ -146,6 +146,18 @@ export interface RaidAura {
   providers: RaidProvider[]
   /** Only the effects that matter to a raid: on friends for a buff, on enemies for a debuff. */
   effects: RaidEffect[]
+  /** The talents of its casters that make it stronger. The effects' values are without them. */
+  boosts?: RaidBoost[]
+}
+
+/** What a talent adds to an aura's amounts: a percentage of them, or a fixed amount. */
+export interface RaidBoost {
+  /** In `talents`. */
+  talent: number
+  pct?: number
+  flat?: number
+  /** The aura's effects it changes, by their place in `effects`. */
+  effects: number[]
 }
 
 export interface RaidGroup {
@@ -170,7 +182,7 @@ export interface RaidFile {
   level: number
   /** By name. */
   classes: RaidClass[]
-  /** The talents the auras and tracks name, by ID. */
+  /** The talents the auras (boosts included) and tracks name, by ID. */
   talents: Record<number, RaidTalent>
   /** Buffs that reach the party or raid, and debuffs on enemies that help the whole raid. */
   auras: RaidAura[]
@@ -179,7 +191,7 @@ export interface RaidFile {
   clashes: RaidClash[]
   /**
    * Talents the talent window lets a character learn only one of (two in one spot of a tree), when
-   * either brings an aura here. Both are in `talents`.
+   * either brings or strengthens an aura here. Both are in `talents`.
    */
   choices: [number, number][]
 }

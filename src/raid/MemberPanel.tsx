@@ -6,10 +6,11 @@ import { RoleIcon } from '../ui/RoleIcon.tsx'
 import { FAMILY_LABELS, rowsOf, type Coverage } from './coverage.ts'
 import { auraValue } from './rows.ts'
 import { auraState, formatValue, optionText, textColor } from './format.ts'
-import { optionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
+import { ownOptionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
 import { classOf, pickIcon, pickName, ROLE_LABELS, specOf } from './labels.ts'
 import { groupIsFull, removeMember, updateMember } from './members.ts'
 import { auraText } from './rowText.ts'
+import { boostSize, type KitAura } from './strengthen.ts'
 
 export interface MemberPanelProps {
   data: RaidFile
@@ -21,7 +22,15 @@ export interface MemberPanelProps {
 }
 
 /** An aura's tooltip: its name, then what it does. */
-const auraTip = (aura: RaidAura) => [aura.name, auraText(aura)].filter(Boolean).join('\n')
+const auraTip = (data: RaidFile, aura: KitAura) => [aura.name, auraText(data, aura)].filter(Boolean).join('\n')
+
+/** "20% stronger: Greater Devotion of Emperors, Greater Devotion of Grace", for a talent that strengthens the member's auras. */
+function strengthensText(o: OptionalTalent): string | undefined {
+  const first = o.strengthens[0]
+  if (!first) return undefined
+  const size = boostSize(first.boost)
+  return `${first.boost.pct !== undefined ? `${size} stronger` : `Stronger by ${size}`}: ${[...new Set(o.strengthens.map((s) => s.aura.name))].join(', ')}`
+}
 
 /** Edit one member: its spec and group, the buffs it keeps one of, its optional talents and a support's track. */
 export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: MemberPanelProps) {
@@ -43,7 +52,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
     const row = state.row
     const value = row ? auraValue(aura, row) : 0
     return (
-      <li key={aura.id} className={`aura-line ${state.state}`} data-tip={auraTip(aura)}>
+      <li key={aura.id} className={`aura-line ${state.state}`} data-tip={auraTip(data, aura)}>
         <GameIcon icon={aura.icon} name={aura.name} size={20} />
         <span className="aura-name">
           {aura.name}
@@ -80,7 +89,8 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
           <GameIcon icon={o.talent.icon} name={o.talent.name} size={20} />
           {o.talent.name}
         </label>
-        <ul className="aura-lines">{o.auras.map(auraLine)}</ul>
+        {o.auras.length > 0 && <ul className="aura-lines">{o.auras.map(auraLine)}</ul>}
+        {strengthensText(o) && <p className="muted small talent-strengthens">{strengthensText(o)}</p>}
       </li>
     )
   }
@@ -185,7 +195,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
                 </li>
               ))}
           </ul>
-          <ul className="aura-lines">{picks.flatMap((p) => optionAuras(data, p)).map(auraLine)}</ul>
+          <ul className="aura-lines">{picks.flatMap((p) => ownOptionAuras(data, kit, p)).map(auraLine)}</ul>
           {kit.track
             .flatMap((tier) => tier.options)
             .filter((o) => picks.includes(o.talent) && o.lockout)
@@ -227,7 +237,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
                         onClick={() =>
                           update({ ...member, buffs: [...(member.buffs ?? []).filter((id) => !set.some((a) => a.id === id)), aura.id].sort((a, b) => a - b) })
                         }
-                        data-tip={auraTip(aura)}
+                        data-tip={auraTip(data, aura)}
                       >
                         <span className="option-name">{aura.name}</span>
                         {row && row.title !== aura.name && <span className="option-family">{row.title}</span>}

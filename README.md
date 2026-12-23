@@ -13,7 +13,8 @@ Vanguard shows which buffs a raid composition brings, which are missing, and whi
   stat once it's covered, and turns amber when a source is wasted. Click a tile for who brings it.
   The side panel lists the other raid buffs, debuffs and party buffs, each with its value, the classes
   that bring it, and every class that could fill it. Debuffs are grouped by what they do to the boss.
-- **Tune each member.** Select a member to move it between groups, switch off optional talents, pick
+- **Tune each member.** Select a member to move it between groups, switch off optional talents
+  (those that bring a buff and those that make one stronger), pick
   either-or talents, and choose a support spec's track options (Vanguard picks the best ones until you
   do).
 - **Roles at a glance.** Each slot shows its tank, healer, damage or support role, and the raid

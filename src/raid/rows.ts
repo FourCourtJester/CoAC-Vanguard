@@ -6,6 +6,7 @@
  * second source in a row is wasted.
  */
 import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
+import { isPercentType } from './effectText.ts'
 
 /** Who a row's auras reach: the whole raid, the caster's group only, or enemies. */
 export type RowScope = 'raid' | 'party' | 'enemy'
@@ -344,15 +345,18 @@ export function isCooldown(aura: RaidAura, row: Row): boolean {
   return aura.effects.some((e) => e.auraName === 'MOD_HEALING_PCT' && e.value > 0 && row.largestKeys.includes(largestKey(e) ?? ''))
 }
 
-/** How much an aura gives in its row: its effects the row counts, else those of the row's category, else its largest. */
-export function auraValue(aura: RaidAura, row: Row): number {
+/** The effect that gives an aura its value in a row: the largest of those the row counts, else of the row's category, else of all. */
+function valueEffect(aura: RaidAura, row: Row): RaidEffect | undefined {
   const counted = aura.effects.filter((e) => counts(e, row))
   const ofCategory = counted.length ? counted : aura.effects.filter((e) => e.category === row.category)
   const effects = ofCategory.length ? ofCategory : aura.effects
-  return Math.max(0, ...effects.map((e) => Math.abs(e.value)))
+  return effects.reduce<RaidEffect | undefined>((best, e) => (best && Math.abs(best.value) >= Math.abs(e.value) ? best : e), undefined)
 }
+
+/** How much an aura gives in its row. */
+export const auraValue = (aura: RaidAura, row: Row): number => Math.abs(valueEffect(aura, row)?.value ?? 0)
 
 /** Whether a row's values read as percentages. */
 export function isPercent(row: Row): boolean {
-  return row.auras.some((a) => a.effects.some((e) => /PCT|PERCENT|HASTE|CRIT|HIT|CHANCE/.test(e.auraName)))
+  return row.auras.some((a) => isPercentType(valueEffect(a, row)?.auraName ?? ''))
 }

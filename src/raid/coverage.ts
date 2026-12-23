@@ -7,8 +7,9 @@
 import type { RaidAura, RaidFile, TrackFamily, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { debuffCoverage, debuffKey, debuffKindsOf, type DebuffCoverage } from './debuffs.ts'
-import { activeAuras, kitOf, oneOfSets, optionAuras, trackOption, type Kit } from './kit.ts'
+import { activeAuras, kitOf, oneOfSets, optionAuras, ownOptionAuras, trackOption, type Kit } from './kit.ts'
 import { auraValue, buildRows, isCooldown, rowsOfAura, type Row, type Rows } from './rows.ts'
+import type { KitAura } from './strengthen.ts'
 
 /** A cooldown is listed beside the lasting buffs, neither counting for the row nor against them (see `isCooldown`). */
 export type SourceState = 'counts' | 'doubles' | 'outclassed' | 'cooldown'
@@ -16,7 +17,8 @@ export type SourceState = 'counts' | 'doubles' | 'outclassed' | 'cooldown'
 export interface Source {
   /** The member's index in `plan.members`. */
   member: number
-  aura: RaidAura
+  /** As the member's talents make it. */
+  aura: KitAura
   value: number
   state: SourceState
   /**
@@ -142,15 +144,15 @@ const bitCount = (n: number) => {
 function pickTracks(
   plan: Plan,
   kits: Kit[],
-  useful: (option: TrackOption) => boolean,
+  useful: (member: number, option: TrackOption) => boolean,
 ): { picks: number[][]; autoPicks: Set<number>[] } {
   const supports = plan.members.flatMap((_, i) => (kits[i]!.track.length ? [i] : []))
-  const bit = (o: TrackOption) => (o.family && useful(o) ? 1 << FAMILIES.indexOf(o.family) : 0)
+  const bit = (i: number, o: TrackOption) => (o.family && useful(i, o) ? 1 << FAMILIES.indexOf(o.family) : 0)
   const combos = supports.map((i) => {
     // One combo per family mask: the first, which keeps the earlier options.
     const byMask = new Map<number, TrackOption[]>()
     for (const c of combosOf(kits[i]!.track, plan.members[i]!.track)) {
-      const mask = c.reduce((m, o) => m | bit(o), 0)
+      const mask = c.reduce((m, o) => m | bit(i, o), 0)
       if (!byMask.has(mask)) byMask.set(mask, c)
     }
     return [...byMask.entries()]
@@ -246,8 +248,8 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
     for (const a of activeAuras(data, m, kits[i]!, [], buffPicks[i]))
       for (const row of lastingRows(allRows, a)) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
   })
-  const useful = (option: TrackOption) => {
-    const inRows = optionAuras(data, option.talent).flatMap((a) => lastingRows(allRows, a).map((row) => ({ a, row })))
+  const useful = (member: number, option: TrackOption) => {
+    const inRows = ownOptionAuras(data, kits[member]!, option.talent).flatMap((a) => lastingRows(allRows, a).map((row) => ({ a, row })))
     return !inRows.length || inRows.some(({ a, row }) => auraValue(a, row) > (baseBest.get(row.key) ?? 0))
   }
   const { picks, autoPicks } = pickTracks(plan, kits, useful)

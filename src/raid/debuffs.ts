@@ -4,9 +4,10 @@
  * it isn't: the data doesn't say whether two different debuffs of one effect add up, so a second
  * one is never called wasted here.
  */
-import type { RaidAura, RaidEffect } from '../data/raidFile.ts'
+import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
 import { effectText } from './effectText.ts'
 import { formatTime, plainText } from './format.ts'
+import { boostNote, type KitAura } from './strengthen.ts'
 
 /** The halves of the list, the one a raid cares for most first. */
 export type DebuffHalf = 'damage' | 'weaker'
@@ -88,7 +89,8 @@ export function debuffAuras(auras: RaidAura[], key: string): RaidAura[] {
 export interface DebuffSource {
   /** The member's index in `plan.members`. */
   member: number
-  aura: RaidAura
+  /** As the member's talents make it. */
+  aura: KitAura
   amount: number
 }
 
@@ -101,7 +103,7 @@ export interface DebuffCoverage {
 }
 
 /** Each kind's debuffs in the raid, from the auras each member brings, by member index. */
-export function debuffCoverage(brought: RaidAura[][]): DebuffCoverage[] {
+export function debuffCoverage(brought: KitAura[][]): DebuffCoverage[] {
   return DEBUFF_KINDS.map((kind) => {
     const sources = brought
       .flatMap((auras, member) =>
@@ -123,18 +125,19 @@ const HOUR = 3_600_000
 /** How long a debuff lasts, unless it lasts as long as it's kept on. */
 export const debuffTime = (aura: RaidAura) => (aura.duration !== undefined && aura.duration > 0 && aura.duration < HOUR ? formatTime(aura.duration) : undefined)
 
-/** What a debuff does, how often it stacks and how long it lasts, in the same words for every one. */
-export function debuffText(aura: RaidAura): string {
+/** What a debuff does, how often it stacks, how long it lasts and what strengthens it, in the same words for every one. */
+export function debuffText(data: RaidFile, aura: KitAura): string {
   const effects = effectText(aura)
-  if (!effects) return plainText(aura.text ?? aura.name)
+  const note = boostNote(data, aura)
+  if (!effects) return [plainText(aura.text ?? aura.name), note].filter(Boolean).join(' ')
   const stacks = aura.maxStacks ?? 1
   const lasts = debuffTime(aura)
-  return [effects, stacks > 1 && `Stacks ${stacks} times.`, lasts && `Lasts ${lasts}.`].filter(Boolean).join(' ')
+  return [effects, stacks > 1 && `Stacks ${stacks} times.`, lasts && `Lasts ${lasts}.`, note].filter(Boolean).join(' ')
 }
 
 export interface DebuffOption {
-  /** The largest of its name, with everyone who brings one. */
-  aura: RaidAura
+  /** The largest of its name, as strong as the raid has it, with everyone who brings one. */
+  aura: KitAura
   amount: number
   /** The members who bring it. */
   members: number[]
@@ -143,10 +146,13 @@ export interface DebuffOption {
 /** Every debuff of a kind, one a name: the raid's own first, then by size. */
 export function debuffOptions(auras: RaidAura[], dc: DebuffCoverage): DebuffOption[] {
   const byName = new Map<string, DebuffOption>()
-  for (const aura of auras) {
+  for (const plain of auras) {
+    // The raid's own is as strong as the talents of whoever brings the largest make it.
+    const inRaid = dc.sources.filter((s) => s.aura.id === plain.id)
+    const aura = inRaid[0]?.aura ?? plain
     const amount = debuffAmount(dc.kind, aura)
     if (amount === undefined) continue
-    const members = dc.sources.filter((s) => s.aura.id === aura.id).map((s) => s.member)
+    const members = inRaid.map((s) => s.member)
     // Classes can have debuffs of one name that differ.
     const key = `${aura.name}|${[...new Set(aura.providers.map((p) => p.classId))].sort((a, b) => a - b).join(',')}`
     const had = byName.get(key)

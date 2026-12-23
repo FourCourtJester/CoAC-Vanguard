@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    headline: 'Talents that make buffs stronger',
+    changes: [
+      "Talents that strengthen a buff or debuff now count, for every class: a Sun Cleric with Devotee gives 12% to all stats, not 10%. They're on from the start; click a member to turn one off.",
+      "The strip, the coverage lists and the previews use each player's own amounts, so a talent can decide whose buff counts.",
+      "A buff's description shows the raised amount and the talent it comes from. One the raid lacks says which talent would make it stronger.",
+      'Arcane resistance, mana regeneration and War Cry no longer show a % sign, as their amounts are plain numbers. Slower casting now does.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'More room for the raid',
     changes: [
       "The plan's name is now the raid panel's title: click it to rename the plan. The menu of plans, the link, the bin and New plan sit beside it. The menu shows how many players each plan has.",

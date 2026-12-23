@@ -1402,6 +1402,10 @@ button:disabled {
   margin: 8px 0 0 28px;
 }
 
+.panel .talent-strengthens {
+  margin: 4px 0 0 28px;
+}
+
 .aura-line {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;

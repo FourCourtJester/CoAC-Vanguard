@@ -17,6 +17,7 @@ const ALL_SCHOOLS = 127
 const MAGIC = 126
 const STATS = ['Strength', 'Agility', 'Stamina', 'Intellect', 'Spirit']
 const BLEED = 15
+const MANA = 0
 
 /** "a", "a and b", "a, b and c". */
 const list = (words: string[]) => (words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
@@ -98,6 +99,10 @@ export function effectText(aura: RaidAura): string | undefined {
     }
     if (e.auraName === 'SPLIT_DAMAGE_PCT') {
       sentences.push(`${e.value}% of damage taken goes to the caster instead.`)
+      continue
+    }
+    if (e.auraName === 'MOD_POWER_REGEN') {
+      if (!e.hostile && e.misc === MANA && e.value > 0) sentences.push(`Restores ${e.value} mana every 5 sec.`)
       continue
     }
     const subject = SUBJECTS[e.auraName]?.(e)

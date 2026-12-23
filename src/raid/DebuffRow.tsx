@@ -105,7 +105,7 @@ function OptionList({ data, plan, dc, heading, options, onSelectMember }: Option
                 </Fragment>
               ))}
             </span>
-            <NumberedText text={debuffText(o.aura)} className="coverage-desc small muted" />
+            <NumberedText text={debuffText(data, o.aura)} className="coverage-desc small muted" />
           </li>
         ))}
       </ul>

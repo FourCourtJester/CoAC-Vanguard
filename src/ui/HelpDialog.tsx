@@ -86,7 +86,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <ul>
           <li>Click a member to see what they bring, change their group or take them out. Escape closes it.</li>
           <li>
-            Optional talents start on. Turn one off if the player won&rsquo;t take it. Talents in a box are either-or: taking one
+            Optional talents start on, both those that bring a buff and those that make one stronger, such as a Sun
+            Cleric&rsquo;s Devotee. Turn one off if the player won&rsquo;t take it. Talents in a box are either-or: taking one
             drops the other, as in the game.
           </li>
           <li>
