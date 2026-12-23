@@ -10,7 +10,7 @@ CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mu
 
 Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJester/CoAC-Spellbook) generates, the game data Masterwork and Hourglass read too. Spellbook is a git submodule at `coac-spellbook/`, pinned to a data tag (`data-<version>`). `npm run data` (`scripts/cut-data.ts`) reads its `data/items.json` (classes, specs, talents) and `data/auras.json` (schema 1: auras, their exclusive groups and clashes), or those of the checkout given, and writes the part Vanguard uses to `public/data/raid.json`:
 
-- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, effects on only the caster or its pet, debuffs that help only the caster (or the enemy), and effects of 0 beside one with a value are left out. Cheaper resource costs and shared damage, which Spellbook files under `other`, are kept;
+- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, effects on only the caster or its pet, debuffs that help only the caster (or the enemy), debuffs one hit uses up (a taunt that slows the next attack), and effects of 0 beside one with a value are left out. Cheaper resource costs and shared damage, which Spellbook files under `other`, are kept;
 - the exclusive groups and clashes between them (clashes from the same caster only are left out);
 - which effects count only their largest server-wide (the data's `largestOnly` list), with what
   they're compared by: the aura type alone, or per school;
@@ -178,7 +178,8 @@ All agreed, and built in the alpha; to be iterated on from there.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
 - Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
-  listed; optional picks (buffs from talents) are toggles, on by default; one-of-a-set choices are
+  listed; optional picks (buffs from talents) are toggles, on by default, each a checkbox beside the
+  buff it brings (the talent's own name is in the tooltip when it differs); one-of-a-set choices are
   segmented controls. Of two talents the talent window lets a character learn only one of, the
   first in the data is on, and switching the other on switches it off. Optional picks start **on**: a raid leader turns off what a player doesn't take,
   rather than turning on every talent. A share link stores only the changes (`x<talent>` for a pick

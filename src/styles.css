@@ -1387,12 +1387,14 @@ button:disabled {
   gap: 14px;
 }
 
-.optional-talents .aura-lines {
-  margin: 8px 0 0 28px;
+.talent-toggle .aura-lines {
+  flex: 1;
+  min-width: 0;
 }
 
-.panel .talent-strengthens {
-  margin: 4px 0 0 28px;
+/* The label sets the size, so its lines match the lists above. */
+.talent-toggle.toggle {
+  font-size: inherit;
 }
 
 .aura-line {

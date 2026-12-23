@@ -27,6 +27,8 @@ export interface MwSpells {
   spells: Record<string, MwSpell>
   /** What a modifier without a class mask changes; a negative spell is every rank of it. */
   spellAffects?: { modifier: number; affected: number }[]
+  /** The server's own tables. `Charges` is how many hits use an aura up, 0 when they don't. */
+  server?: { proc?: { SpellId: number; Charges: number }[] }
 }
 
 export interface BoostTalent {
