@@ -1559,7 +1559,7 @@ button:disabled {
 
 .strip-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 62px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -1592,7 +1592,7 @@ button:disabled {
   gap: 6px;
   min-width: 0;
   height: 52px;
-  padding: 4px 6px;
+  padding: 4px 2px;
   border-color: var(--border);
   background: transparent;
   color: var(--muted);
