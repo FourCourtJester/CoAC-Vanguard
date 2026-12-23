@@ -14,7 +14,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-23',
     headline: 'More room for the raid',
     changes: [
-      "The plan's name is now the raid panel's title: click it to rename the plan. The menu of plans, the link, the bin and New plan sit beside it.",
+      "The plan's name is now the raid panel's title: click it to rename the plan. The menu of plans, the link, the bin and New plan sit beside it. The menu shows how many players each plan has.",
       'Without a row of their own above, the classes, raid and coverage panels are all taller.',
     ],
   },

@@ -400,38 +400,82 @@ button:disabled {
   font-size: 1.3rem;
 }
 
-/* A see-through menu over its icon. */
-.plan-menu {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+.plan-menu-button {
   margin-left: -6px;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border-color: transparent;
 }
 
-.plan-name-input + .plan-menu {
+.plan-name-input + .plan-menu-button {
   margin-left: 0;
 }
 
-.plan-menu:hover {
+.plan-menu-button[aria-expanded='true'] {
   border-color: var(--border);
   background: var(--surface-2);
-  color: var(--text);
+  color: var(--accent);
 }
 
-.plan-menu:focus-within {
-  outline: 2px solid var(--accent);
-}
-
-.plan-menu select {
+/* The list of plans: a popover, placed under its button by PlanMenu.tsx. */
+.plan-menu {
   position: absolute;
-  inset: 0;
+  inset: auto;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: min(360px, 60vh);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+.plan-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  height: 100%;
-  padding: 0;
-  opacity: 0;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+}
+
+.plan-menu-item:hover,
+.plan-menu-item:focus-visible {
+  outline: none;
+  background: var(--surface-2);
+}
+
+.plan-menu-item[aria-checked='true'] {
+  color: var(--accent);
+}
+
+.plan-menu-check {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+}
+
+.plan-menu-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-menu-count {
+  flex: none;
+  margin-left: 12px;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
 }
 
 .plan-new {

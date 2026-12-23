@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Icon } from '../ui/icons.tsx'
 import { planLink } from './link.ts'
+import { PlanMenu } from './PlanMenu.tsx'
 import { cleanName, NAME_MAX, newPlan, type Plan } from './plan.ts'
 import { removePlan, upsertPlan, type PlanStore } from './storage.ts'
 
@@ -18,6 +19,15 @@ export interface PlanBarProps {
 export function PlanBar({ store, plan, onChange }: PlanBarProps) {
   const [copied, setCopied] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  /** The pointer is down on one of the bar's buttons. */
+  const pressing = useRef(false)
+
+  /** Back from the field to the title: once a click under way is over, or the row would move from under it. */
+  const stopRenaming = () => {
+    if (!pressing.current) return setRenaming(false)
+    const done = () => setTimeout(() => setRenaming(false))
+    window.addEventListener('pointerup', done, { once: true })
+  }
 
   const copyLink = async () => {
     const link = planLink(plan, window.location.href)
@@ -31,7 +41,19 @@ export function PlanBar({ store, plan, onChange }: PlanBarProps) {
   }
 
   return (
-    <div className="plan-bar">
+    <div
+      className="plan-bar"
+      onPointerDown={() => {
+        pressing.current = true
+        const up = () => {
+          pressing.current = false
+          window.removeEventListener('pointerup', up)
+          window.removeEventListener('pointercancel', up)
+        }
+        window.addEventListener('pointerup', up)
+        window.addEventListener('pointercancel', up)
+      }}
+    >
       {renaming ? (
         <input
           className="plan-name-input"
@@ -48,7 +70,7 @@ export function PlanBar({ store, plan, onChange }: PlanBarProps) {
             if (e.key === 'Escape' || (e.key === 'Enter' && !e.nativeEvent.isComposing)) e.currentTarget.blur()
           }}
           onBlur={(e) => {
-            setRenaming(false)
+            stopRenaming()
             const name = cleanName(e.currentTarget.value)
             if (name && name !== plan.name) onChange(upsertPlan(store, { ...plan, name }))
           }}
@@ -60,17 +82,7 @@ export function PlanBar({ store, plan, onChange }: PlanBarProps) {
           </button>
         </h2>
       )}
-      {/* The browser's own menu, under a chevron: the title already says which plan is open. */}
-      <span className="icon-button plan-menu" data-tip="Your plans">
-        <Icon name="chevronDown" />
-        <select aria-label="Plan" value={plan.id} onChange={(e) => onChange({ ...store, activeId: e.target.value })}>
-          {store.plans.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </span>
+      <PlanMenu plans={store.plans} activeId={plan.id} onPick={(activeId) => onChange({ ...store, activeId })} />
       <button
         type="button"
         className="icon-button icon-button-share"

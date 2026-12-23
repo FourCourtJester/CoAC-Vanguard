@@ -120,7 +120,7 @@ All agreed, and built in the alpha; to be iterated on from there.
   itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
   measures: a 48px header, then 300px columns either side of the raid, 16px apart, at most 1680px
   wide. The plan has no row of its own, so the panels get the height: its name is the raid panel's
-  title (click it to rename), beside its menu, share, delete and New plan (`src/plan/PlanBar.tsx`). The raid's slots share the panel's height. Under the palette,
+  title (click it to rename), beside its menu, share, delete and New plan (`src/plan/PlanBar.tsx`, `PlanMenu.tsx`). The raid's slots share the panel's height. Under the palette,
   as under Masterwork's left column and in one row with the coverage strip, are two side boxes: the
   changelog's latest entry (click it for them all; `src/changelog.ts`, an entry for each change
   players would notice) and the support links. Smaller screens come after;
