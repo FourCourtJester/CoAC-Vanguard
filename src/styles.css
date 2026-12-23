@@ -905,7 +905,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 8px 16px;
-  margin: -2px 0 8px;
+  margin: -2px 0 14px;
 }
 
 .raid-hint {
@@ -961,6 +961,11 @@ button:disabled {
      second row's headings keep their place instead of sliding under the first row's slots. */
   grid-template-rows: repeat(2, minmax(min-content, 1fr));
   gap: 18px 10px;
+  /* Out to the panel's edges, under a line, so that what scrolls goes under something and the
+     scrollbar sits at the panel's side. */
+  margin: 0 -16px -16px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
 }
 
 .raid-group {
