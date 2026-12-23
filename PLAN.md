@@ -101,6 +101,9 @@ All agreed, and built in the alpha; to be iterated on from there.
 - Roles: the raid's heading counts its tanks, healers, damage and supports (supports amber under
   two), each slot shows its member's role icon, and each palette spec has its role at the icon's top
   left.
+- Each group is always sorted by role: tank, healer, damage, support, then members with no spec yet.
+  Within a role, members keep the order they were added, and dragging one onto another swaps them.
+  Only the display is sorted (`groupsOf`), so older plans and links sort too.
 - The member panel: spec and class in the class colour, the group as a full-width dropdown,
   section headings in gold, and room between the lines.
 - The top bar, the help dialog's About section and the support box follow the spec all three sites

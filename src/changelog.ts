@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    headline: 'Groups sort themselves',
+    changes: [
+      'Every raid group now lists its tanks first, then healers, damage and supports, wherever in the group you drop them. Members with no spec yet come last.',
+      'Plans and links you already have are sorted too. Drag one member onto another of the same role to swap their order.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'Vanguard is out of alpha',
     changes: [
       'The planner now covers what it set out to: the buffs, debuffs, support tracks and talents of all 21 classes. The Alpha badge is gone.',

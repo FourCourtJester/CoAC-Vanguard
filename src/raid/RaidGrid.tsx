@@ -23,9 +23,9 @@ export interface RaidGridProps {
   onDrop: (drag: Drag, group: number, slot: number) => void
 }
 
-/** The raid's 8 groups of 5. */
+/** The raid's 8 groups of 5, each sorted by role. */
 export function RaidGrid({ data, plan, planBar, coverage, selected, armed, onSlotClick, onDrop }: RaidGridProps) {
-  const groups = groupsOf(plan)
+  const groups = groupsOf(data, plan)
   const [over, setOver] = useState<string>()
   const roleCount = (role: SpecRole) => plan.members.filter((m) => roleOf(data, m) === role).length
 

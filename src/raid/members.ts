@@ -1,10 +1,11 @@
 /**
- * The raid's groups as slots, and placing, moving and removing members. A group's members fill its
- * slots in the order they're listed in the plan, so a member's slot is its place among its group's
- * members.
+ * The raid's groups as slots, and placing, moving and removing members. A group is always sorted by
+ * role, tanks first, and members of one role keep the order they're listed in the plan. The sorting
+ * is only in how groups are read: the plan's own order, which links and storage keep, stays as it is.
  */
 import type { RaidFile } from '../data/raidFile.ts'
 import { GROUP_COUNT, GROUP_SIZE, type Member, type Plan } from '../plan/plan.ts'
+import { roleOf, ROLES } from './labels.ts'
 
 /** A member and its index in `plan.members`. */
 export interface Placed {
@@ -12,10 +13,17 @@ export interface Placed {
   index: number
 }
 
+/** A member's place in its group's order: its role's place in `ROLES`, or last with no spec yet. */
+function roleRank(data: RaidFile, member: Member): number {
+  const role = roleOf(data, member)
+  return role ? ROLES.indexOf(role) : ROLES.length
+}
+
 /** Each group's members, in slot order: `GROUP_COUNT` lists of up to `GROUP_SIZE`. */
-export function groupsOf(plan: Plan): Placed[][] {
+export function groupsOf(data: RaidFile, plan: Plan): Placed[][] {
   const groups: Placed[][] = Array.from({ length: GROUP_COUNT }, () => [])
   plan.members.forEach((member, index) => groups[member.group - 1]?.push({ member, index }))
+  for (const group of groups) group.sort((a, b) => roleRank(data, a.member) - roleRank(data, b.member))
   return groups
 }
 
@@ -64,14 +72,16 @@ export function addMember(plan: Plan, member: Member): Placement | undefined {
 
 /**
  * Moves the member at `from` to a slot. A slot that holds another member swaps the two, groups
- * and places; an empty slot moves the member to the end of that group.
+ * and places; an empty slot moves the member to the end of its role in that group. Within a group,
+ * only members of the same role can swap, as the group stays sorted by role.
  */
-export function moveMember(plan: Plan, from: number, group: number, slot: number): Placement {
+export function moveMember(data: RaidFile, plan: Plan, from: number, group: number, slot: number): Placement {
   const moving = plan.members[from]
   if (!moving) return { plan, index: from }
-  const occupant = groupsOf(plan)[group - 1]?.[slot]
+  const occupant = groupsOf(data, plan)[group - 1]?.[slot]
   if (occupant?.index === from) return { plan, index: from }
   if (occupant) {
+    if (moving.group === group && roleRank(data, moving) !== roleRank(data, occupant.member)) return { plan, index: from }
     const members = [...plan.members]
     members[from] = { ...occupant.member, group: moving.group }
     members[occupant.index] = { ...moving, group }

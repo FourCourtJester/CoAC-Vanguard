@@ -118,7 +118,7 @@ export function Planner({ data, plan, planBar, onChange }: PlannerProps) {
       place({ classId: drag.classId, ...(drag.specId !== undefined && { specId: drag.specId }) }, group)
       return
     }
-    const moved = moveMember(plan, drag.index, group, slot)
+    const moved = moveMember(data, plan, drag.index, group, slot)
     if (moved.plan === plan) return
     onChange(moved.plan)
     setSelected((s) => (s === drag.index ? moved.index : undefined))
