@@ -1,5 +1,5 @@
 /** Words for coverage: values, and what a member's aura does for the raid. */
-import type { RaidAura, RaidFile, TrackOption } from '../data/raidFile.ts'
+import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { rowsOf, type Coverage } from './coverage.ts'
 import { memberName } from './labels.ts'
@@ -7,7 +7,7 @@ import { isPercent, rowsOfAura, type Row } from './rows.ts'
 
 /** Spell text without the game's colour codes (|cAARRGGBB ... |r). */
 export function plainText(text: string): string {
-  return text.replace(/\|c[0-9a-fA-F]{8}/g, '').replace(/\|r/g, '')
+  return text.replace(/\|c[0-9a-f]{8}|\|r/gi, '')
 }
 
 /** A time in ms as the game writes it: 15 sec, 1 min, 5 min. */
@@ -16,13 +16,16 @@ export function formatTime(ms: number): string {
   return sec >= 60 && sec % 60 === 0 ? `${sec / 60} min` : `${sec} sec`
 }
 
+/** Families the server has no group for: that an option is in none says nothing about it. */
+const UNGROUPED = new Set<TrackFamily>(['raidCooldown', 'damageTaken'])
+
 /** What a track option does, for its tooltip. */
 export function optionText(option: TrackOption): string {
   const lines = option.spells.map((sp) => {
     const cd = sp.cooldown ? ` (${formatTime(sp.cooldown)} cooldown)` : ''
     return `${plainText(sp.text)}${cd}`
   })
-  if (option.familyGroup === undefined && option.family && option.family !== 'raidCooldown') {
+  if (option.familyGroup === undefined && option.family && !UNGROUPED.has(option.family)) {
     lines.push("The server leaves it out of its family's group, so it stacks with the others.")
   }
   return lines.join('\n\n') || option.name

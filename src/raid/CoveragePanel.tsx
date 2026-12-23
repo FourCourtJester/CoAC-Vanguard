@@ -244,8 +244,10 @@ function FamilyDetail({ data, plan, family, onSelectMember }: { data: RaidFile; 
         <strong>{FAMILY_LABELS[family.family]}</strong>
       </div>
       <p className="muted small">
-        A support track family: its options don&rsquo;t stack, so one in the raid is enough. One support brings 4 of the 8
-        families.
+        {family.family === 'damageTaken'
+          ? "A support track family. The game data doesn't say whether two different options of it add up, so a second one is never marked as wasted."
+          : 'A support track family: its options don’t stack, so one in the raid is enough.'}{' '}
+        One support brings 4 of the 8 families.
       </p>
       <h3 className="detail-heading">In the raid</h3>
       {family.sources.length ? (

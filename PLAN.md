@@ -20,7 +20,8 @@ Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJeste
   these come from the talents' own spell modifiers in its `data/spells.json`. A talent whose modifier
   runs out, or that can't change the amount (0, or already 100% less), is left out;
 - the classes and specs, with each support spec's track (the data's `tracks`) as tiers sorted
-  by level: both options, the spells that say what they do, their family and any lockout.
+  by level: both options, the talent's own text (the spells it sets off repeat it or carry another
+  spell's), their family and any lockout.
 
 The data credits a buff a class script casts for a talent to that talent and its spec (so only a
 Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from

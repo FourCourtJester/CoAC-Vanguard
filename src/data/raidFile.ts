@@ -49,6 +49,7 @@ export interface TrackOption {
   familyGroup?: number
   /** For a raid cooldown: the debuff it leaves on everyone it reaches. */
   lockout?: { id: number; name: string; duration?: number }
+  /** What it does: one spell, the talent's own. */
   spells: TrackSpell[]
 }
 

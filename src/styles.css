@@ -1777,7 +1777,25 @@ button:disabled {
   animation: tip-in 0.1s ease-out;
 }
 
-.tip-gap {
+/* A game text of several lines, here and in the coverage: a rule and a name start its second tooltip. */
+.text-text,
+.text-head,
+.text-rule,
+.text-gap {
+  display: block;
+}
+
+.text-head {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.text-rule {
+  margin: 6px 0;
+  border-top: 1px solid #3a404d;
+}
+
+.text-gap {
   height: 6px;
 }
 

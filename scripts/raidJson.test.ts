@@ -20,6 +20,16 @@ describe('raid.json', () => {
     expect(data.auras.filter((a) => !auraText(data, a)).map((a) => a.name)).toEqual([])
   })
 
+  it('has one text for every support track option, about that option', () => {
+    const options = data.classes.flatMap((c) => c.specs.flatMap((s) => (s.track ?? []).flatMap((t) => t.options)))
+    expect(options.length).toBeGreaterThan(40)
+    expect(options.filter((o) => o.spells.length !== 1).map((o) => o.name)).toEqual([])
+    expect(options.filter((o) => /jinx| \?[.,]/i.test(o.spells[0]!.text)).map((o) => o.name)).toEqual([])
+    // Only Witch Doctors have Jinxes.
+    expect(data.auras.filter((a) => /jinx/i.test(a.text ?? '')).map((a) => a.name).sort()).toEqual(['Mana Jinx', 'Shrinking Jinx'])
+    expect(data.auras.find((a) => a.name === 'Banner of Conquest')!.text).toMatch(/by 5%\.$/)
+  })
+
   it('has debuffs of every kind, and few of none', () => {
     const count = (k: (typeof DEBUFF_KINDS)[number]) => data.auras.filter((a) => debuffAmount(k, a) !== undefined).length
     expect(DEBUFF_KINDS.filter((k) => count(k) === 0).map((k) => k.id)).toEqual([])

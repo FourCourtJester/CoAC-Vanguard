@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    headline: 'Clearer support track descriptions',
+    changes: [
+      "Each support option now shows its own description once. Some repeated it, or added lines the game left over from other spells: Jinxes on To The Bone, Dissonance, Douse, Gutpiercer and Flurry, and a second, wrong amount on Douse and Flurry.",
+      "Descriptions that come with a second tooltip, such as Infused With Power, show it apart, as in game, and costs such as Flurry's have their own line. Banner of Conquest now says 5%, not 5.",
+      "Damage taken no longer says both that its options stack and that they don't: the game data doesn't say, so now Vanguard says that.",
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'Groups sort themselves',
     changes: [
       'Every raid group now lists its tanks first, then healers, damage and supports, wherever in the group you drop them. Members with no spec yet come last.',
