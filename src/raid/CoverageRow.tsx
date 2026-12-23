@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
+import { textLines } from '../ui/textLines.ts'
 import type { RowCoverage, Source } from './coverage.ts'
 import { formatValue } from './format.ts'
 import { classOf, memberName } from './labels.ts'
@@ -52,11 +53,19 @@ export function ClassIcons({ data, plan, sources: all, onSelectMember }: { data:
   )
 }
 
-/** A text with its numbers picked out. */
+/** A text with its numbers picked out, line by line when it has several. */
 export function NumberedText({ text, className }: { text: string; className?: string }) {
+  const numbered = (line: string) => splitNumbers(line).map((part, i) => (part.number ? <span key={i} className="num">{part.text}</span> : part.text))
+  const lines = textLines(text)
   return (
     <span className={className}>
-      {splitNumbers(text).map((part, i) => (part.number ? <span key={i} className="num">{part.text}</span> : part.text))}
+      {lines.length === 1
+        ? numbered(text)
+        : lines.map((line, i) => (
+            <span key={i} className={`text-${line.kind}`}>
+              {numbered(line.text)}
+            </span>
+          ))}
     </span>
   )
 }

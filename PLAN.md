@@ -20,7 +20,8 @@ Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJeste
   these come from the talents' own spell modifiers in its `data/spells.json`. A talent whose modifier
   runs out, or that can't change the amount (0, or already 100% less), is left out;
 - the classes and specs, with each support spec's track (the data's `tracks`) as tiers sorted
-  by level: both options, the spells that say what they do, their family and any lockout.
+  by level: both options, the talent's own text (the spells it sets off repeat it or carry another
+  spell's), their family and any lockout.
 
 The data credits a buff a class script casts for a talent to that talent and its spec (so only a
 Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from
@@ -101,6 +102,9 @@ All agreed, and built in the alpha; to be iterated on from there.
 - Roles: the raid's heading counts its tanks, healers, damage and supports (supports amber under
   two), each slot shows its member's role icon, and each palette spec has its role at the icon's top
   left.
+- Each group is always sorted by role: tank, healer, damage, support, then members with no spec yet.
+  Within a role, members keep the order they were added, and dragging one onto another swaps them.
+  Only the display is sorted (`groupsOf`), so older plans and links sort too.
 - The member panel: spec and class in the class colour, the group as a full-width dropdown,
   section headings in gold, and room between the lines.
 - The top bar, the help dialog's About section and the support box follow the spec all three sites
@@ -202,7 +206,8 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The supports are Ancestry Barbarian, Wind Stormbringer, Inspiration Guardian, Fleshweaver
   Bloodmage, Farstrider Ranger and Grovekeeper Primalist.
 - Each option belongs to one of 8 families, from the data: burst haste (Bloodlust and its
-  equivalents), raid cooldown (Neptulon's Wrath and its equivalents, which leave Exhaustion),
+  equivalents), bonus damage (Neptulon's Wrath and its equivalents: added damage on direct hits for
+  15 seconds, then Exhaustion for a minute; the data's key for it is `raidCooldown`),
   damage taken, attack and spell power, crit, haste, hit and armor. Tiers don't line up across
   specs (Ranger's are in another order, and two specs start at 15), so Vanguard picks every
   support's track together: it tries each support's combinations and keeps the one that brings the

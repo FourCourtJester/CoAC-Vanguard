@@ -81,4 +81,20 @@ describe('cutRaid', () => {
     expect(a!.name).toBe('Standard')
     expect(a!.text).toBeUndefined()
   })
+
+  it('puts what a spell needs and costs on lines of their own', () => {
+    const text = (t: string) => cut(buff(5, 'One', [effect('MOD_CRIT_PCT', 5, 'crit')], { text: t }))[0]!.text
+    expect(text('|cffff3232Requires Soul Infusion|r |cff5ee2ffConsumes 3 Reaped Souls|r Your touch rots.')).toBe(
+      '|cffff3232Requires Soul Infusion|r\n|cff5ee2ffConsumes 3 Reaped Souls|r\nYour touch rots.',
+    )
+    expect(text('|cffffffffMalefic Arrow|r now applies a shield.')).toBe('|cffffffffMalefic Arrow|r now applies a shield.')
+  })
+
+  it("drops the text the track's debuffs share, and adds the % a text leaves off", () => {
+    const text = (t: string, value = 5, auraName = 'MOD_CRIT_PCT') => cut(buff(5, 'One', [effect(auraName, value, 'crit')], { text: t }))[0]!.text
+    expect(text('Curse an enemy, reducing all resistances by 75 for 8 sec. Can only have 1 Jinx active on a target at a time.')).toBeUndefined()
+    expect(text('Increasing your critical strike chance by 5.')).toBe('Increasing your critical strike chance by 5%.')
+    expect(text('Increasing your critical strike chance by 5%.')).toBe('Increasing your critical strike chance by 5%.')
+    expect(text('Increasing your attack power by 5.', 5, 'MOD_ATTACK_POWER')).toBe('Increasing your attack power by 5.')
+  })
 })

@@ -23,6 +23,7 @@ import {
   type TrackOption,
   type TrackTier,
 } from '../src/data/raidFile.ts'
+import { isPercentType } from '../src/raid/effectText.ts'
 import { boostFinder, type MwSpells } from './boosts.ts'
 
 const IRRELEVANT = new Set(['dummy', 'other', 'proc', 'control', 'movement', 'threat', 'spellModifier', 'dot', 'hot'])
@@ -142,7 +143,10 @@ interface MwAuras {
   largestOnly?: MwLargestOnly[]
 }
 
-/** A track option as Vanguard shows it: the spells that say what it does, and its family. */
+/**
+ * A track option as Vanguard shows it: the spell that says what it does, and its family. That's the
+ * talent's own: the ones it sets off repeat it, or carry texts left from another spell.
+ */
 function trackOption(o: MwTrackOption): TrackOption {
   const lockout = o.lockout !== undefined ? o.spells.find((sp) => sp.id === o.lockout) : undefined
   return {
@@ -157,11 +161,12 @@ function trackOption(o: MwTrackOption): TrackOption {
     // A spell whose text is only its name says nothing more.
     spells: o.spells
       .filter((sp) => sp.text && sp.text !== sp.name && sp.id !== o.lockout)
+      .slice(0, 1)
       .map((sp) => ({
         id: sp.id,
         name: sp.name,
         ...(sp.icon && { icon: sp.icon }),
-        text: sp.text!,
+        text: withCostLines(sp.text!),
         ...(sp.cooldown !== undefined && { cooldown: sp.cooldown }),
         ...(sp.duration !== undefined && { duration: sp.duration }),
       })),
@@ -170,6 +175,30 @@ function trackOption(o: MwTrackOption): TrackOption {
 
 /** The client's stand-in for a spell with no text yet. */
 const PLACEHOLDER_TEXT = /^If you are reading this you need to update/i
+
+/**
+ * The text the support track's damage taken debuffs share. It leaves out the damage taken, and most
+ * name a Jinx, which only Witch Doctors have.
+ */
+const BORROWED_TEXT = /^Curse an enemy, reducing all resistances by/i
+
+/** What a spell needs, costs or builds, which the client gives lines of their own above its text. */
+const COST_LINE = /^((?:\|c[0-9a-f]{8}(?:Requires|Depletes|Generates|Drains|Consumes) [^|]*\|r\n)*\|c[0-9a-f]{8}(?:Requires|Depletes|Generates|Drains|Consumes) [^|]*\|r) +/i
+
+/** A text with the line breaks after its costs, which Spellbook's texts run together. */
+function withCostLines(text: string): string {
+  const broken = text.replace(COST_LINE, '$1\n')
+  return broken === text ? text : withCostLines(broken)
+}
+
+/** An aura's text when it's about the aura, with the % the client leaves off some ("by 5."). */
+function auraTextOf(a: MwAura): string | undefined {
+  if (!a.text || PLACEHOLDER_TEXT.test(a.text) || BORROWED_TEXT.test(a.text)) return undefined
+  return withCostLines(a.text).replace(/\bby (\d+)(?=\.?$)/, (by, value) => {
+    const same = a.effects.filter((e) => Math.abs(e.value) === Number(value))
+    return same.length && same.every((e) => isPercentType(e.auraName)) ? `${by}%` : by
+  })
+}
 
 /**
  * The effects of an aura that matter to a raid, or none when it's not a raid aura. An effect of 0
@@ -252,13 +281,14 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown
   const auras: RaidAura[] = []
   for (const a of source.auras) {
     const effects = raidEffects(a)
+    const text = auraTextOf(a)
     if (!effects.length || !a.providers.length) continue
     const boosts = boostsOf({ id: a.id, spell: a.spell, name: a.name.trim(), classIds: a.providers.map((p) => p.classId), effects })
     auras.push({
       id: a.id,
       name: a.name.trim(),
       ...(a.icon && { icon: a.icon }),
-      ...(a.text && !PLACEHOLDER_TEXT.test(a.text) && { text: a.text }),
+      ...(text && { text }),
       kind: a.kind,
       target: a.target,
       targets: a.targets,

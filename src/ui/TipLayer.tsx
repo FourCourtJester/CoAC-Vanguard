@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { textLines } from './textLines.ts'
 
 /** How long the pointer rests on something before its tip shows, in milliseconds. */
 const DELAY = 250
@@ -95,7 +96,11 @@ export function TipLayer() {
       {rest.length ? (
         <>
           <div className="tip-head">{head}</div>
-          {rest.map((line, i) => (line ? <div key={i}>{line}</div> : <div key={i} className="tip-gap" />))}
+          {textLines(rest.join('\n')).map((line, i) => (
+            <div key={i} className={line.kind === 'text' ? undefined : `text-${line.kind}`}>
+              {line.text}
+            </div>
+          ))}
         </>
       ) : (
         head

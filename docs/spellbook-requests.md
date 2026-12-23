@@ -12,6 +12,13 @@ Vanguard works around all of these; none is urgent.
   procs, mostly). `spells.json` has the client's aura tooltip for all but one, Psychic Suppression
   (803746), in `toolTip`. With its values filled in it would do for `text`. Vanguard writes a sentence
   from the effects instead.
+- Texts lose the line break after what a spell needs, costs or builds ("Depletes 10 Static Command
+  your Air Elemental", Flurry 707543, and others). The cut puts it back.
+- Banner of Conquest (500264): the client's text says "by 5." without the %, though its tooltip has
+  it. The cut adds it.
+- The support track's damage taken debuffs (803505, 803513, 803514, 803721, 807464) share a client
+  text about Jinxes that leaves out the damage taken. Douse (807559) and Flurry (807555) carry it too,
+  with amounts that are their damage. The cut drops it, and keeps only each option's own text.
 - Stand Against Darkness (707768): its 10% Holy damage done is on the enemy in the data, but the
   tooltip reads as the caster's. The cut leaves it out.
 - Necessary Preparations (503920): the effects raise the enemy's chance to be hit by 3%, but the

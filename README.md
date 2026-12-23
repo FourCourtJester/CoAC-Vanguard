@@ -19,7 +19,7 @@ Vanguard shows which buffs a raid composition brings, which are missing, and whi
   either-or talents, and choose a support spec's track options (Vanguard picks the best ones until you
   do).
 - **Roles at a glance.** Each slot shows its tank, healer, damage or support role, and the raid
-  heading counts them.
+  heading counts them. Groups sort themselves: tanks, healers, damage, then supports.
 - **Plan while you browse.** Each spec in the palette shows how many buffs it would add, and hovering
   it marks the tiles it would fill.
 - **Keep and share plans.** Plans are saved in your browser. A plan's share link carries the whole

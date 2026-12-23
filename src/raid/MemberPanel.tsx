@@ -202,7 +202,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
             .map((o) => (
               <p key={o.talent} className="muted small lockout-note">
                 {o.name} leaves {o.lockout!.name} on everyone it reaches
-                {o.lockout!.duration ? ` for ${Math.round(o.lockout!.duration / 1000)} sec` : ''}: no raid cooldown lands on them again until it fades.
+                {o.lockout!.duration ? ` for ${Math.round(o.lockout!.duration / 1000)} sec` : ''}: no similar buff works on them again until it fades.
               </p>
             ))}
         </div>
