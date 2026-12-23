@@ -370,6 +370,7 @@ button:disabled {
   .plan-bar .plan-row {
     flex: 1 1 100%;
     flex-wrap: nowrap;
+    min-width: 0;
   }
 
   .plan-row select {
