@@ -15,6 +15,9 @@ export interface OptionalTalent {
   strengthens: { aura: RaidAura; boost: RaidBoost }[]
 }
 
+/** What an optional talent is listed by: the aura it brings, or its own name when it only strengthens some. */
+const shownName = (o: OptionalTalent): string => o.auras[0]?.name ?? o.talent.name
+
 export interface Kit {
   always: KitAura[]
   optional: OptionalTalent[]
@@ -79,7 +82,7 @@ export function kitOf(data: RaidFile, member: Member): Kit {
     }),
   )
 
-  const kit: Kit = { always, optional: [...optional.values()].sort((a, b) => a.talent.name.localeCompare(b.talent.name)), track, strong: new Map() }
+  const kit: Kit = { always, optional: [...optional.values()].sort((a, b) => shownName(a).localeCompare(shownName(b)) || a.talent.name.localeCompare(b.talent.name)), track, strong: new Map() }
   for (const aura of brings) {
     const at = boosts.filter((b) => b.aura === aura && (b.how === 'always' || talentOn(data, member, kit, b.boost.talent)))
     if (at.length) kit.strong.set(aura.id, strengthen(data, aura, at.map((b) => b.boost)))

@@ -5,7 +5,8 @@
  * Kept auras: buffs that reach the party or raid (or friends in an area), and debuffs on enemies
  * that help everyone, by their effects' categories. Left out: effects that do nothing for a raid
  * (dummies, procs, movement, crowd control, DoTs and HoTs), effects that reach only the caster or its
- * pet, and debuffs that help only their caster (more damage or crit from the caster) or the enemy.
+ * pet, debuffs that help only their caster (more damage or crit from the caster) or the enemy, and
+ * debuffs one hit uses up (a taunt that slows the target's next attack).
  */
 import {
   RAID_SCHEMA_VERSION,
@@ -278,11 +279,13 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown
     }),
   )
 
+  const usedUp = new Set((spells.server?.proc ?? []).filter((p) => p.Charges === 1).map((p) => p.SpellId))
+
   const auras: RaidAura[] = []
   for (const a of source.auras) {
     const effects = raidEffects(a)
     const text = auraTextOf(a)
-    if (!effects.length || !a.providers.length) continue
+    if (!effects.length || !a.providers.length || (a.kind === 'debuff' && usedUp.has(a.spell))) continue
     const boosts = boostsOf({ id: a.id, spell: a.spell, name: a.name.trim(), classIds: a.providers.map((p) => p.classId), effects })
     auras.push({
       id: a.id,

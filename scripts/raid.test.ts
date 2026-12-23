@@ -15,10 +15,12 @@ const buff = (id: number, name: string, effects: unknown[], extra = {}) => ({
   ...extra,
 })
 const onEnemies = { kind: 'mixed', target: 'enemyArea', targets: ['self', 'enemyArea'] }
-const cut = (...auras: unknown[]) =>
+const cut = (...auras: unknown[]) => cutWith({ spells: {} }, ...auras)
+const cutWith = (spells: unknown, ...auras: unknown[]) =>
   cutRaid(
     { dataVersion: 'test', release: 'test', characters: { classes: [{ id: 1, name: 'One', specs: [], talents: [] }] } },
     { dataVersion: 'test', level: 60, groups: {}, clashes: [], tracks: [{ classId: 1, spec: 1, tiers: [] }], auras },
+    spells,
   ).auras
 
 describe('cutRaid', () => {
@@ -68,6 +70,13 @@ describe('cutRaid', () => {
       enemy(16, 'Glaive', effect('MOD_RESISTANCE_EXCLUSIVE', 0, 'resistance', hostile), 'Hits enemies, reducing their Shadow Resistance by 61.'),
     )
     expect(auras.map((a) => a.name)).toEqual(['Glaive'])
+  })
+
+  it('leaves out a debuff one hit uses up', () => {
+    const slow = effect('MOD_MELEE_RANGED_HASTE', -50, 'attackSpeedSlow', { target: 'enemy', hostile: true })
+    const enemy = (id: number, name: string) => buff(id, name, [slow], { kind: 'debuff', target: 'enemy', targets: ['enemy'] })
+    const server = { proc: [{ SpellId: 30, Charges: 1 }, { SpellId: 31, Charges: 0 }] }
+    expect(cutWith({ spells: {}, server }, enemy(30, 'Taunt'), enemy(31, 'Slow'), enemy(32, 'Other')).map((a) => a.name)).toEqual(['Slow', 'Other'])
   })
 
   it('keeps how many times an aura stacks, when it does', () => {

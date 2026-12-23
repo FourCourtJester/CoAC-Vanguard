@@ -32,6 +32,12 @@ function strengthensText(o: OptionalTalent): string | undefined {
   return `${first.boost.pct !== undefined ? `${size} stronger` : `Stronger by ${size}`}: ${[...new Set(o.strengthens.map((s) => s.aura.name))].join(', ')}`
 }
 
+/** A talent's auras, once each: some cast one of two spells that do the same (Mak'gora). */
+const distinctAuras = (auras: KitAura[]): KitAura[] => {
+  const does = (a: KitAura) => JSON.stringify([a.name, a.effects])
+  return auras.filter((a, i) => auras.findIndex((b) => does(b) === does(a)) === i)
+}
+
 /** Edit one member: its spec and group, the buffs it keeps one of, its optional talents and a support's track. */
 export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: MemberPanelProps) {
   const member = plan.members[index]
@@ -47,50 +53,84 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
   const inSets = new Set(buffSets.flat())
   const update = (m: Member) => onChange(updateMember(plan, index, m))
 
-  const auraLine = (aura: RaidAura) => {
+  /** An aura's line, without its element: its icon, name, amount and whether it counts. */
+  const auraCells = (aura: RaidAura, from?: string) => {
     const state = auraState(data, plan, coverage, index, aura)
     const row = state.row
-    const value = row ? auraValue(aura, row) : 0
+    const note = from ? `from ${from}` : row && row.title !== aura.name ? row.title : undefined
+    return {
+      state: state.state,
+      cells: (
+        <>
+          <GameIcon icon={aura.icon} name={aura.name} size={20} />
+          <span className="aura-name">
+            {aura.name}
+            {note && <span className="muted small"> · {note}</span>}
+          </span>
+          {row && <span className="aura-value small">{formatValue(row, auraValue(aura, row))}</span>}
+          <span className={`aura-state small ${state.state}`}>{state.text}</span>
+        </>
+      ),
+    }
+  }
+
+  const auraLine = (aura: RaidAura) => {
+    const { state, cells } = auraCells(aura)
     return (
-      <li key={aura.id} className={`aura-line ${state.state}`} data-tip={auraTip(data, aura)}>
-        <GameIcon icon={aura.icon} name={aura.name} size={20} />
-        <span className="aura-name">
-          {aura.name}
-          {row && row.title !== aura.name && <span className="muted small"> · {row.title}</span>}
-        </span>
-        {row && <span className="aura-value small">{formatValue(row, value)}</span>}
-        <span className={`aura-state small ${state.state}`}>{state.text}</span>
+      <li key={aura.id} className={`aura-line ${state}`} data-tip={auraTip(data, aura)}>
+        {cells}
       </li>
     )
   }
 
+  /**
+   * An optional talent: a checkbox beside what it brings. Its own name is in the tooltip when the
+   * buff has another, and on the line when two talents bring the same buff.
+   */
   const talentItem = (o: OptionalTalent) => {
-    const partnerId = partnerOf(data, o.talent.id)
-    const on = talentOn(data, member, kit, o.talent.id)
+    const { talent } = o
+    const partnerId = partnerOf(data, talent.id)
+    const on = talentOn(data, member, kit, talent.id)
+    const strengthens = strengthensText(o)
     return (
-      <li key={o.talent.id}>
-        <label className="toggle">
+      <li key={talent.id}>
+        <label className="toggle talent-toggle">
           <input
             type="checkbox"
             checked={on}
             onChange={(e) => {
               const next = new Set(member.off ?? [])
               if (e.target.checked) {
-                next.delete(o.talent.id)
+                next.delete(talent.id)
                 // Its either-or partner goes, as in the game's talent window.
                 if (partnerId !== undefined) next.add(partnerId)
               } else {
-                next.add(o.talent.id)
+                next.add(talent.id)
               }
               const { off: _old, ...rest } = member
               update(next.size ? { ...rest, off: [...next].sort((a, b) => a - b) } : rest)
             }}
           />
-          <GameIcon icon={o.talent.icon} name={o.talent.name} size={20} />
-          {o.talent.name}
+          <span className="aura-lines">
+            {distinctAuras(o.auras).map((aura) => {
+              const renamed = aura.name.toLowerCase() !== talent.name.toLowerCase()
+              const shared = kit.optional.some((other) => other !== o && other.auras.some((a) => a.id === aura.id))
+              const { state, cells } = auraCells(aura, renamed && shared ? talent.name : undefined)
+              return (
+                <span key={aura.id} className={`aura-line ${state}`} data-tip={`${auraTip(data, aura)}${renamed ? `\n\nFrom the talent ${talent.name}.` : ''}`}>
+                  {cells}
+                </span>
+              )
+            })}
+            {strengthens && (
+              <span className={`aura-line${on ? '' : ' off'}`}>
+                <GameIcon icon={talent.icon} name={talent.name} size={20} />
+                <span className="aura-name">{talent.name}</span>
+                <span className="aura-state small muted">{strengthens}</span>
+              </span>
+            )}
+          </span>
         </label>
-        {o.auras.length > 0 && <ul className="aura-lines">{o.auras.map(auraLine)}</ul>}
-        {strengthensText(o) && <p className="muted small talent-strengthens">{strengthensText(o)}</p>}
       </li>
     )
   }

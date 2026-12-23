@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    headline: 'Shorter optional talents',
+    changes: [
+      "A member's optional talents now have their checkbox right beside the buff or debuff they bring, instead of naming the talent and then the buff. When the talent has another name, it's in the tooltip.",
+      "Gaze of Theradras no longer counts as slowing the boss's attacks by 50%. It's the Primalist's taunt, and slows only the target's next attack.",
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'Clearer support track descriptions',
     changes: [
       "Each support option now shows its own description once. Some repeated it, or added lines the game left over from other spells: Jinxes on To The Bone, Dissonance, Douse, Gutpiercer and Flurry, and a second, wrong amount on Douse and Flurry.",
