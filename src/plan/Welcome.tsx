@@ -1,8 +1,7 @@
 import { Icon } from '../ui/icons.tsx'
-import { ImportForm } from './ImportForm.tsx'
 import { newPlan, type Plan } from './plan.ts'
 
-/** The whole page while there's no plan: start one, or import one. */
+/** The whole page while there's no plan: start one, or open a shared one's link. */
 export function Welcome({ onPlan }: { onPlan: (plan: Plan) => void }) {
   return (
     <section className="panel welcome">
@@ -11,8 +10,7 @@ export function Welcome({ onPlan }: { onPlan: (plan: Plan) => void }) {
       <button type="button" className="button-primary" onClick={() => onPlan(newPlan())}>
         <Icon name="plus" /> Start a new plan
       </button>
-      <p className="welcome-or muted">or open one someone shared with you</p>
-      <ImportForm onImport={onPlan} />
+      <p className="muted">Got a link to someone's plan? Open it, or paste it in the address bar, and the plan is added here.</p>
     </section>
   )
 }

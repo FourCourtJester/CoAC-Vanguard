@@ -10,7 +10,7 @@ CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mu
 
 Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJester/CoAC-Spellbook) generates, the game data Masterwork and Hourglass read too. Spellbook is a git submodule at `coac-spellbook/`, pinned to a data tag (`data-<version>`). `npm run data` (`scripts/cut-data.ts`) reads its `data/items.json` (classes, specs, talents) and `data/auras.json` (schema 1: auras, their exclusive groups and clashes), or those of the checkout given, and writes the part Vanguard uses to `public/data/raid.json`:
 
-- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, debuffs that help only the caster, and effects of 0 beside one with a value are left out;
+- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, effects on only the caster or its pet, debuffs that help only the caster (or the enemy), and effects of 0 beside one with a value are left out. Cheaper resource costs and shared damage, which Spellbook files under `other`, are kept;
 - the exclusive groups and clashes between them (clashes from the same caster only are left out);
 - which effects count only their largest server-wide (the data's `largestOnly` list), with what
   they're compared by: the aura type alone, or per school;
@@ -37,7 +37,8 @@ The two files must come from the same data version. Icons and the companion site
 - No backend and no accounts. Raid plans are saved in the browser's localStorage, as Masterwork saves
   its characters, and leave the browser only as share links (`src/plan/storage.ts`).
 - A share link carries the whole plan in the address after `#/?` (`src/plan/link.ts`). Opening it, or
-  pasting it into the import box, adds the plan, or replaces the copy with the same plan ID.
+  pasting it into the address bar, adds the plan to the menu, or replaces the copy with the same plan
+  ID. There's no import box, as on Masterwork and Hourglass.
 - Google Translate swaps the page's text for its own, which React doesn't see, so
   `src/ui/translate.ts` puts the text back when it changes. It started as Hourglass's file of the
   same name, and also covers sentences made of several texts and text React replaces whole.
@@ -54,7 +55,7 @@ All agreed, and built in the alpha; to be iterated on from there.
   chosen, its spec. No player names. A class with no spec yet counts only what every spec of the
   class brings.
 - Several plans per browser, switched from the plan bar (one per raid night, say). With no plan, the
-  page is a single card in the middle, with a button to start one and a box to import one: no plan
+  page is a single card in the middle, with a button to start one and a line on shared links: no plan
   bar and no support box (`src/plan/Welcome.tsx`).
 
 **The page**

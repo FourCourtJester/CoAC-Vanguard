@@ -5,10 +5,11 @@ import { Icon } from '../ui/icons.tsx'
 import { RoleIcon } from '../ui/RoleIcon.tsx'
 import { FAMILY_LABELS, rowsOf, type Coverage } from './coverage.ts'
 import { auraValue } from './rows.ts'
-import { auraState, formatValue, optionText, plainText, textColor } from './format.ts'
+import { auraState, formatValue, optionText, textColor } from './format.ts'
 import { optionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
 import { classOf, pickIcon, pickName, ROLE_LABELS, specOf } from './labels.ts'
 import { groupIsFull, removeMember, updateMember } from './members.ts'
+import { auraText } from './rowText.ts'
 
 export interface MemberPanelProps {
   data: RaidFile
@@ -18,6 +19,9 @@ export interface MemberPanelProps {
   onChange: (plan: Plan) => void
   onClose: () => void
 }
+
+/** An aura's tooltip: its name, then what it does. */
+const auraTip = (aura: RaidAura) => [aura.name, auraText(aura)].filter(Boolean).join('\n')
 
 /** Edit one member: its spec and group, the buffs it keeps one of, its optional talents and a support's track. */
 export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: MemberPanelProps) {
@@ -39,7 +43,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
     const row = state.row
     const value = row ? auraValue(aura, row) : 0
     return (
-      <li key={aura.id} className={`aura-line ${state.state}`} data-tip={aura.text ? `${aura.name}\n${plainText(aura.text)}` : aura.name}>
+      <li key={aura.id} className={`aura-line ${state.state}`} data-tip={auraTip(aura)}>
         <GameIcon icon={aura.icon} name={aura.name} size={20} />
         <span className="aura-name">
           {aura.name}
@@ -223,7 +227,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
                         onClick={() =>
                           update({ ...member, buffs: [...(member.buffs ?? []).filter((id) => !set.some((a) => a.id === id)), aura.id].sort((a, b) => a - b) })
                         }
-                        data-tip={aura.text ? `${aura.name}\n${plainText(aura.text)}` : aura.name}
+                        data-tip={auraTip(aura)}
                       >
                         <span className="option-name">{aura.name}</span>
                         {row && row.title !== aura.name && <span className="option-family">{row.title}</span>}

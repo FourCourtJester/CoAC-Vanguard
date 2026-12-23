@@ -4,8 +4,8 @@
  *
  * Kept auras: buffs that reach the party or raid (or friends in an area), and debuffs on enemies
  * that help everyone, by their effects' categories. Left out: effects that do nothing for a raid
- * (dummies, procs, movement, crowd control, DoTs and HoTs), and debuffs that help only their caster
- * (more damage or crit from the caster).
+ * (dummies, procs, movement, crowd control, DoTs and HoTs), effects that reach only the caster or its
+ * pet, and debuffs that help only their caster (more damage or crit from the caster) or the enemy.
  */
 import {
   RAID_SCHEMA_VERSION,
@@ -26,7 +26,16 @@ import {
 
 const IRRELEVANT = new Set(['dummy', 'other', 'proc', 'control', 'movement', 'threat', 'spellModifier', 'dot', 'hot'])
 /** Debuffs that help only the player who cast them. */
-const CASTER_ONLY = new Set(['MOD_DAMAGE_FROM_CASTER', 'MOD_CRIT_CHANCE_FOR_CASTER'])
+const CASTER_ONLY = new Set([
+  'MOD_DAMAGE_FROM_CASTER',
+  'MOD_CRIT_CHANCE_FOR_CASTER',
+  'ASCENSION_MOD_CRIT_CHANCE_AGAINST_TARGET',
+  'ASCENSION_MOD_IGNORE_ARMOR_PCT',
+])
+/** Aura types Spellbook files under "other" that a raid wants, with a category of Vanguard's own. */
+const OWN_CATEGORIES: Record<string, string> = { MOD_POWER_COST_SCHOOL_PCT: 'costReduction', SPLIT_DAMAGE_PCT: 'damageShared' }
+/** Categories that do an enemy good when they go up (a mind-controlled Mechanical's haste). */
+const GOOD_FOR_ENEMY = new Set(['damageDone', 'haste', 'crit', 'attackPower', 'spellPower'])
 const FRIENDLY_REACH = new Set<AuraTarget>(['raid', 'party', 'allyArea'])
 const HOSTILE_REACH = new Set<AuraTarget>(['enemy', 'enemyArea'])
 
@@ -159,12 +168,13 @@ const PLACEHOLDER_TEXT = /^If you are reading this you need to update/i
 /**
  * The effects of an aura that matter to a raid, or none when it's not a raid aura. An effect of 0
  * says nothing beside one with a value, or beside one that helps only the caster. On its own it's
- * kept: a script sets its value.
+ * kept: a script sets its value. A debuff of 0 is kept only if its text says it changes something.
  */
 function raidEffects(a: MwAura): MwEffect[] {
   const effects = reachingEffects(a)
   const valued = effects.filter((e) => e.value !== 0)
-  return valued.length || a.effects.some((e) => CASTER_ONLY.has(e.auraName)) ? valued : effects
+  if (valued.length || a.effects.some((e) => CASTER_ONLY.has(e.auraName))) return valued
+  return effects.filter((e) => !e.hostile || /\b(reduc|increas)/i.test(a.text ?? ''))
 }
 
 /**
@@ -173,15 +183,27 @@ function raidEffects(a: MwAura): MwEffect[] {
  */
 const doesNothing = (e: MwEffect) => e.auraName === 'MOD_DAMAGE_PERCENT_TAKEN' && (e.misc === 0 || e.value === 0)
 
+/** An effect on an enemy that does the raid no good: an absorb only keeps count of the caster's damage, to deal it again. */
+const helpsEnemy = (e: MwEffect) => !!e.hostile && (e.category === 'absorb' || (e.value > 0 && GOOD_FOR_ENEMY.has(e.category)))
+
+/** The effects with Vanguard's own categories. Only a cheaper cost is one, not a dearer. */
+const withCategories = (effects: MwEffect[]): MwEffect[] =>
+  effects.map((e) => {
+    const category = e.hostile || (e.auraName === 'MOD_POWER_COST_SCHOOL_PCT' && e.value >= 0) ? undefined : OWN_CATEGORIES[e.auraName]
+    return category ? { ...e, category } : e
+  })
+
 /** The effects of an aura that reach the raid or its enemies, of a kind that matters. */
 function reachingEffects(a: MwAura): MwEffect[] {
-  const useful = (e: MwEffect) => !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName) && !doesNothing(e)
+  const useful = (e: MwEffect) =>
+    e.target !== 'self' && e.target !== 'pet' && !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName) && !doesNothing(e) && !helpsEnemy(e)
+  const all = withCategories(a.effects)
   if (a.kind !== 'debuff' && a.targets.some((t) => FRIENDLY_REACH.has(t))) {
-    const effects = a.effects.filter((e) => !e.hostile && useful(e))
+    const effects = all.filter((e) => !e.hostile && useful(e))
     if (effects.length) return effects
   }
   if (a.kind !== 'buff' && a.targets.some((t) => HOSTILE_REACH.has(t))) {
-    return a.effects.filter((e) => e.hostile && useful(e))
+    return all.filter((e) => e.hostile && useful(e))
   }
   return []
 }

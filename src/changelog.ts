@@ -12,8 +12,21 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
-    headline: 'A tidier first page',
-    changes: ['With no raid plan yet, starting one and importing one now sit together in the middle of the page.'],
+    headline: 'Every buff and debuff has a description',
+    changes: [
+      'Buffs and debuffs that had no description now say what they do, and so do their tooltips.',
+      "Bonuses that only the caster or its pet gets no longer count for the raid. Protection From Light now counts as 3% damage reduction like the others, not 10%, and Eldritch Obelisk and Heroic Deeds are no longer listed.",
+      'Buffs that lower resource costs are now listed: Greater Etching of the Magi, Greater Resourceful Wuju and Greater Mark of Zeliek for the raid, Horn of Perseverance and Ancient of Lore for the party.',
+      'The debuff list is shorter: 19 that only help the player who casts them, or do nothing for the raid, are gone.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'A tidier plan bar and first page',
+    changes: [
+      'The import box is gone: open a plan link, or paste it in the address bar, and the plan is added to the menu, as on Masterwork and Hourglass.',
+      'With no raid plan yet, the button to start one sits in the middle of the page.',
+    ],
   },
   {
     date: '2026-12-22',

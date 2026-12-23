@@ -221,7 +221,7 @@ a {
   margin: auto;
 }
 
-/* With no plan yet: start one, or import one. */
+/* With no plan yet: start one, or open a link. */
 .panel.welcome {
   box-sizing: border-box;
   width: 100%;
@@ -243,34 +243,6 @@ a {
 .welcome .button-primary {
   padding: 10px 20px;
   font-size: 1.1rem;
-}
-
-/* The words between two lines. */
-.welcome-or {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 0.9em;
-}
-
-.welcome-or::before,
-.welcome-or::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid var(--border);
-}
-
-.welcome form {
-  align-self: stretch;
-}
-
-.welcome .plan-import {
-  min-width: 0;
-}
-
-.welcome .error-text {
-  flex-basis: 100%;
 }
 
 @media (max-width: 1200px) {
@@ -374,7 +346,7 @@ button:disabled {
 
 /* ---------- Plans ---------- */
 
-/* One row: the plan's controls, then the import box taking what's left. */
+/* One row: the plan's controls, then New plan at the far end. */
 .plan-bar {
   flex: none;
   display: flex;
@@ -383,8 +355,8 @@ button:disabled {
   gap: 8px 16px;
 }
 
-.plan-bar form {
-  flex: 1 1 360px;
+.plan-bar > .button-primary {
+  margin-left: auto;
 }
 
 .plan-row {
@@ -394,9 +366,22 @@ button:disabled {
   gap: 8px;
 }
 
-.plan-import {
-  flex: 1;
-  min-width: 240px;
+@media (max-width: 640px) {
+  .plan-bar .plan-row {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+  }
+
+  .plan-row select {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 40%;
+  }
+
+  .plan-row input {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 /* ---------- Support links, in a side box as in Masterwork ---------- */

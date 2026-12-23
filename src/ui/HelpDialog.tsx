@@ -59,7 +59,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             <strong>New plan</strong> starts an empty raid. Plans are saved in this browser; switch between them from the menu and
             rename one in the box beside it.
           </li>
-          <li>The link button copies a link to the plan. Whoever opens it, or pastes it in the import box, gets their own copy.</li>
+          <li>The link button copies a link to the plan. Whoever opens it, or pastes it in the address bar, gets their own copy in the menu.</li>
           <li>The bin deletes the plan. Only its link can bring it back.</li>
         </ul>
       </section>

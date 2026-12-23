@@ -21,7 +21,7 @@ Vanguard shows which buffs a raid composition brings, which are missing, and whi
 - **Plan while you browse.** Each spec in the palette shows how many buffs it would add, and hovering
   it marks the tiles it would fill.
 - **Keep and share plans.** Plans are saved in your browser. A plan's share link carries the whole
-  plan, so opening it (or pasting it into the import box) gives someone else the same raid.
+  plan, so opening it (or pasting it into the address bar) gives someone else the same raid.
 
 Live at [fourcourtjester.github.io/CoAC-Vanguard](https://fourcourtjester.github.io/CoAC-Vanguard/). A fan
 project for [Conquest of AzerothCore](https://coa-core.org/), not made or endorsed by Blizzard.

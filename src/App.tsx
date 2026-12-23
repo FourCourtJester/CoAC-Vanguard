@@ -6,17 +6,14 @@ import { Icon } from './ui/icons.tsx'
 import { TipLayer } from './ui/TipLayer.tsx'
 import { PlanBar } from './plan/PlanBar.tsx'
 import { Welcome } from './plan/Welcome.tsx'
-import { linkQuery, parsePlan } from './plan/link.ts'
+import { planFromLink } from './plan/link.ts'
 import type { Plan } from './plan/plan.ts'
 import { activePlan, loadStore, saveStore, upsertPlan, type PlanStore } from './plan/storage.ts'
 import { fitToData } from './raid/members.ts'
 import { Planner } from './raid/Planner.tsx'
 
 /** The plan in the page's address (a share link just opened), if it holds one. */
-function planInAddress(): Plan | undefined {
-  const params = linkQuery(window.location.hash)
-  return params && parsePlan(params)
-}
+const planInAddress = (): Plan | undefined => planFromLink(window.location.hash)
 
 /** Takes an imported plan out of the address, so a reload doesn't import it again. */
 function clearAddress(): void {

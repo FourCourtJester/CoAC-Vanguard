@@ -24,6 +24,8 @@ export interface Row {
   /** For a row of one kind of haste: the aura type it counts (see `HASTE_LABELS`). */
   hasteType?: string
   title: string
+  /** For a family titled by what most of its auras do: that category, whose effects give its value. */
+  category?: string
   /**
    * The primary stat a row of stat buffs raises ("Strength", or "All stats" for every one), when
    * all its auras raise the same one. It's also the title. These rows stack with each other.
@@ -98,6 +100,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   healingReduction: 'Healing reduction',
   regen: 'Regeneration',
   absorb: 'Absorb',
+  costReduction: 'Cost reduction',
+  damageShared: 'Damage shared',
 }
 
 /**
@@ -226,13 +230,14 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
     const stat = sameEffectGroups.flatMap((g) => data.groups[g]?.auraTypeNames ?? []).find((n) => STAT_LABELS[n])
     const tie = largestKeys.length === 1 ? auras.flatMap((a) => a.effects).find((e) => largestKey(e) === largestKeys[0]) : undefined
     const names = [...new Set(auras.map((a) => a.name))]
+    const category = !stat && !tie && auras.length > 1 ? dominantCategory(auras) : undefined
     const title = stat
       ? STAT_LABELS[stat]!
       : tie
         ? largestTitle(tie)
-        : auras.length === 1
+        : category === undefined
           ? auras[0]!.name
-          : (CATEGORY_LABELS[dominantCategory(auras)] ?? names[0]!)
+          : (CATEGORY_LABELS[category] ?? names[0]!)
     // A row of stat buffs is titled by its stat: Strength and Agility are different rows that stack.
     const attribute = title === CATEGORY_LABELS.stats ? sharedAttribute(auras) : undefined
     const scopes = new Set(auras.map(scopeOf))
@@ -243,6 +248,7 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
       sameEffectGroups,
       largestKeys,
       title: attribute ?? title,
+      ...(category && { category }),
       ...(attribute && { attribute }),
       detail: names.join(', '),
     }
@@ -337,10 +343,11 @@ export function isCooldown(aura: RaidAura, row: Row): boolean {
   return aura.effects.some((e) => e.auraName === 'MOD_HEALING_PCT' && e.value > 0 && row.largestKeys.includes(largestKey(e) ?? ''))
 }
 
-/** How much an aura gives in its row: its effects the row counts, else its largest. */
+/** How much an aura gives in its row: its effects the row counts, else those of the row's category, else its largest. */
 export function auraValue(aura: RaidAura, row: Row): number {
   const counted = aura.effects.filter((e) => counts(e, row))
-  const effects = counted.length ? counted : aura.effects
+  const ofCategory = counted.length ? counted : aura.effects.filter((e) => e.category === row.category)
+  const effects = ofCategory.length ? ofCategory : aura.effects
   return Math.max(0, ...effects.map((e) => Math.abs(e.value)))
 }
 

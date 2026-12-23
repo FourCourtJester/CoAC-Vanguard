@@ -1,6 +1,7 @@
 /** What a coverage row says about itself: its description and the auras that could fill it. */
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Coverage, RowCoverage } from './coverage.ts'
+import { effectText, isPercentType, namesEffect } from './effectText.ts'
 import { plainText, textColor } from './format.ts'
 import { ATTRIBUTES, auraValue, isCooldown, rowKind, type Row } from './rows.ts'
 
@@ -66,24 +67,55 @@ export function familyOptions(data: RaidFile, family: TrackFamily): FamilyOption
 /** Where a spell's text turns from what it does for the raid to the rest. */
 const TEXT_END = /\s+(?=Does not stack|In addition|Additionally|Players may only)/i
 
-/** An aura's text, up to where it stops being about the raid; undefined when it only repeats the name. */
-export function raidText(aura: RaidAura): string | undefined {
+/** The game's own text for an aura; undefined when it only repeats the name. */
+function gameText(aura: RaidAura): string | undefined {
   const text = aura.text && plainText(aura.text).trim()
-  if (!text || text === aura.name) return undefined
-  return text.split(TEXT_END)[0]!.trim()
+  return text && text !== aura.name ? text : undefined
+}
+
+/** An aura's text in full, for its tooltip: the game's, or what its effects do. */
+export const auraText = (aura: RaidAura): string | undefined => gameText(aura) ?? effectText(aura)
+
+/** Whether a text gives the value an aura has in a row. A value a script sets (0) can't be looked for. */
+function givesValue(text: string, aura: RaidAura, row: Row): boolean {
+  const value = auraValue(aura, row)
+  if (value === 0) return true
+  const effect = aura.effects.find((e) => Math.abs(e.value) === value)
+  // "Unable to critically strike", "cannot be healed": all of it, without the number.
+  if (value >= 100 && /unable|cannot|prevent|guaranteed/i.test(text)) return true
+  const percent = effect && isPercentType(effect.auraName) ? '%' : ''
+  return new RegExp(`(?<![\\d.])${String(value).replace('.', '\\.')}${percent}(?![\\d])`).test(text)
+}
+
+/**
+ * An aura's text for a row, up to where it stops being about the raid. What its effects do comes
+ * first when the game's text is about something else ("Deals Nature Damage", for a slow).
+ */
+export function raidText(aura: RaidAura, row: Row): string | undefined {
+  const text = gameText(aura)?.split(TEXT_END)[0]!.trim()
+  if (!text) return effectText(aura)
+  if (givesValue(text, aura, row) || namesEffect(text, aura)) return text
+  return [effectText(aura), text].filter(Boolean).join(' ')
 }
 
 /**
  * The row's description: the text of the aura that counts, or with none in the raid, of the
- * largest the row can have, cooldowns last. Auras whose text is just their name are passed over.
+ * largest the row can have, those that don't do what its title says and cooldowns last. Of equals,
+ * one the game has a full text for comes first.
  */
 export function rowDescription(rc: RowCoverage): string | undefined {
+  const { row } = rc
   const counting = rc.sources.find((s) => s.state === 'counts' && s.value === rc.best)?.aura
-  const bySize = [...rc.row.auras].sort(
-    (a, b) => Number(isCooldown(a, rc.row)) - Number(isCooldown(b, rc.row)) || auraValue(b, rc.row) - auraValue(a, rc.row),
+  const unclear = (a: RaidAura) => {
+    const text = gameText(a)
+    return Number(!text || !givesValue(text, a, row))
+  }
+  const offTitle = (a: RaidAura) => Number(row.category !== undefined && !a.effects.some((e) => e.category === row.category))
+  const bySize = [...row.auras].sort(
+    (a, b) => offTitle(a) - offTitle(b) || Number(isCooldown(a, row)) - Number(isCooldown(b, row)) || auraValue(b, row) - auraValue(a, row) || unclear(a) - unclear(b),
   )
   for (const aura of counting ? [counting, ...bySize] : bySize) {
-    const text = raidText(aura)
+    const text = raidText(aura, row)
     if (text) return text
   }
   return undefined

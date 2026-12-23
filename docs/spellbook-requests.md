@@ -6,7 +6,18 @@ release 2026-12-20+1 the data came from Masterwork, so the answers below were Ma
 
 ## Open
 
-Nothing at the moment.
+Vanguard works around all of these; none is urgent.
+
+- 99 of the auras Vanguard uses have a `text` that is only their name (Enraging Howl, say;
+  procs, mostly). `spells.json` has the client's aura tooltip for all but one, Psychic Suppression
+  (803746), in `toolTip`. With its values filled in it would do for `text`. Vanguard writes a sentence
+  from the effects instead.
+- Stand Against Darkness (707768): its 10% Holy damage done is on the enemy in the data, but the
+  tooltip reads as the caster's. The cut leaves it out.
+- Necessary Preparations (503920): the effects raise the enemy's chance to be hit by 3%, but the
+  tooltip is about the Venomancer's Wilt critting. Which is right?
+- Resource cost reductions (`MOD_POWER_COST_SCHOOL_PCT`) and shared damage (`SPLIT_DAMAGE_PCT`) have
+  category `other`. The cut gives them `costReduction` and `damageShared`.
 
 ## Answered in release 2026-12-22+1
 

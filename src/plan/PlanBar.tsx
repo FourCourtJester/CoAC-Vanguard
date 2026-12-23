@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Icon } from '../ui/icons.tsx'
-import { ImportForm } from './ImportForm.tsx'
 import { planLink } from './link.ts'
 import { NAME_MAX, newPlan } from './plan.ts'
 import { activePlan, removePlan, upsertPlan, type PlanStore } from './storage.ts'
 
-/** Choose, start, rename, share and delete plans, and import one from a link. */
+/** Choose, rename, share, delete and start plans. A share link opened in the browser adds its plan (`App.tsx`). */
 export function PlanBar({ store, onChange }: { store: PlanStore; onChange: (store: PlanStore) => void }) {
   const plan = activePlan(store)
   const [copied, setCopied] = useState(false)
@@ -75,11 +74,10 @@ export function PlanBar({ store, onChange }: { store: PlanStore; onChange: (stor
             </button>
           </>
         )}
-        <button type="button" className="button-primary" onClick={() => onChange(upsertPlan(store, newPlan()))}>
-          <Icon name="plus" /> New plan
-        </button>
       </div>
-      <ImportForm onImport={(shared) => onChange(upsertPlan(store, shared))} />
+      <button type="button" className="button-primary" onClick={() => onChange(upsertPlan(store, newPlan()))}>
+        <Icon name="plus" /> New plan
+      </button>
     </section>
   )
 }

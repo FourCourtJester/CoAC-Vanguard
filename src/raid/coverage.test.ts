@@ -344,7 +344,9 @@ describe('row text', () => {
     expect(rowDescription({ ...rc, best: 3, row: { ...rc.row, auras: [small, big] }, sources: [{ member: 0, aura: small, value: 3, state: 'counts', wasted: false }] })).toBe(
       'Raises crit by 3% within 40 yards.',
     )
-    expect(raidText(withText(data.auras[0]!, 'Big Crit'))).toBeUndefined()
+    // A text that's only the name says nothing, and one about something else leaves the crit out.
+    expect(raidText(withText(data.auras[0]!, 'Big Crit'), rc.row)).toBe('Critical strike chance increased by 5%.')
+    expect(raidText(withText(data.auras[0]!, 'Deals Nature Damage.'), rc.row)).toBe('Critical strike chance increased by 5%. Deals Nature Damage.')
     expect(splitNumbers('by 3% within 40 yards').filter((p) => p.number).map((p) => p.text)).toEqual(['3%', '40'])
   })
 })
