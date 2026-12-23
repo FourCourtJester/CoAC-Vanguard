@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../ui/icons.tsx'
-import { planFromLink, planLink } from './link.ts'
+import { ImportForm } from './ImportForm.tsx'
+import { planLink } from './link.ts'
 import { NAME_MAX, newPlan } from './plan.ts'
 import { activePlan, removePlan, upsertPlan, type PlanStore } from './storage.ts'
 
@@ -8,8 +9,6 @@ import { activePlan, removePlan, upsertPlan, type PlanStore } from './storage.ts
 export function PlanBar({ store, onChange }: { store: PlanStore; onChange: (store: PlanStore) => void }) {
   const plan = activePlan(store)
   const [copied, setCopied] = useState(false)
-  const [pasted, setPasted] = useState('')
-  const [importError, setImportError] = useState(false)
 
   const copyLink = async () => {
     if (!plan) return
@@ -21,17 +20,6 @@ export function PlanBar({ store, onChange }: { store: PlanStore; onChange: (stor
     } catch {
       window.prompt('Copy this link to share the plan:', link)
     }
-  }
-
-  const importLink = () => {
-    const shared = planFromLink(pasted)
-    if (!shared) {
-      setImportError(true)
-      return
-    }
-    onChange(upsertPlan(store, shared))
-    setPasted('')
-    setImportError(false)
   }
 
   return (
@@ -91,32 +79,7 @@ export function PlanBar({ store, onChange }: { store: PlanStore; onChange: (stor
           <Icon name="plus" /> New plan
         </button>
       </div>
-      <form
-        className="plan-row"
-        onSubmit={(e) => {
-          e.preventDefault()
-          importLink()
-        }}
-      >
-        <input
-          className="plan-import"
-          aria-label="Plan link to import"
-          placeholder="Paste a plan link to import it"
-          value={pasted}
-          onChange={(e) => {
-            setPasted(e.target.value)
-            setImportError(false)
-          }}
-        />
-        <button type="submit" disabled={!pasted.trim()}>
-          Import
-        </button>
-        {importError && (
-          <span className="error-text" role="alert">
-            That link holds no plan.
-          </span>
-        )}
-      </form>
+      <ImportForm onImport={(shared) => onChange(upsertPlan(store, shared))} />
     </section>
   )
 }

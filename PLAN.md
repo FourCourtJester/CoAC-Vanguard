@@ -53,7 +53,9 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The raid is 8 groups of 5. Members are class representations, not players: a class and, once
   chosen, its spec. No player names. A class with no spec yet counts only what every spec of the
   class brings.
-- Several plans per browser, switched from the plan bar (one per raid night, say).
+- Several plans per browser, switched from the plan bar (one per raid night, say). With no plan, the
+  page is a single card in the middle, with a button to start one and a box to import one: no plan
+  bar and no support box (`src/plan/Welcome.tsx`).
 
 **The page**
 

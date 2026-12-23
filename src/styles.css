@@ -215,11 +215,62 @@ a {
   gap: 16px;
 }
 
-.app-status {
+/* In the middle of the page under the header: the loading and error messages, and the first page. */
+.app-status,
+.welcome {
+  margin: auto;
+}
+
+/* With no plan yet: start one, or import one. */
+.panel.welcome {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(20px, 6vw, 40px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 480px;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.panel.welcome h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.welcome .button-primary {
+  padding: 10px 20px;
+  font-size: 1.1rem;
+}
+
+/* The words between two lines. */
+.welcome-or {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9em;
+}
+
+.welcome-or::before,
+.welcome-or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+
+.welcome form {
+  align-self: stretch;
+}
+
+.welcome .plan-import {
+  min-width: 0;
+}
+
+.welcome .error-text {
+  flex-basis: 100%;
 }
 
 @media (max-width: 1200px) {

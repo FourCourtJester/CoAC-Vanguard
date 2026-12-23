@@ -11,6 +11,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-23',
+    headline: 'A tidier first page',
+    changes: ['With no raid plan yet, starting one and importing one now sit together in the middle of the page.'],
+  },
+  {
     date: '2026-12-22',
     headline: 'Works with page translation',
     changes: ["With the page translated by Google Translate, the raid count, buff counts and member details now keep up as you change the raid. Before, they could show old numbers or the wrong player."],

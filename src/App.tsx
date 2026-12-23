@@ -3,9 +3,9 @@ import { useRaidData } from './data/raidData.ts'
 import { COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES, siteLogoUrl } from './data/links.ts'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
-import { SupportBox } from './ui/SupportBox.tsx'
 import { TipLayer } from './ui/TipLayer.tsx'
 import { PlanBar } from './plan/PlanBar.tsx'
+import { Welcome } from './plan/Welcome.tsx'
 import { linkQuery, parsePlan } from './plan/link.ts'
 import type { Plan } from './plan/plan.ts'
 import { activePlan, loadStore, saveStore, upsertPlan, type PlanStore } from './plan/storage.ts'
@@ -106,24 +106,20 @@ export function App() {
       </header>
       {help && <HelpDialog onClose={() => setHelp(false)} />}
       <main className="app-main">
-        <PlanBar store={store} onChange={setStore} />
-        {plan && raidData.status === 'ready' ? (
+        {plan && <PlanBar store={store} onChange={setStore} />}
+        {!plan ? (
+          <Welcome onPlan={(p) => setStore((s) => upsertPlan(s, p))} />
+        ) : raidData.status === 'ready' ? (
           <Planner key={plan.id} data={raidData.data} plan={fitted ?? plan} onChange={(p) => setStore((s) => upsertPlan(s, p))} />
         ) : (
           <div className="app-status">
-            {!plan ? (
-              <section className="panel">
-                <h2>No raid plans yet</h2>
-                <p className="muted">Start a new plan, or paste a plan link someone shared with you.</p>
-              </section>
-            ) : raidData.status === 'error' ? (
+            {raidData.status === 'error' ? (
               <p className="error-text" role="alert">
                 Couldn't load the class data ({raidData.message}). Reload to try again.
               </p>
             ) : (
               <p className="muted">Loading the class data…</p>
             )}
-            <SupportBox />
           </div>
         )}
       </main>
