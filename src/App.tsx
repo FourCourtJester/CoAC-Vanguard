@@ -58,9 +58,6 @@ export function App() {
             Vanguard<span className="app-title-rest"> Raid Planner</span>
           </span>
         </a>
-        <span className="alpha-badge" data-tip="An early version: expect gaps, and please report what looks wrong.">
-          Alpha
-        </span>
         <div className="app-header-end">
           {raidData.status === 'ready' && (
             <span className="app-data" data-tip={`Spellbook data ${raidData.data.dataVersion}`}>

@@ -2,7 +2,8 @@
 
 A raid planner for Conquest of AzerothCore (CoAC). It's the companion to the
 [Masterwork gear planner](https://github.com/FourCourtJester/CoAC-Masterwork) and the
-[Hourglass sim](https://github.com/FourCourtJester/CoAC-Hourglass). Alpha; see [PLAN.md](PLAN.md).
+[Hourglass sim](https://github.com/FourCourtJester/CoAC-Hourglass). [PLAN.md](PLAN.md) has
+the design.
 
 CoAC has 21 classes and 70 specs, and many of their buffs and debuffs overlap or can't be stacked.
 Vanguard shows which buffs a raid composition brings, which are missing, and which are wasted.

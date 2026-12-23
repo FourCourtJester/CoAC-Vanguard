@@ -92,17 +92,6 @@ a {
   height: 26px;
 }
 
-.alpha-badge {
-  padding: 1px 8px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  color: var(--accent);
-  font-size: 0.75em;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 .app-header {
   flex: none;
 }

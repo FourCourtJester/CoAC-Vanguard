@@ -106,7 +106,7 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The top bar, the help dialog's About section and the support box follow the spec all three sites
   share (Masterwork's docs/site-chrome.md; the Masterwork session keeps it and passes changes on).
   Left: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`,
-  `apple-touch-icon.png`), the title in gold and the Alpha badge. Right: the Spellbook data version,
+  `apple-touch-icon.png`), the title in gold. Right: the Spellbook data version,
   a divider, Masterwork's and Hourglass's logos (from Spellbook's `sites/`), a
   divider, then help, CoAC's crest linking to its site, and GitHub. At 640px and under the data
   version and "Raid Planner" go; at 400px and under the logos, dividers, crest and GitHub go too.
@@ -221,13 +221,14 @@ All agreed, and built in the alpha; to be iterated on from there.
 
 1. **Skeleton.** Repo, license, deploy and build. Done.
 2. **Roster.** The palette, the groups and the side panel: placing, moving and removing members.
-   Done (alpha).
+   Done.
 3. **Buff model.** Which buffs each class and spec provides, party or raid, their exclusive groups,
-   the optional picks and the support track. Done (alpha), with the gaps in
+   the optional picks and the support track. Done, with the gaps in
    [docs/spellbook-requests.md](docs/spellbook-requests.md).
-4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks. Done
-   (alpha).
-5. **Alpha feedback.** Iterate on the layout and the rules from use, and pick up the data's fixes.
+4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks. Done.
+5. **Alpha feedback.** The layout and the rules, reworked from use. Done: out of alpha on
+   2026-12-23. The header carries no version number, as on the other sites.
+6. **Upkeep.** Pick up the data's fixes and players' feedback, such as whether party buffs matter.
 
 ## Open questions
 

@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    headline: 'Vanguard is out of alpha',
+    changes: [
+      'The planner now covers what it set out to: the buffs, debuffs, support tracks and talents of all 21 classes. The Alpha badge is gone.',
+      "It still goes by the game's data, so if something looks different in game, please tell us with Report a problem.",
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'Talents that make buffs stronger',
     changes: [
       "Talents that strengthen a buff or debuff now count, for every class: a Sun Cleric with Devotee gives 12% to all stats, not 10%. They're on from the start; click a member to turn one off.",
