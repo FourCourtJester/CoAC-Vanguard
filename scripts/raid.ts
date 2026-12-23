@@ -92,6 +92,7 @@ interface MwAura {
   target: AuraTarget
   targets: AuraTarget[]
   duration?: number
+  maxStacks?: number | null
   stacksFromSeveralCasters: boolean
   groups?: number[]
   providers: { classId: number; specs?: number[]; talent?: number; via: string }[]
@@ -242,6 +243,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       target: a.target,
       targets: a.targets,
       ...(a.duration !== undefined && { duration: a.duration }),
+      ...((a.maxStacks ?? 1) > 1 && { maxStacks: a.maxStacks! }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
       ...(a.groups?.length && { groups: a.groups }),
       providers: a.providers.map((p) => ({

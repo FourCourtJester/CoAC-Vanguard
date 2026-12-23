@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { RaidFile, SpecRole } from '../data/raidFile.ts'
 import { GROUP_COUNT, GROUP_SIZE, type Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
@@ -13,6 +13,8 @@ import { groupsOf } from './members.ts'
 export interface RaidGridProps {
   data: RaidFile
   plan: Plan
+  /** The plan's name and controls: the panel's heading. */
+  planBar: ReactNode
   coverage: Coverage
   selected?: number
   armed: boolean
@@ -22,7 +24,7 @@ export interface RaidGridProps {
 }
 
 /** The raid's 8 groups of 5. */
-export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, onDrop }: RaidGridProps) {
+export function RaidGrid({ data, plan, planBar, coverage, selected, armed, onSlotClick, onDrop }: RaidGridProps) {
   const groups = groupsOf(plan)
   const [over, setOver] = useState<string>()
   const roleCount = (role: SpecRole) => plan.members.filter((m) => roleOf(data, m) === role).length
@@ -36,12 +38,12 @@ export function RaidGrid({ data, plan, coverage, selected, armed, onSlotClick, o
     <section className="raid panel" aria-label="Raid groups">
       <PanelVideo />
       <div className="raid-head">
-        <h2 className="panel-title">Raid</h2>
-        <span className="raid-count">
-          <strong>{plan.members.length}</strong> / {GROUP_COUNT * GROUP_SIZE}
-        </span>
-        {armed && <span className="muted small">Click an empty slot to place.</span>}
+        {planBar}
+        {armed && <span className="raid-hint muted small">Click an empty slot to place.</span>}
         <span className="raid-roles">
+          <span className="raid-count">
+            <strong>{plan.members.length}</strong> / {GROUP_COUNT * GROUP_SIZE}
+          </span>
           {ROLES.map((role) => {
             const n = roleCount(role)
             const short = role === 'support' && n < 2

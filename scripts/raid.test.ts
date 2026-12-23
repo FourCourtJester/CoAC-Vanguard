@@ -70,6 +70,12 @@ describe('cutRaid', () => {
     expect(auras.map((a) => a.name)).toEqual(['Glaive'])
   })
 
+  it('keeps how many times an aura stacks, when it does', () => {
+    const crit = [effect('MOD_CRIT_PCT', 3, 'crit')]
+    const auras = cut(buff(17, 'Stacks', crit, { maxStacks: 5 }), buff(18, 'Once', crit, { maxStacks: 1 }), buff(19, 'None', crit))
+    expect(auras.map((a) => a.maxStacks)).toEqual([5, undefined, undefined])
+  })
+
   it('tidies names, and drops the placeholder text', () => {
     const [a] = cut(buff(5, 'Standard ', [effect('MOD_CRIT_PCT', 3, 'crit')], { text: 'If you are reading this you need to update via the launcher.' }))
     expect(a!.name).toBe('Standard')

@@ -11,7 +11,7 @@ Vanguard shows which buffs a raid composition brings, which are missing, and whi
   a spec into a slot, or click a spec and then a slot. A member can be a class with no spec yet.
 - **See the coverage.** The strip under the raid lights up each support track family and each raid
   stat once it's covered, and turns amber when a source is wasted. Click a tile for who brings it.
-  The side panel lists the other raid buffs, party buffs and debuffs, each with its value, the classes
+  The side panel lists the other raid buffs, debuffs and party buffs, each with its value, the classes
   that bring it, and every class that could fill it. Debuffs are grouped by what they do to the boss.
 - **Tune each member.** Select a member to move it between groups, switch off optional talents, pick
   either-or talents, and choose a support spec's track options (Vanguard picks the best ones until you

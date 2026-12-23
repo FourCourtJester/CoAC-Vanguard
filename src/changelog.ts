@@ -12,6 +12,23 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    headline: 'More room for the raid',
+    changes: [
+      "The plan's name is now the raid panel's title: click it to rename the plan. The menu of plans, the link, the bin and New plan sit beside it.",
+      'Without a row of their own above, the classes, raid and coverage panels are all taller.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'Debuffs at full stacks',
+    changes: [
+      "A debuff that stacks now counts at its full stacks even when its text doesn't say so: Bioerosion lowers armor by 20%, not 4%.",
+      'Drown and Mind Melt were counted too high, by stacks of something else they do.',
+      'The Debuffs tab now comes second, before Party.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'Debuffs grouped by what they do',
     changes: [
       'The Debuffs tab now has a line for each thing a debuff does to the boss, such as Armor or Magic damage taken, instead of one for each of the 130 or so debuffs. Those that make the raid hit harder come first, then those that weaken the boss.',

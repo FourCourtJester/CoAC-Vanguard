@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import { GROUP_COUNT, type Plan } from '../plan/plan.ts'
 import { coverageOf, gains, isGroupedDebuff, rowsOf, type Coverage } from './coverage.ts'
@@ -57,7 +57,15 @@ function providersOf(data: RaidFile, rowKey: string): Set<string> {
   return keys
 }
 
-export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; onChange: (plan: Plan) => void }) {
+export interface PlannerProps {
+  data: RaidFile
+  plan: Plan
+  /** The plan's name and controls, for the raid panel's heading. */
+  planBar: ReactNode
+  onChange: (plan: Plan) => void
+}
+
+export function Planner({ data, plan, planBar, onChange }: PlannerProps) {
   const [selected, setSelected] = useState<number>()
   const [armed, setArmed] = useState<Pick>()
   const [previewPick, setPreviewPick] = useState<Pick>()
@@ -142,6 +150,7 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
       <RaidGrid
         data={data}
         plan={plan}
+        planBar={planBar}
         coverage={coverage}
         selected={selected}
         armed={armed !== undefined}

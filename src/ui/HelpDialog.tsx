@@ -56,8 +56,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         <h3>Plans</h3>
         <ul>
           <li>
-            <strong>New plan</strong> starts an empty raid. Plans are saved in this browser; switch between them from the menu and
-            rename one in the box beside it.
+            <strong>New plan</strong> starts an empty raid. Plans are saved in this browser; switch between them from the arrow
+            beside the plan's name, and click the name to rename the plan.
           </li>
           <li>The link button copies a link to the plan. Whoever opens it, or pastes it in the address bar, gets their own copy in the menu.</li>
           <li>The bin deletes the plan. Only its link can bring it back.</li>
@@ -109,12 +109,13 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             and stays dark while it&rsquo;s missing. Click one for its details on the right.
           </li>
           <li>
-            The panel on the right lists the rest: the raid&rsquo;s other buffs, party buffs and debuffs. Each says what it does,
+            The panel on the right lists the rest: the raid&rsquo;s other buffs, debuffs and party buffs. Each says what it does,
             then every aura that could bring it, coloured by class (hover one for the class).
           </li>
           <li>
             <strong>Debuffs</strong> are grouped by what they do to the boss: first those that make the raid hit harder, then
-            those that weaken the boss. Click one for every debuff that does it. Vanguard doesn&rsquo;t know whether two
+            those that weaken the boss. Click one for every debuff that does it. Amounts are
+            at full stacks. Vanguard doesn&rsquo;t know whether two
             different debuffs of a kind add up, so it never marks one as wasted.
           </li>
           <li>

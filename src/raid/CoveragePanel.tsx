@@ -31,8 +31,8 @@ export interface CoveragePanelProps {
 
 const TABS: { scope: RowScope; label: string }[] = [
   { scope: 'raid', label: 'Raid' },
-  { scope: 'party', label: 'Party' },
   { scope: 'enemy', label: 'Debuffs' },
+  { scope: 'party', label: 'Party' },
 ]
 
 type Filter = 'all' | 'missing' | 'have'

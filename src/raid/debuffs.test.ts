@@ -27,7 +27,7 @@ const kind = (id: string) => DEBUFF_KINDS.find((k) => k.id === id)!
 const ids = (a: RaidAura) => debuffKindsOf(a).map((k) => k.id)
 
 const might = debuff(1, 'Might', [effect('MOD_RESISTANCE_PCT', 1, -15)], { duration: 10_000 })
-const sunder = debuff(2, 'Break', [effect('MOD_RESISTANCE_PCT', 1, -4)], { duration: 30_000, text: 'Reduces armor by 4% for 30 sec, stacking 5 times.', providers: [{ classId: 2, via: 'class' }] })
+const sunder = debuff(2, 'Break', [effect('MOD_RESISTANCE_PCT', 1, -4)], { duration: 30_000, maxStacks: 5, text: 'Break', providers: [{ classId: 2, via: 'class' }] })
 
 describe('debuff kinds', () => {
   it('counts a debuff in every kind it has an effect of', () => {
@@ -50,6 +50,9 @@ describe('debuff kinds', () => {
   it('takes amounts fully stacked, no more than all of it, and none for a script', () => {
     expect(debuffAmount(kind('armor'), sunder)).toBe(20)
     expect(debuffAmount(kind('hitChance'), debuff(10, 'Dust', [effect('MOD_HIT_CHANCE', 0, -1000)]))).toBe(100)
+    // A text's count can be of something else the spell does.
+    const drown = debuff(13, 'Drown', [effect('MOD_HEALING_PCT', 127, -20)], { text: 'Their damage taken from this effect rises, stacking up to 8 times.' })
+    expect(debuffAmount(kind('healing'), drown)).toBe(20)
     const melt = debuffAmount(kind('armor'), debuff(11, 'Melt', [effect('MOD_RESISTANCE_PCT', 1, 1)]))
     expect(melt).toBe(0)
     expect(debuffValue(kind('armor'), melt!)).toBe('')

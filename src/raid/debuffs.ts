@@ -57,12 +57,6 @@ export const DEBUFF_KINDS: DebuffKind[] = [
   { id: 'healing', half: 'weaker', title: 'Healing received', hint: 'The boss heals for less.', percent: true, is: ofType('MOD_HEALING_PCT', 'ASCENSION_MOD_HEALING_RECEIVED_PCT') },
 ]
 
-/** How many times an aura stacks, where its text says so. */
-function stacksOf(aura: RaidAura): number {
-  const n = /\bstack(?:s|ing)?(?: up to)? (\d+) times/i.exec(plainText(aura.text ?? ''))?.[1]
-  return n ? Number(n) : 1
-}
-
 /**
  * How much of a kind an aura gives, fully stacked: 0 when it does but a script sets how much (the
  * data then has 0, or 1 the wrong way), undefined when it doesn't, or it helps the boss.
@@ -70,7 +64,7 @@ function stacksOf(aura: RaidAura): number {
 export function debuffAmount(kind: DebuffKind, aura: RaidAura): number | undefined {
   const amounts = aura.effects.flatMap((e) => {
     if (!e.hostile || !kind.is(e)) return []
-    if (e.value !== 0 && e.value > 0 === (kind.up ?? false)) return [Math.abs(e.value) * stacksOf(aura)]
+    if (e.value !== 0 && e.value > 0 === (kind.up ?? false)) return [Math.abs(e.value) * (aura.maxStacks ?? 1)]
     return Math.abs(e.value) <= 1 ? [0] : []
   })
   if (!amounts.length) return undefined
@@ -133,7 +127,7 @@ export const debuffTime = (aura: RaidAura) => (aura.duration !== undefined && au
 export function debuffText(aura: RaidAura): string {
   const effects = effectText(aura)
   if (!effects) return plainText(aura.text ?? aura.name)
-  const stacks = stacksOf(aura)
+  const stacks = aura.maxStacks ?? 1
   const lasts = debuffTime(aura)
   return [effects, stacks > 1 && `Stacks ${stacks} times.`, lasts && `Lasts ${lasts}.`].filter(Boolean).join(' ')
 }

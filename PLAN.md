@@ -54,9 +54,9 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The raid is 8 groups of 5. Members are class representations, not players: a class and, once
   chosen, its spec. No player names. A class with no spec yet counts only what every spec of the
   class brings.
-- Several plans per browser, switched from the plan bar (one per raid night, say). With no plan, the
-  page is a single card in the middle, with a button to start one and a line on shared links: no plan
-  bar and no support box (`src/plan/Welcome.tsx`).
+- Several plans per browser, switched from the menu beside the plan's name (one per raid night, say).
+  With no plan, the page is a single card in the middle, with a button to start one and a line on
+  shared links, and no support box (`src/plan/Welcome.tsx`).
 
 **The page**
 
@@ -118,8 +118,9 @@ All agreed, and built in the alpha; to be iterated on from there.
 - One page, no routing: the address is used only for share links.
 - A full-screen app, as Masterwork is: the page never scrolls, and each panel scrolls inside
   itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
-  measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
-  16px apart, at most 1680px wide. The raid's slots share the panel's height. Under the palette,
+  measures: a 48px header, then 300px columns either side of the raid, 16px apart, at most 1680px
+  wide. The plan has no row of its own, so the panels get the height: its name is the raid panel's
+  title (click it to rename), beside its menu, share, delete and New plan (`src/plan/PlanBar.tsx`). The raid's slots share the panel's height. Under the palette,
   as under Masterwork's left column and in one row with the coverage strip, are two side boxes: the
   changelog's latest entry (click it for them all; `src/changelog.ts`, an entry for each change
   players would notice) and the support links. Smaller screens come after;
@@ -154,14 +155,15 @@ All agreed, and built in the alpha; to be iterated on from there.
   auras of 5 to 60 seconds are cooldowns: listed with who brings them, but they don't cover the row
   or waste a lasting buff, and with nothing else the tile reads "Cooldown". Other rows' short
   buffs are kept up in a fight, so this is for Healing taken alone.
-  Party rows are judged per group. Raid buffs, party buffs and
-  debuffs on the enemy each have a tab.
+  Party rows are judged per group. Raid buffs, debuffs on the
+  enemy and party buffs each have a tab, in that order.
 - Debuffs are listed by what they do, not one by one (`src/raid/debuffs.ts`): 17 kinds, those that
   raise the raid's damage first (armor, damage taken, resistances, crit and hit taken), then those
   that weaken the boss (attack power, speeds, hit, crit, damage, stats, healing). A debuff with
   several effects is in several kinds, and a few that fit none are listed after them. Each line is
   there or missing, never wasted: the data doesn't say whether two different debuffs of a kind add
-  up. Amounts are fully stacked and shown with how long they last, since some of the largest last 5
+  up. Amounts are fully stacked, by Spellbook's `maxStacks` (a text often leaves the count out, or
+  gives another effect's), and shown with how long they last, since some of the largest last 5
   seconds. Opening a line lists every debuff of the kind. Gains and previews count kinds too, so a
   spec's number is what the raid lacks, not how many debuffs the spec has. Buffs matter more to a
   raid than debuffs, so the strip has no tile for them.

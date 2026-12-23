@@ -103,11 +103,16 @@ export function App() {
       </header>
       {help && <HelpDialog onClose={() => setHelp(false)} />}
       <main className="app-main">
-        {plan && <PlanBar store={store} onChange={setStore} />}
         {!plan ? (
           <Welcome onPlan={(p) => setStore((s) => upsertPlan(s, p))} />
         ) : raidData.status === 'ready' ? (
-          <Planner key={plan.id} data={raidData.data} plan={fitted ?? plan} onChange={(p) => setStore((s) => upsertPlan(s, p))} />
+          <Planner
+            key={plan.id}
+            data={raidData.data}
+            plan={fitted ?? plan}
+            planBar={<PlanBar store={store} plan={plan} onChange={setStore} />}
+            onChange={(p) => setStore((s) => upsertPlan(s, p))}
+          />
         ) : (
           <div className="app-status">
             {raidData.status === 'error' ? (

@@ -139,6 +139,8 @@ export interface RaidAura {
   target: AuraTarget
   targets: AuraTarget[]
   duration?: number
+  /** The most stacks it builds to; missing when it doesn't stack. The effects' values are for one. */
+  maxStacks?: number
   stacksFromSeveralCasters: boolean
   groups?: number[]
   providers: RaidProvider[]
