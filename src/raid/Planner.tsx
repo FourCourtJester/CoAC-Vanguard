@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import { GROUP_COUNT, type Plan } from '../plan/plan.ts'
-import { coverageOf, gains, rowsOf, type Coverage } from './coverage.ts'
+import { coverageOf, gains, isGroupedDebuff, rowsOf, type Coverage } from './coverage.ts'
 import { CoveragePanel, type Preview } from './CoveragePanel.tsx'
+import { debuffAuras } from './debuffs.ts'
 import type { Drag } from './dnd.ts'
 import { pickName, type Pick } from './labels.ts'
 import { MemberPanel } from './MemberPanel.tsx'
@@ -33,7 +34,7 @@ function withPick(data: RaidFile, plan: Plan, pick: Pick): { coverage: Coverage;
   return added && { coverage: coverageOf(data, added.plan), index: added.index }
 }
 
-/** The palette entries that bring any aura of a row (of every base stat row, for Base stats), or for a family's key, an option of it. */
+/** The palette entries that bring any aura of a row (of every base stat row, for Base stats) or of a kind of debuff, or for a family's key, an option of it. */
 function providersOf(data: RaidFile, rowKey: string): Set<string> {
   const keys = new Set<string>()
   if (rowKey.startsWith('family:')) {
@@ -43,7 +44,7 @@ function providersOf(data: RaidFile, rowKey: string): Set<string> {
     return keys
   }
   const rows = rowsOf(data).rows.filter((r) => (rowKey === ATTRIBUTES_KEY ? isAttributeRow(r) : r.key === rowKey))
-  for (const a of rows.flatMap((r) => r.auras))
+  for (const a of [...rows.flatMap((r) => r.auras), ...debuffAuras(data.auras, rowKey)])
     for (const p of a.providers) {
       const talent = p.talent !== undefined ? data.talents[p.talent] : undefined
       const specs = p.specs ?? (talent?.spec !== undefined ? [talent.spec] : undefined)
@@ -80,7 +81,8 @@ export function Planner({ data, plan, onChange }: { data: RaidFile; plan: Plan; 
     if (!after) return undefined
     const adds = new Set(gains(coverage, after.coverage))
     const doubles = new Set(
-      after.coverage.rows.filter((r) => !adds.has(r.row.key) && r.sources.some((s) => s.member === after.index && s.wasted)).map((r) => r.row.key),
+      // Whether a second debuff of a kind adds up isn't known, so none is said to double.
+      after.coverage.rows.filter((r) => !adds.has(r.row.key) && !isGroupedDebuff(r.row) && r.sources.some((s) => s.member === after.index && s.wasted)).map((r) => r.row.key),
     )
     return { name: pickName(data, previewPick), adds, doubles }
   }, [data, plan, coverage, previewPick])

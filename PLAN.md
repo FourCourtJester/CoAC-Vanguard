@@ -156,6 +156,15 @@ All agreed, and built in the alpha; to be iterated on from there.
   buffs are kept up in a fight, so this is for Healing taken alone.
   Party rows are judged per group. Raid buffs, party buffs and
   debuffs on the enemy each have a tab.
+- Debuffs are listed by what they do, not one by one (`src/raid/debuffs.ts`): 17 kinds, those that
+  raise the raid's damage first (armor, damage taken, resistances, crit and hit taken), then those
+  that weaken the boss (attack power, speeds, hit, crit, damage, stats, healing). A debuff with
+  several effects is in several kinds, and a few that fit none are listed after them. Each line is
+  there or missing, never wasted: the data doesn't say whether two different debuffs of a kind add
+  up. Amounts are fully stacked and shown with how long they last, since some of the largest last 5
+  seconds. Opening a line lists every debuff of the kind. Gains and previews count kinds too, so a
+  spec's number is what the raid lacks, not how many debuffs the spec has. Buffs matter more to a
+  raid than debuffs, so the strip has no tile for them.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
 - Each member's buffs are editable in the side panel, by their rule: what the spec always brings is

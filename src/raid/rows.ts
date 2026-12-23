@@ -107,11 +107,12 @@ export const CATEGORY_LABELS: Record<string, string> = {
 /**
  * The effects the server takes only the largest of on a unit: the same aura type, for some types
  * of each misc value or school mask too, and of the same sign. A school mask is matched whole, so
- * two auras with overlapping masks (fire, and every school) keep rows of their own.
+ * two auras with overlapping masks (fire, and every school) keep rows of their own. An effect on the
+ * enemy never competes with one on an ally.
  */
 export function largestKey(e: RaidEffect): string | undefined {
   if (!e.largestOnly) return undefined
-  return `L${e.aura}|${e.largestOnly === 'type' ? '' : e.misc}|${e.value < 0 ? '-' : '+'}`
+  return `L${e.aura}|${e.largestOnly === 'type' ? '' : e.misc}|${e.value < 0 ? '-' : '+'}${e.hostile ? '|enemy' : ''}`
 }
 
 /** Row titles for largest-only aura types, by sign. */

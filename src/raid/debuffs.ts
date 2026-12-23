@@ -1,0 +1,168 @@
+/**
+ * Debuffs on the boss, by what they do. Some 130 debuffs come down to a few effects (armor, magic
+ * damage taken, attack speed and so on), so the side panel lists the effects. An effect is there or
+ * it isn't: the data doesn't say whether two different debuffs of one effect add up, so a second
+ * one is never called wasted here.
+ */
+import type { RaidAura, RaidEffect } from '../data/raidFile.ts'
+import { effectText } from './effectText.ts'
+import { formatTime, plainText } from './format.ts'
+
+/** The halves of the list, the one a raid cares for most first. */
+export type DebuffHalf = 'damage' | 'weaker'
+
+export interface DebuffKind {
+  id: string
+  half: DebuffHalf
+  title: string
+  /** What it's good for, shown while the raid has none. */
+  hint: string
+  /** Its values are percentages. */
+  percent: boolean
+  /** Whether an effect is of this kind, whatever its size. */
+  is: (e: RaidEffect) => boolean
+  /** More is worse for the boss (damage taken); for the rest, less is (armor). */
+  up?: true
+}
+
+const PHYSICAL = 1
+const MAGIC = 126
+const BLEED = 15
+
+const ofType =
+  (...types: string[]) =>
+  (e: RaidEffect) =>
+    types.includes(e.auraName)
+
+/** Damage taken, of every school in a mask. One school's alone (Nature, say) is no kind of its own. */
+const taken = (mask: number) => (e: RaidEffect) => e.auraName === 'MOD_DAMAGE_PERCENT_TAKEN' && (e.misc & mask) === mask
+
+export const DEBUFF_KINDS: DebuffKind[] = [
+  { id: 'armor', half: 'damage', title: 'Armor', hint: 'Physical attacks hit harder.', percent: true, is: (e) => e.auraName === 'MOD_RESISTANCE_PCT' && (e.misc & PHYSICAL) !== 0 },
+  { id: 'magicTaken', half: 'damage', title: 'Magic damage taken', hint: 'Every school of magic hits harder.', percent: true, up: true, is: taken(MAGIC) },
+  { id: 'physicalTaken', half: 'damage', title: 'Physical damage taken', hint: 'Physical attacks hit harder.', percent: true, up: true, is: taken(PHYSICAL) },
+  { id: 'bleedTaken', half: 'damage', title: 'Bleed damage taken', hint: 'Bleeds hit harder.', percent: true, up: true, is: (e) => e.auraName === 'MOD_MECHANIC_DAMAGE_TAKEN_PERCENT' && e.misc === BLEED },
+  { id: 'resistances', half: 'damage', title: 'Resistances', hint: 'The boss resists less magic.', percent: false, is: (e) => e.auraName === 'MOD_RESISTANCE' && (e.misc & MAGIC) === MAGIC },
+  { id: 'critTaken', half: 'damage', title: 'Crit taken', hint: 'Every attack crits more often.', percent: true, up: true, is: (e) => e.auraName === 'MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE' && e.misc !== MAGIC },
+  { id: 'spellCritTaken', half: 'damage', title: 'Spell crit taken', hint: 'Spells crit more often.', percent: true, up: true, is: ofType('MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE', 'MOD_ATTACKER_SPELL_CRIT_CHANCE') },
+  { id: 'spellHitTaken', half: 'damage', title: 'Spell hit taken', hint: 'Spells miss less often.', percent: true, up: true, is: ofType('MOD_ATTACKER_SPELL_HIT_CHANCE') },
+  { id: 'hitTaken', half: 'damage', title: 'Melee and ranged hit taken', hint: 'Melee and ranged attacks miss less often.', percent: true, up: true, is: ofType('MOD_ATTACKER_MELEE_HIT_CHANCE', 'MOD_ATTACKER_RANGED_HIT_CHANCE') },
+  { id: 'attackPower', half: 'weaker', title: 'Attack power', hint: 'The boss hits tanks for less.', percent: false, is: ofType('ASCENSION_MOD_ATTACK_POWER_FLAT', 'MOD_ATTACK_POWER') },
+  { id: 'attackSpeed', half: 'weaker', title: 'Attack speed', hint: 'The boss attacks less often.', percent: true, is: ofType('MOD_MELEE_RANGED_HASTE') },
+  { id: 'castingSpeed', half: 'weaker', title: 'Casting speed', hint: 'The boss casts slower.', percent: true, is: ofType('MOD_CASTING_SPEED_NOT_STACK', 'HASTE_SPELLS') },
+  { id: 'hitChance', half: 'weaker', title: 'Chance to hit', hint: 'The boss misses more often.', percent: true, is: ofType('ASCENSION_MOD_HIT_CHANCE_ALL_PCT', 'MOD_HIT_CHANCE') },
+  { id: 'critChance', half: 'weaker', title: 'Chance to crit', hint: 'The boss crits less often.', percent: true, is: ofType('MOD_CRIT_PCT', 'MOD_SPELL_CRIT_CHANCE_SCHOOL') },
+  { id: 'damageDone', half: 'weaker', title: 'Damage done', hint: 'The boss deals less damage.', percent: true, is: ofType('MOD_DAMAGE_PERCENT_DONE') },
+  { id: 'stats', half: 'weaker', title: 'All stats', hint: "The boss's stats are lower.", percent: true, is: (e) => e.auraName === 'MOD_TOTAL_STAT_PERCENTAGE' && e.misc < 0 },
+  { id: 'healing', half: 'weaker', title: 'Healing received', hint: 'The boss heals for less.', percent: true, is: ofType('MOD_HEALING_PCT', 'ASCENSION_MOD_HEALING_RECEIVED_PCT') },
+]
+
+/** How many times an aura stacks, where its text says so. */
+function stacksOf(aura: RaidAura): number {
+  const n = /\bstack(?:s|ing)?(?: up to)? (\d+) times/i.exec(plainText(aura.text ?? ''))?.[1]
+  return n ? Number(n) : 1
+}
+
+/**
+ * How much of a kind an aura gives, fully stacked: 0 when it does but a script sets how much (the
+ * data then has 0, or 1 the wrong way), undefined when it doesn't, or it helps the boss.
+ */
+export function debuffAmount(kind: DebuffKind, aura: RaidAura): number | undefined {
+  const amounts = aura.effects.flatMap((e) => {
+    if (!e.hostile || !kind.is(e)) return []
+    if (e.value !== 0 && e.value > 0 === (kind.up ?? false)) return [Math.abs(e.value) * stacksOf(aura)]
+    return Math.abs(e.value) <= 1 ? [0] : []
+  })
+  if (!amounts.length) return undefined
+  const most = Math.max(...amounts)
+  // Nothing goes down by more than all of it.
+  return kind.percent && !kind.up ? Math.min(most, 100) : most
+}
+
+/** The kinds an aura is of: none, one or several. */
+export const debuffKindsOf = (aura: RaidAura): DebuffKind[] => DEBUFF_KINDS.filter((k) => debuffAmount(k, aura) !== undefined)
+
+/** The key a kind highlights with, beside the rows' keys. */
+export const debuffKey = (kind: DebuffKind) => `debuff:${kind.id}`
+
+/** The auras of the kind a highlight key names. */
+export function debuffAuras(auras: RaidAura[], key: string): RaidAura[] {
+  const kind = DEBUFF_KINDS.find((k) => debuffKey(k) === key)
+  return kind ? auras.filter((a) => debuffAmount(kind, a) !== undefined) : []
+}
+
+export interface DebuffSource {
+  /** The member's index in `plan.members`. */
+  member: number
+  aura: RaidAura
+  amount: number
+}
+
+export interface DebuffCoverage {
+  kind: DebuffKind
+  /** Who in the raid brings one, the largest first. */
+  sources: DebuffSource[]
+  /** The largest in the raid; 0 when there's none, or a script sets it. */
+  best: number
+}
+
+/** Each kind's debuffs in the raid, from the auras each member brings, by member index. */
+export function debuffCoverage(brought: RaidAura[][]): DebuffCoverage[] {
+  return DEBUFF_KINDS.map((kind) => {
+    const sources = brought
+      .flatMap((auras, member) =>
+        auras.flatMap((aura) => {
+          const amount = debuffAmount(kind, aura)
+          return amount === undefined ? [] : [{ member, aura, amount }]
+        }),
+      )
+      .sort((a, b) => b.amount - a.amount || a.member - b.member)
+    return { kind, sources, best: sources[0]?.amount ?? 0 }
+  })
+}
+
+/** A kind's amount: "20%", "240", or nothing when a script sets it. */
+export const debuffValue = (kind: DebuffKind, amount: number) => (amount === 0 ? '' : `${amount}${kind.percent ? '%' : ''}`)
+
+const HOUR = 3_600_000
+
+/** How long a debuff lasts, unless it lasts as long as it's kept on. */
+export const debuffTime = (aura: RaidAura) => (aura.duration !== undefined && aura.duration > 0 && aura.duration < HOUR ? formatTime(aura.duration) : undefined)
+
+/** What a debuff does, how often it stacks and how long it lasts, in the same words for every one. */
+export function debuffText(aura: RaidAura): string {
+  const effects = effectText(aura)
+  if (!effects) return plainText(aura.text ?? aura.name)
+  const stacks = stacksOf(aura)
+  const lasts = debuffTime(aura)
+  return [effects, stacks > 1 && `Stacks ${stacks} times.`, lasts && `Lasts ${lasts}.`].filter(Boolean).join(' ')
+}
+
+export interface DebuffOption {
+  /** The largest of its name, with everyone who brings one. */
+  aura: RaidAura
+  amount: number
+  /** The members who bring it. */
+  members: number[]
+}
+
+/** Every debuff of a kind, one a name: the raid's own first, then by size. */
+export function debuffOptions(auras: RaidAura[], dc: DebuffCoverage): DebuffOption[] {
+  const byName = new Map<string, DebuffOption>()
+  for (const aura of auras) {
+    const amount = debuffAmount(dc.kind, aura)
+    if (amount === undefined) continue
+    const members = dc.sources.filter((s) => s.aura.id === aura.id).map((s) => s.member)
+    // Classes can have debuffs of one name that differ.
+    const key = `${aura.name}|${[...new Set(aura.providers.map((p) => p.classId))].sort((a, b) => a - b).join(',')}`
+    const had = byName.get(key)
+    if (!had) byName.set(key, { aura, amount, members })
+    else
+      byName.set(key, {
+        amount: Math.max(amount, had.amount),
+        aura: { ...(amount > had.amount ? aura : had.aura), providers: [...had.aura.providers, ...aura.providers] },
+        members: [...new Set([...had.members, ...members])].sort((a, b) => a - b),
+      })
+  }
+  return [...byName.values()].sort((a, b) => Number(b.members.length > 0) - Number(a.members.length > 0) || b.amount - a.amount || a.aura.name.localeCompare(b.aura.name))
+}

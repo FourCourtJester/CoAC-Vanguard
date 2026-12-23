@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    headline: 'Debuffs grouped by what they do',
+    changes: [
+      'The Debuffs tab now has a line for each thing a debuff does to the boss, such as Armor or Magic damage taken, instead of one for each of the 130 or so debuffs. Those that make the raid hit harder come first, then those that weaken the boss.',
+      'Each line shows what the raid has, how strong it is and how long it lasts. Click one to see every debuff that does it and who brings it.',
+      "The number on each spec, and the preview when you hover one, now count a debuff only when it's a kind the raid lacks or a stronger one.",
+      'Whispers of Yogg-Saron is now listed with the raid buffs, not the debuffs.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'Every buff and debuff has a description',
     changes: [
       'Buffs and debuffs that had no description now say what they do, and so do their tooltips.',

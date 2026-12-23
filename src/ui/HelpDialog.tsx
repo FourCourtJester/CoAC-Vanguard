@@ -113,6 +113,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             then every aura that could bring it, coloured by class (hover one for the class).
           </li>
           <li>
+            <strong>Debuffs</strong> are grouped by what they do to the boss: first those that make the raid hit harder, then
+            those that weaken the boss. Click one for every debuff that does it. Vanguard doesn&rsquo;t know whether two
+            different debuffs of a kind add up, so it never marks one as wasted.
+          </li>
+          <li>
             <strong>Stats</strong> stack on the server, but only the largest of each counts; of the buffs under{' '}
             <strong>one of each</strong> a single source is enough; <strong>other buffs</strong> are one spell each.
           </li>

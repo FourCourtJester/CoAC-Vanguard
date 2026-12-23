@@ -9,14 +9,47 @@ import { rowDescription, rowSourceNames, splitNumbers } from './rowText.ts'
 
 const STATE_TEXT = { counts: 'counts', doubles: 'doubles another', outclassed: 'outclassed', cooldown: 'cooldown' } as const
 
-/** The row's sources by their members' class, in the raid's order: one icon a class. */
-function classSources(plan: Plan, rc: RowCoverage): { classId: number; sources: Source[] }[] {
-  const out = new Map<number, Source[]>()
-  for (const s of rc.sources) {
+/** Someone in the raid who brings a row, and the line about it in the icon's tooltip. */
+export interface IconSource {
+  /** The member's index in `plan.members`. */
+  member: number
+  state: Source['state']
+  text: string
+}
+
+/** The sources by their members' class, in the raid's order: one icon a class. */
+function classSources(plan: Plan, all: IconSource[]): { classId: number; sources: IconSource[] }[] {
+  const out = new Map<number, IconSource[]>()
+  for (const s of all) {
     const classId = plan.members[s.member]!.classId
     out.set(classId, [...(out.get(classId) ?? []), s])
   }
   return [...out].map(([classId, sources]) => ({ classId, sources }))
+}
+
+/** An icon for each class in the raid that brings a row; a click selects the member. */
+export function ClassIcons({ data, plan, sources: all, onSelectMember }: { data: RaidFile; plan: Plan; sources: IconSource[]; onSelectMember: (index: number) => void }) {
+  if (!all.length) return null
+  return (
+    <span className="coverage-classes">
+      {classSources(plan, all).map(({ classId, sources }) => {
+        const cls = classOf(data, classId)
+        const counts = sources.find((s) => s.state === 'counts')
+        return (
+          <button
+            key={classId}
+            type="button"
+            className={`source ${counts ? 'counts' : sources[0]!.state}`}
+            onClick={() => onSelectMember((counts ?? sources[0]!).member)}
+            aria-label={cls?.name}
+            data-tip={[cls?.name ?? '', ...sources.map((s) => s.text)].join('\n')}
+          >
+            <GameIcon icon={cls?.icon} name={cls?.name ?? ''} color={cls?.color} size={18} />
+          </button>
+        )
+      })}
+    </span>
+  )
 }
 
 /** A text with its numbers picked out. */
@@ -44,36 +77,21 @@ export interface CoverageRowProps {
  * what it does and every aura (or class) that could bring it.
  */
 export function CoverageRow({ data, plan, rc, marks = '', highlighted, onHighlight, onSelectMember }: CoverageRowProps) {
-  const byClass = classSources(plan, rc)
   const description = rowDescription(rc)
   return (
     <li className={`coverage-row ${rc.status}${marks}`}>
       <div className="coverage-row-head">
         <span className={`status-dot ${rc.status}`} aria-label={rc.status} />
-        {byClass.length > 0 && (
-          <span className="coverage-classes">
-            {byClass.map(({ classId, sources }) => {
-              const cls = classOf(data, classId)
-              const counts = sources.find((s) => s.state === 'counts')
-              const tip = [
-                cls?.name ?? '',
-                ...sources.map((s) => `${memberName(data, plan.members[s.member]!)}: ${s.aura.name} ${formatValue(rc.row, s.value)} (${STATE_TEXT[s.state]})`),
-              ].join('\n')
-              return (
-                <button
-                  key={classId}
-                  type="button"
-                  className={`source ${counts ? 'counts' : sources[0]!.state}`}
-                  onClick={() => onSelectMember((counts ?? sources[0]!).member)}
-                  aria-label={cls?.name}
-                  data-tip={tip}
-                >
-                  <GameIcon icon={cls?.icon} name={cls?.name ?? ''} color={cls?.color} size={18} />
-                </button>
-              )
-            })}
-          </span>
-        )}
+        <ClassIcons
+          data={data}
+          plan={plan}
+          sources={rc.sources.map((s) => ({
+            member: s.member,
+            state: s.state,
+            text: `${memberName(data, plan.members[s.member]!)}: ${s.aura.name} ${formatValue(rc.row, s.value)} (${STATE_TEXT[s.state]})`,
+          }))}
+          onSelectMember={onSelectMember}
+        />
         <button type="button" className="coverage-row-main" onClick={onHighlight} aria-pressed={highlighted}>
           <span className="coverage-title">{rc.row.title}</span>
           {rc.status !== 'missing' && <span className="coverage-value">{formatValue(rc.row, rc.best)}</span>}

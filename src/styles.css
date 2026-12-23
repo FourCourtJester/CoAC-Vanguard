@@ -1010,7 +1010,6 @@ button:disabled {
 .tabs {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   margin-bottom: 6px;
 }
@@ -1125,6 +1124,26 @@ button:disabled {
 .coverage-desc .num {
   color: var(--text);
   font-weight: 600;
+}
+
+/* An opened debuff line: every debuff that does it. */
+.debuff-options {
+  padding: 0 0 6px 15px;
+}
+
+.debuff-options .detail-heading {
+  margin: 12px 0 8px;
+}
+
+.debuff-option-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.debuff-option-classes {
+  display: block;
+  line-height: 1.4;
 }
 
 .coverage-row.missing .coverage-title {

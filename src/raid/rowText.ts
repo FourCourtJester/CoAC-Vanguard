@@ -143,7 +143,7 @@ export interface RowSourceName {
  * auras, each in the colour of the class that brings it (several classes: the text colour); a row of
  * one aura lists the classes that bring it.
  */
-export function rowSourceNames(data: RaidFile, rc: RowCoverage): RowSourceName[] {
+export function rowSourceNames(data: RaidFile, rc: { row: Pick<Row, 'auras'> }): RowSourceName[] {
   const classIndex = new Map(data.classes.map((c, i) => [c.id, i]))
   const classTip = (classId: number, specs: Set<number> | undefined) => {
     const cls = data.classes.find((c) => c.id === classId)
