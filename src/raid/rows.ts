@@ -6,6 +6,7 @@
  * second source in a row is wasted.
  */
 import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
+import { isPercentType } from './effectText.ts'
 
 /** Who a row's auras reach: the whole raid, the caster's group only, or enemies. */
 export type RowScope = 'raid' | 'party' | 'enemy'
@@ -24,6 +25,8 @@ export interface Row {
   /** For a row of one kind of haste: the aura type it counts (see `HASTE_LABELS`). */
   hasteType?: string
   title: string
+  /** For a family titled by what most of its auras do: that category, whose effects give its value. */
+  category?: string
   /**
    * The primary stat a row of stat buffs raises ("Strength", or "All stats" for every one), when
    * all its auras raise the same one. It's also the title. These rows stack with each other.
@@ -98,16 +101,19 @@ export const CATEGORY_LABELS: Record<string, string> = {
   healingReduction: 'Healing reduction',
   regen: 'Regeneration',
   absorb: 'Absorb',
+  costReduction: 'Cost reduction',
+  damageShared: 'Damage shared',
 }
 
 /**
  * The effects the server takes only the largest of on a unit: the same aura type, for some types
  * of each misc value or school mask too, and of the same sign. A school mask is matched whole, so
- * two auras with overlapping masks (fire, and every school) keep rows of their own.
+ * two auras with overlapping masks (fire, and every school) keep rows of their own. An effect on the
+ * enemy never competes with one on an ally.
  */
 export function largestKey(e: RaidEffect): string | undefined {
   if (!e.largestOnly) return undefined
-  return `L${e.aura}|${e.largestOnly === 'type' ? '' : e.misc}|${e.value < 0 ? '-' : '+'}`
+  return `L${e.aura}|${e.largestOnly === 'type' ? '' : e.misc}|${e.value < 0 ? '-' : '+'}${e.hostile ? '|enemy' : ''}`
 }
 
 /** Row titles for largest-only aura types, by sign. */
@@ -226,13 +232,14 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
     const stat = sameEffectGroups.flatMap((g) => data.groups[g]?.auraTypeNames ?? []).find((n) => STAT_LABELS[n])
     const tie = largestKeys.length === 1 ? auras.flatMap((a) => a.effects).find((e) => largestKey(e) === largestKeys[0]) : undefined
     const names = [...new Set(auras.map((a) => a.name))]
+    const category = !stat && !tie && auras.length > 1 ? dominantCategory(auras) : undefined
     const title = stat
       ? STAT_LABELS[stat]!
       : tie
         ? largestTitle(tie)
-        : auras.length === 1
+        : category === undefined
           ? auras[0]!.name
-          : (CATEGORY_LABELS[dominantCategory(auras)] ?? names[0]!)
+          : (CATEGORY_LABELS[category] ?? names[0]!)
     // A row of stat buffs is titled by its stat: Strength and Agility are different rows that stack.
     const attribute = title === CATEGORY_LABELS.stats ? sharedAttribute(auras) : undefined
     const scopes = new Set(auras.map(scopeOf))
@@ -243,6 +250,7 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
       sameEffectGroups,
       largestKeys,
       title: attribute ?? title,
+      ...(category && { category }),
       ...(attribute && { attribute }),
       detail: names.join(', '),
     }
@@ -337,14 +345,18 @@ export function isCooldown(aura: RaidAura, row: Row): boolean {
   return aura.effects.some((e) => e.auraName === 'MOD_HEALING_PCT' && e.value > 0 && row.largestKeys.includes(largestKey(e) ?? ''))
 }
 
-/** How much an aura gives in its row: its effects the row counts, else its largest. */
-export function auraValue(aura: RaidAura, row: Row): number {
+/** The effect that gives an aura its value in a row: the largest of those the row counts, else of the row's category, else of all. */
+function valueEffect(aura: RaidAura, row: Row): RaidEffect | undefined {
   const counted = aura.effects.filter((e) => counts(e, row))
-  const effects = counted.length ? counted : aura.effects
-  return Math.max(0, ...effects.map((e) => Math.abs(e.value)))
+  const ofCategory = counted.length ? counted : aura.effects.filter((e) => e.category === row.category)
+  const effects = ofCategory.length ? ofCategory : aura.effects
+  return effects.reduce<RaidEffect | undefined>((best, e) => (best && Math.abs(best.value) >= Math.abs(e.value) ? best : e), undefined)
 }
+
+/** How much an aura gives in its row. */
+export const auraValue = (aura: RaidAura, row: Row): number => Math.abs(valueEffect(aura, row)?.value ?? 0)
 
 /** Whether a row's values read as percentages. */
 export function isPercent(row: Row): boolean {
-  return row.auras.some((a) => a.effects.some((e) => /PCT|PERCENT|HASTE|CRIT|HIT|CHANCE/.test(e.auraName)))
+  return row.auras.some((a) => isPercentType(valueEffect(a, row)?.auraName ?? ''))
 }

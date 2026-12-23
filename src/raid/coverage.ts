@@ -6,8 +6,10 @@
  */
 import type { RaidAura, RaidFile, TrackFamily, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
-import { activeAuras, kitOf, oneOfSets, optionAuras, trackOption, type Kit } from './kit.ts'
+import { debuffCoverage, debuffKey, debuffKindsOf, type DebuffCoverage } from './debuffs.ts'
+import { activeAuras, kitOf, oneOfSets, optionAuras, ownOptionAuras, trackOption, type Kit } from './kit.ts'
 import { auraValue, buildRows, isCooldown, rowsOfAura, type Row, type Rows } from './rows.ts'
+import type { KitAura } from './strengthen.ts'
 
 /** A cooldown is listed beside the lasting buffs, neither counting for the row nor against them (see `isCooldown`). */
 export type SourceState = 'counts' | 'doubles' | 'outclassed' | 'cooldown'
@@ -15,7 +17,8 @@ export type SourceState = 'counts' | 'doubles' | 'outclassed' | 'cooldown'
 export interface Source {
   /** The member's index in `plan.members`. */
   member: number
-  aura: RaidAura
+  /** As the member's talents make it. */
+  aura: KitAura
   value: number
   state: SourceState
   /**
@@ -45,6 +48,8 @@ export interface Coverage {
   byRow: Map<string, RowCoverage>
   /** The support track's families, in `FAMILIES` order. */
   families: FamilyCoverage[]
+  /** Debuffs on the boss, by what they do, in `DEBUFF_KINDS` order. */
+  debuffs: DebuffCoverage[]
   /** Each member's kit and its track picks (by hand or made here), by member index. */
   kits: Kit[]
   picks: number[][]
@@ -139,15 +144,15 @@ const bitCount = (n: number) => {
 function pickTracks(
   plan: Plan,
   kits: Kit[],
-  useful: (option: TrackOption) => boolean,
+  useful: (member: number, option: TrackOption) => boolean,
 ): { picks: number[][]; autoPicks: Set<number>[] } {
   const supports = plan.members.flatMap((_, i) => (kits[i]!.track.length ? [i] : []))
-  const bit = (o: TrackOption) => (o.family && useful(o) ? 1 << FAMILIES.indexOf(o.family) : 0)
+  const bit = (i: number, o: TrackOption) => (o.family && useful(i, o) ? 1 << FAMILIES.indexOf(o.family) : 0)
   const combos = supports.map((i) => {
     // One combo per family mask: the first, which keeps the earlier options.
     const byMask = new Map<number, TrackOption[]>()
     for (const c of combosOf(kits[i]!.track, plan.members[i]!.track)) {
-      const mask = c.reduce((m, o) => m | bit(o), 0)
+      const mask = c.reduce((m, o) => m | bit(i, o), 0)
       if (!byMask.has(mask)) byMask.set(mask, c)
     }
     return [...byMask.entries()]
@@ -243,16 +248,17 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
     for (const a of activeAuras(data, m, kits[i]!, [], buffPicks[i]))
       for (const row of lastingRows(allRows, a)) baseBest.set(row.key, Math.max(baseBest.get(row.key) ?? 0, auraValue(a, row)))
   })
-  const useful = (option: TrackOption) => {
-    const inRows = optionAuras(data, option.talent).flatMap((a) => lastingRows(allRows, a).map((row) => ({ a, row })))
+  const useful = (member: number, option: TrackOption) => {
+    const inRows = ownOptionAuras(data, kits[member]!, option.talent).flatMap((a) => lastingRows(allRows, a).map((row) => ({ a, row })))
     return !inRows.length || inRows.some(({ a, row }) => auraValue(a, row) > (baseBest.get(row.key) ?? 0))
   }
   const { picks, autoPicks } = pickTracks(plan, kits, useful)
 
   // Every source of every row.
   const found = new Map<string, Found[]>()
-  plan.members.forEach((m, i) => {
-    for (const aura of activeAuras(data, m, kits[i]!, picks[i]!, buffPicks[i]))
+  const brought = plan.members.map((m, i) => activeAuras(data, m, kits[i]!, picks[i]!, buffPicks[i]))
+  brought.forEach((auras, i) => {
+    for (const aura of auras)
       for (const row of rowsOfA(aura.id)) found.set(row.key, [...(found.get(row.key) ?? []), { member: i, aura, value: auraValue(aura, row) }])
   })
 
@@ -329,24 +335,31 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
     return { family, status, sources }
   })
 
-  return { rows: coverage, byRow, families, kits, picks, autoPicks, buffSets, buffPicks, autoBuffs }
+  return { rows: coverage, byRow, families, debuffs: debuffCoverage(brought), kits, picks, autoPicks, buffSets, buffPicks, autoBuffs }
 }
 
+/** Whether the debuff list shows a row under what it does (see `DEBUFF_KINDS`), not on its own. */
+export const isGroupedDebuff = (row: Row) => row.scope === 'enemy' && row.auras.some((a) => debuffKindsOf(a).length > 0)
+
 /**
- * How many rows a plan improves on another: rows that go from missing to covered, or whose best
- * value rises (for party rows, a group that gains one), and track families it gains
- * (`family:<name>`).
+ * What a plan improves on another: rows that go from missing to covered, or whose best value rises
+ * (for party rows, a group that gains one), track families it gains (`family:<name>`), and kinds of
+ * debuff it gains or raises (`debuff:<kind>`), rather than each debuff's row.
  */
 export function gains(before: Coverage, after: Coverage): string[] {
   const keys: string[] = []
   for (const a of after.rows) {
     const b = before.byRow.get(a.row.key)
-    if (!b || a.status === 'missing') continue
+    if (!b || a.status === 'missing' || isGroupedDebuff(a.row)) continue
     const newGroup = (a.groups ?? []).some((g) => !(b.groups ?? []).includes(g))
     if (a.best > b.best || (a.row.scope === 'party' && newGroup)) keys.push(a.row.key)
   }
   after.families.forEach((f, i) => {
     if (f.status !== 'missing' && before.families[i]?.status === 'missing') keys.push(`family:${f.family}`)
+  })
+  after.debuffs.forEach((d, i) => {
+    const b = before.debuffs[i]
+    if (d.sources.length && (!b?.sources.length || d.best > b.best)) keys.push(debuffKey(d.kind))
   })
   return keys
 }

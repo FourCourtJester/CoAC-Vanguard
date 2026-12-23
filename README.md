@@ -2,7 +2,8 @@
 
 A raid planner for Conquest of AzerothCore (CoAC). It's the companion to the
 [Masterwork gear planner](https://github.com/FourCourtJester/CoAC-Masterwork) and the
-[Hourglass sim](https://github.com/FourCourtJester/CoAC-Hourglass). Alpha; see [PLAN.md](PLAN.md).
+[Hourglass sim](https://github.com/FourCourtJester/CoAC-Hourglass). [PLAN.md](PLAN.md) has
+the design.
 
 CoAC has 21 classes and 70 specs, and many of their buffs and debuffs overlap or can't be stacked.
 Vanguard shows which buffs a raid composition brings, which are missing, and which are wasted.
@@ -11,9 +12,10 @@ Vanguard shows which buffs a raid composition brings, which are missing, and whi
   a spec into a slot, or click a spec and then a slot. A member can be a class with no spec yet.
 - **See the coverage.** The strip under the raid lights up each support track family and each raid
   stat once it's covered, and turns amber when a source is wasted. Click a tile for who brings it.
-  The side panel lists the other raid buffs, party buffs and debuffs, each with its value, the classes
-  that bring it, and every class that could fill it.
-- **Tune each member.** Select a member to move it between groups, switch off optional talents, pick
+  The side panel lists the other raid buffs, debuffs and party buffs, each with its value, the classes
+  that bring it, and every class that could fill it. Debuffs are grouped by what they do to the boss.
+- **Tune each member.** Select a member to move it between groups, switch off optional talents
+  (those that bring a buff and those that make one stronger), pick
   either-or talents, and choose a support spec's track options (Vanguard picks the best ones until you
   do).
 - **Roles at a glance.** Each slot shows its tank, healer, damage or support role, and the raid
@@ -21,7 +23,7 @@ Vanguard shows which buffs a raid composition brings, which are missing, and whi
 - **Plan while you browse.** Each spec in the palette shows how many buffs it would add, and hovering
   it marks the tiles it would fill.
 - **Keep and share plans.** Plans are saved in your browser. A plan's share link carries the whole
-  plan, so opening it (or pasting it into the import box) gives someone else the same raid.
+  plan, so opening it (or pasting it into the address bar) gives someone else the same raid.
 
 Live at [fourcourtjester.github.io/CoAC-Vanguard](https://fourcourtjester.github.io/CoAC-Vanguard/). A fan
 project for [Conquest of AzerothCore](https://coa-core.org/), not made or endorsed by Blizzard.

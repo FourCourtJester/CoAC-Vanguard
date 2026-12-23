@@ -47,6 +47,35 @@ describe('cutRaid', () => {
     expect(cut(abyssal, brambles, every).map((a) => a.name)).toEqual(['Every School'])
   })
 
+  it('leaves out effects on the caster or its pet, and keeps what the raid gets', () => {
+    const own = buff(9, 'Heroic Deeds', [effect('MOD_DAMAGE_PERCENT_TAKEN', -3, 'damageReduction', { target: 'self' })], { targets: ['self', 'allyArea'] })
+    const pet = buff(10, 'Presence', [effect('MOD_DAMAGE_PERCENT_DONE', 150, 'damageDone', { target: 'pet' }), effect('MOD_HEALING_DONE_PERCENT', 10, 'healing')])
+    const horn = buff(11, 'Horn', [effect('PERIODIC_ENERGIZE', 3, 'regen', { target: 'self' }), effect('MOD_POWER_COST_SCHOOL_PCT', -10, 'other', { target: 'party' })])
+    expect(cut(own, pet, horn).map((a) => [a.name, a.effects.map((e) => [e.category, e.value])])).toEqual([
+      ['Presence', [['healing', 10]]],
+      ['Horn', [['costReduction', -10]]],
+    ])
+  })
+
+  it('leaves out debuffs that do the raid no good', () => {
+    const hostile = { target: 'enemy', hostile: true }
+    const enemy = (id: number, name: string, e: unknown, text = name) => buff(id, name, [e], { kind: 'debuff', target: 'enemy', targets: ['enemy'], text })
+    const auras = cut(
+      enemy(12, 'Rusty Shiv', effect('SCHOOL_ABSORB', 1, 'absorb', hostile)),
+      enemy(13, 'Control', effect('MOD_MELEE_RANGED_HASTE', 25, 'haste', hostile)),
+      enemy(14, 'Soulrend', effect('ASCENSION_MOD_IGNORE_ARMOR_PCT', 20, 'penetration', hostile)),
+      enemy(15, 'Cleave', effect('MOD_ATTACK_POWER', 0, 'attackPowerReduction', hostile), 'Cleave up to 5 enemies.'),
+      enemy(16, 'Glaive', effect('MOD_RESISTANCE_EXCLUSIVE', 0, 'resistance', hostile), 'Hits enemies, reducing their Shadow Resistance by 61.'),
+    )
+    expect(auras.map((a) => a.name)).toEqual(['Glaive'])
+  })
+
+  it('keeps how many times an aura stacks, when it does', () => {
+    const crit = [effect('MOD_CRIT_PCT', 3, 'crit')]
+    const auras = cut(buff(17, 'Stacks', crit, { maxStacks: 5 }), buff(18, 'Once', crit, { maxStacks: 1 }), buff(19, 'None', crit))
+    expect(auras.map((a) => a.maxStacks)).toEqual([5, undefined, undefined])
+  })
+
   it('tidies names, and drops the placeholder text', () => {
     const [a] = cut(buff(5, 'Standard ', [effect('MOD_CRIT_PCT', 3, 'crit')], { text: 'If you are reading this you need to update via the launcher.' }))
     expect(a!.name).toBe('Standard')

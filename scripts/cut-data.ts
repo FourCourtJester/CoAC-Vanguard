@@ -27,7 +27,7 @@ function readData(name: string): unknown {
   }
 }
 
-const out = cutRaid(readData('items.json'), readData('auras.json'))
+const out = cutRaid(readData('items.json'), readData('auras.json'), readData('spells.json'))
 const target = resolve(root, 'public', 'data', 'raid.json')
 mkdirSync(dirname(target), { recursive: true })
 writeFileSync(target, `${JSON.stringify(out)}\n`)

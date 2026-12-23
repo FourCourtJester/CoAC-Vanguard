@@ -2,8 +2,10 @@ import { Fragment, useState } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
-import { FAMILY_LABELS, type Coverage, type FamilyCoverage, type RowCoverage } from './coverage.ts'
+import { FAMILY_LABELS, isGroupedDebuff, type Coverage, type FamilyCoverage, type RowCoverage } from './coverage.ts'
 import { CoverageRow, NumberedText } from './CoverageRow.tsx'
+import { DebuffRow } from './DebuffRow.tsx'
+import { debuffKey, type DebuffHalf } from './debuffs.ts'
 import { formatValue, optionText, textColor } from './format.ts'
 import { classOf, memberName, pickIcon } from './labels.ts'
 import { ATTRIBUTES_KEY, attributeRows, familyKey, familyOptions, inStrip, isStripKey } from './rowText.ts'
@@ -29,8 +31,8 @@ export interface CoveragePanelProps {
 
 const TABS: { scope: RowScope; label: string }[] = [
   { scope: 'raid', label: 'Raid' },
-  { scope: 'party', label: 'Party' },
   { scope: 'enemy', label: 'Debuffs' },
+  { scope: 'party', label: 'Party' },
 ]
 
 type Filter = 'all' | 'missing' | 'have'
@@ -40,6 +42,15 @@ const KIND_HEADINGS: Record<RowKind, { label: string; hint: string }> = {
   family: { label: 'One of each', hint: "These won't stack: one source of each is enough." },
   single: { label: 'Other buffs', hint: 'One spell each. A second copy from another caster is wasted.' },
 }
+
+const NOT_KNOWN = "The game data doesn't say whether two different debuffs of a kind add up, so a second one is never marked as wasted."
+
+const HALF_HEADINGS: Record<DebuffHalf, { label: string; hint: string }> = {
+  damage: { label: 'The raid hits harder', hint: `Debuffs that raise the raid's damage on the boss. ${NOT_KNOWN}` },
+  weaker: { label: 'The boss is weaker', hint: `Debuffs that protect the raid. ${NOT_KNOWN}` },
+}
+
+const OTHER_DEBUFFS = { label: 'Other debuffs', hint: 'One spell each.' }
 
 /** The raid's coverage, row by row: who brings what, and what's missing or wasted. A strip tile's
  * details take the panel's place while it's selected. */
@@ -69,11 +80,15 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
     )
   }
 
-  // The raid's stats are tiles in the strip under the raid.
-  const listed = (r: RowCoverage) => !inStrip(r.row)
+  // The raid's stats are tiles in the strip under the raid; debuffs are listed by what they do.
+  const listed = (r: RowCoverage) => !inStrip(r.row) && !isGroupedDebuff(r.row)
   const rows = coverage.rows.filter(
     (r) => listed(r) && r.row.scope === scope && (filter === 'all' || (filter === 'missing' ? r.status === 'missing' : r.status !== 'missing')),
   )
+
+  const debuffs = scope === 'enemy' ? coverage.debuffs.filter((d) => filter === 'all' || (filter === 'have') === d.sources.length > 0) : []
+  const marksOf = (key: string) =>
+    `${preview?.adds.has(key) ? ' would-add' : ''}${preview?.doubles.has(key) ? ' would-double' : ''}${highlight === key ? ' highlighted' : ''}`
 
   return (
     <section className="coverage" aria-label="Coverage">
@@ -86,11 +101,11 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
       )}
       <div className="tabs" role="tablist">
         {TABS.map((t) => {
-          const all = coverage.rows.filter((r) => listed(r) && r.row.scope === t.scope)
-          const have = all.filter((r) => r.status !== 'missing').length
+          const had = coverage.rows.filter((r) => listed(r) && r.row.scope === t.scope).map((r) => r.status !== 'missing')
+          if (t.scope === 'enemy') had.push(...coverage.debuffs.map((d) => d.sources.length > 0))
           return (
             <button key={t.scope} type="button" role="tab" aria-selected={scope === t.scope} className={scope === t.scope ? 'active' : ''} onClick={() => setScope(t.scope)}>
-              {t.label} <span className="muted small">{have}/{all.length}</span>
+              {t.label} <span className="muted small">{had.filter(Boolean).length}/{had.length}</span>
             </button>
           )
         })}
@@ -105,11 +120,33 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
         </select>
       </label>
       <ul className="coverage-rows">
+        {debuffs.map((dc, i) => {
+          const key = debuffKey(dc.kind)
+          const heading = debuffs[i - 1]?.kind.half !== dc.kind.half ? HALF_HEADINGS[dc.kind.half] : undefined
+          return (
+            <Fragment key={key}>
+              {heading && (
+                <li className="coverage-kind small muted" data-tip={heading.hint}>
+                  {heading.label}
+                </li>
+              )}
+              <DebuffRow
+                data={data}
+                plan={plan}
+                dc={dc}
+                marks={marksOf(key)}
+                open={highlight === key}
+                onToggle={() => onHighlight(highlight === key ? undefined : key)}
+                onSelectMember={onSelectMember}
+              />
+            </Fragment>
+          )
+        })}
         {rows.map((rc, i) => {
           const key = rc.row.key
           const kind = rowKind(rc.row)
-          const heading = i === 0 || rowKind(rows[i - 1]!.row) !== kind ? KIND_HEADINGS[kind] : undefined
-          const marks = `${preview?.adds.has(key) ? ' would-add' : ''}${preview?.doubles.has(key) ? ' would-double' : ''}${highlight === key ? ' highlighted' : ''}`
+          const starts = i === 0 || (scope !== 'enemy' && rowKind(rows[i - 1]!.row) !== kind)
+          const heading = starts ? (scope === 'enemy' ? OTHER_DEBUFFS : KIND_HEADINGS[kind]) : undefined
           return (
             <Fragment key={key}>
               {heading && (
@@ -121,7 +158,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
                 data={data}
                 plan={plan}
                 rc={rc}
-                marks={marks}
+                marks={marksOf(key)}
                 highlighted={highlight === key}
                 onHighlight={() => onHighlight(highlight === key ? undefined : key)}
                 onSelectMember={onSelectMember}
@@ -129,7 +166,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
             </Fragment>
           )
         })}
-        {rows.length === 0 && <li className="muted small">Nothing to show.</li>}
+        {rows.length + debuffs.length === 0 && <li className="muted small">Nothing to show.</li>}
       </ul>
     </section>
   )

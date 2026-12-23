@@ -11,6 +11,69 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-23',
+    headline: 'Vanguard is out of alpha',
+    changes: [
+      'The planner now covers what it set out to: the buffs, debuffs, support tracks and talents of all 21 classes. The Alpha badge is gone.',
+      "It still goes by the game's data, so if something looks different in game, please tell us with Report a problem.",
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'Talents that make buffs stronger',
+    changes: [
+      "Talents that strengthen a buff or debuff now count, for every class: a Sun Cleric with Devotee gives 12% to all stats, not 10%. They're on from the start; click a member to turn one off.",
+      "The strip, the coverage lists and the previews use each player's own amounts, so a talent can decide whose buff counts.",
+      "A buff's description shows the raised amount and the talent it comes from. One the raid lacks says which talent would make it stronger.",
+      'Arcane resistance, mana regeneration and War Cry no longer show a % sign, as their amounts are plain numbers. Slower casting now does.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'More room for the raid',
+    changes: [
+      "The plan's name is now the raid panel's title: click it to rename the plan. The menu of plans, the link, the bin and New plan sit beside it. The menu shows how many players each plan has.",
+      'Without a row of their own above, the classes, raid and coverage panels are all taller.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'Debuffs at full stacks',
+    changes: [
+      "A debuff that stacks now counts at its full stacks even when its text doesn't say so: Bioerosion lowers armor by 20%, not 4%.",
+      'Drown and Mind Melt were counted too high, by stacks of something else they do.',
+      'The Debuffs tab now comes second, before Party.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'Debuffs grouped by what they do',
+    changes: [
+      'The Debuffs tab now has a line for each thing a debuff does to the boss, such as Armor or Magic damage taken, instead of one for each of the 130 or so debuffs. Those that make the raid hit harder come first, then those that weaken the boss.',
+      'Each line shows what the raid has, how strong it is and how long it lasts. Click one to see every debuff that does it and who brings it.',
+      "The number on each spec, and the preview when you hover one, now count a debuff only when it's a kind the raid lacks or a stronger one.",
+      'Whispers of Yogg-Saron is now listed with the raid buffs, not the debuffs.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'Every buff and debuff has a description',
+    changes: [
+      'Buffs and debuffs that had no description now say what they do, and so do their tooltips.',
+      "Bonuses that only the caster or its pet gets no longer count for the raid. Protection From Light now counts as 3% damage reduction like the others, not 10%, and Eldritch Obelisk and Heroic Deeds are no longer listed.",
+      'Buffs that lower resource costs are now listed: Greater Etching of the Magi, Greater Resourceful Wuju and Greater Mark of Zeliek for the raid, Horn of Perseverance and Ancient of Lore for the party.',
+      'The debuff list is shorter: 19 that only help the player who casts them, or do nothing for the raid, are gone.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    headline: 'A tidier plan bar and first page',
+    changes: [
+      'The import box is gone: open a plan link, or paste it in the address bar, and the plan is added to the menu, as on Masterwork and Hourglass.',
+      'With no raid plan yet, the button to start one sits in the middle of the page.',
+    ],
+  },
+  {
     date: '2026-12-22',
     headline: 'Works with page translation',
     changes: ["With the page translated by Google Translate, the raid count, buff counts and member details now keep up as you change the raid. Before, they could show old numbers or the wrong player."],

@@ -1,11 +1,11 @@
 /**
- * Cuts raid.json from Spellbook's items.json (classes, specs, talents) and auras.json (auras and
- * their stacking rules): only what a raid plan needs.
+ * Cuts raid.json from Spellbook's items.json (classes, specs, talents), auras.json (auras and their
+ * stacking rules) and spells.json (what talents strengthen): only what a raid plan needs.
  *
  * Kept auras: buffs that reach the party or raid (or friends in an area), and debuffs on enemies
  * that help everyone, by their effects' categories. Left out: effects that do nothing for a raid
- * (dummies, procs, movement, crowd control, DoTs and HoTs), and debuffs that help only their caster
- * (more damage or crit from the caster).
+ * (dummies, procs, movement, crowd control, DoTs and HoTs), effects that reach only the caster or its
+ * pet, and debuffs that help only their caster (more damage or crit from the caster) or the enemy.
  */
 import {
   RAID_SCHEMA_VERSION,
@@ -23,10 +23,20 @@ import {
   type TrackOption,
   type TrackTier,
 } from '../src/data/raidFile.ts'
+import { boostFinder, type MwSpells } from './boosts.ts'
 
 const IRRELEVANT = new Set(['dummy', 'other', 'proc', 'control', 'movement', 'threat', 'spellModifier', 'dot', 'hot'])
 /** Debuffs that help only the player who cast them. */
-const CASTER_ONLY = new Set(['MOD_DAMAGE_FROM_CASTER', 'MOD_CRIT_CHANCE_FOR_CASTER'])
+const CASTER_ONLY = new Set([
+  'MOD_DAMAGE_FROM_CASTER',
+  'MOD_CRIT_CHANCE_FOR_CASTER',
+  'ASCENSION_MOD_CRIT_CHANCE_AGAINST_TARGET',
+  'ASCENSION_MOD_IGNORE_ARMOR_PCT',
+])
+/** Aura types Spellbook files under "other" that a raid wants, with a category of Vanguard's own. */
+const OWN_CATEGORIES: Record<string, string> = { MOD_POWER_COST_SCHOOL_PCT: 'costReduction', SPLIT_DAMAGE_PCT: 'damageShared' }
+/** Categories that do an enemy good when they go up (a mind-controlled Mechanical's haste). */
+const GOOD_FOR_ENEMY = new Set(['damageDone', 'haste', 'crit', 'attackPower', 'spellPower'])
 const FRIENDLY_REACH = new Set<AuraTarget>(['raid', 'party', 'allyArea'])
 const HOSTILE_REACH = new Set<AuraTarget>(['enemy', 'enemyArea'])
 
@@ -39,6 +49,7 @@ interface MwTalent {
   signature?: number[]
   choiceGroup?: number
   level?: number
+  ranks?: { spell: number; text?: string }[]
 }
 
 interface MwClass {
@@ -58,6 +69,8 @@ interface MwItems {
 }
 
 interface MwEffect {
+  /** Its place in the spell, 0 to 2. */
+  index: number
   aura: number
   auraName: string
   misc: number
@@ -76,6 +89,7 @@ interface MwLargestOnly {
 
 interface MwAura {
   id: number
+  spell: number
   name: string
   icon?: string
   text?: string
@@ -83,6 +97,7 @@ interface MwAura {
   target: AuraTarget
   targets: AuraTarget[]
   duration?: number
+  maxStacks?: number | null
   stacksFromSeveralCasters: boolean
   groups?: number[]
   providers: { classId: number; specs?: number[]; talent?: number; via: string }[]
@@ -159,12 +174,13 @@ const PLACEHOLDER_TEXT = /^If you are reading this you need to update/i
 /**
  * The effects of an aura that matter to a raid, or none when it's not a raid aura. An effect of 0
  * says nothing beside one with a value, or beside one that helps only the caster. On its own it's
- * kept: a script sets its value.
+ * kept: a script sets its value. A debuff of 0 is kept only if its text says it changes something.
  */
 function raidEffects(a: MwAura): MwEffect[] {
   const effects = reachingEffects(a)
   const valued = effects.filter((e) => e.value !== 0)
-  return valued.length || a.effects.some((e) => CASTER_ONLY.has(e.auraName)) ? valued : effects
+  if (valued.length || a.effects.some((e) => CASTER_ONLY.has(e.auraName))) return valued
+  return effects.filter((e) => !e.hostile || /\b(reduc|increas)/i.test(a.text ?? ''))
 }
 
 /**
@@ -173,28 +189,46 @@ function raidEffects(a: MwAura): MwEffect[] {
  */
 const doesNothing = (e: MwEffect) => e.auraName === 'MOD_DAMAGE_PERCENT_TAKEN' && (e.misc === 0 || e.value === 0)
 
+/** An effect on an enemy that does the raid no good: an absorb only keeps count of the caster's damage, to deal it again. */
+const helpsEnemy = (e: MwEffect) => !!e.hostile && (e.category === 'absorb' || (e.value > 0 && GOOD_FOR_ENEMY.has(e.category)))
+
+/** The effects with Vanguard's own categories. Only a cheaper cost is one, not a dearer. */
+const withCategories = (effects: MwEffect[]): MwEffect[] =>
+  effects.map((e) => {
+    const category = e.hostile || (e.auraName === 'MOD_POWER_COST_SCHOOL_PCT' && e.value >= 0) ? undefined : OWN_CATEGORIES[e.auraName]
+    return category ? { ...e, category } : e
+  })
+
 /** The effects of an aura that reach the raid or its enemies, of a kind that matters. */
 function reachingEffects(a: MwAura): MwEffect[] {
-  const useful = (e: MwEffect) => !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName) && !doesNothing(e)
+  const useful = (e: MwEffect) =>
+    e.target !== 'self' && e.target !== 'pet' && !IRRELEVANT.has(e.category) && !CASTER_ONLY.has(e.auraName) && !doesNothing(e) && !helpsEnemy(e)
+  const all = withCategories(a.effects)
   if (a.kind !== 'debuff' && a.targets.some((t) => FRIENDLY_REACH.has(t))) {
-    const effects = a.effects.filter((e) => !e.hostile && useful(e))
+    const effects = all.filter((e) => !e.hostile && useful(e))
     if (effects.length) return effects
   }
   if (a.kind !== 'buff' && a.targets.some((t) => HOSTILE_REACH.has(t))) {
-    return a.effects.filter((e) => e.hostile && useful(e))
+    return all.filter((e) => e.hostile && useful(e))
   }
   return []
 }
 
-export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
+export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown = { spells: {} }): RaidFile {
   const items = itemsRaw as MwItems
   const source = aurasRaw as MwAuras
+  const spells = spellsRaw as MwSpells
   const mwClasses = items.characters?.classes
   if (!Array.isArray(mwClasses) || !mwClasses.length) throw new Error("Spellbook's items.json has no classes (characters.classes)")
   if (!Array.isArray(source.auras)) throw new Error("Spellbook's auras.json has no auras")
   if (!Array.isArray(source.tracks) || !source.tracks.length) throw new Error("Spellbook's auras.json has no support tracks (tracks)")
   if (items.dataVersion && source.dataVersion !== items.dataVersion) {
     throw new Error(`auras.json (${source.dataVersion}) and items.json (${items.dataVersion}) are from different data updates`)
+  }
+
+  if (!spells.spells) throw new Error("Spellbook's spells.json has no spells")
+  if (spells.dataVersion && spells.dataVersion !== source.dataVersion) {
+    throw new Error(`auras.json (${source.dataVersion}) and spells.json (${spells.dataVersion}) are from different data updates`)
   }
 
   const perByAura = new Map((source.largestOnly ?? []).map((l) => [l.aura, l.per]))
@@ -207,10 +241,19 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
   const talentById = new Map<number, { t: MwTalent; classId: number }>()
   for (const c of mwClasses) for (const t of c.talents ?? []) talentById.set(t.id, { t, classId: c.id })
 
+  const boostsOf = boostFinder(
+    spells,
+    [...talentById.values()].flatMap(({ t, classId }) => {
+      const rank = t.ranks?.at(-1)
+      return rank ? [{ id: t.id, classId, spell: rank.spell, text: rank.text ?? '' }] : []
+    }),
+  )
+
   const auras: RaidAura[] = []
   for (const a of source.auras) {
     const effects = raidEffects(a)
     if (!effects.length || !a.providers.length) continue
+    const boosts = boostsOf({ id: a.id, spell: a.spell, name: a.name.trim(), classIds: a.providers.map((p) => p.classId), effects })
     auras.push({
       id: a.id,
       name: a.name.trim(),
@@ -220,6 +263,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
       target: a.target,
       targets: a.targets,
       ...(a.duration !== undefined && { duration: a.duration }),
+      ...((a.maxStacks ?? 1) > 1 && { maxStacks: a.maxStacks! }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
       ...(a.groups?.length && { groups: a.groups }),
       providers: a.providers.map((p) => ({
@@ -239,6 +283,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
         ...(e.sameEffectGroup !== undefined && { sameEffectGroup: e.sameEffectGroup }),
         ...(e.largestOnly && { largestOnly: largestPer(e.aura) }),
       })),
+      ...(boosts.length && { boosts }),
     })
   }
   const kept = new Set(auras.map((a) => a.id))
@@ -254,7 +299,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     .filter((c) => !c.sameCasterOnly && kept.has(c.auras[0]) && kept.has(c.auras[1]))
     .map((c) => ({ auras: c.auras, ...(c.group !== undefined && { group: c.group }), ...(c.rule && { rule: c.rule }), ...(c.specific && { specific: c.specific }) }))
 
-  // The talents the auras name, and every track option, aura or not.
+  // The talents the auras name, those that strengthen them, and every track option, aura or not.
   const talents: Record<number, RaidTalent> = {}
   const addTalent = (id: number) => {
     const found = talentById.get(id)
@@ -272,8 +317,9 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown): RaidFile {
     }
   }
   for (const a of auras) for (const p of a.providers) if (p.talent !== undefined) addTalent(p.talent)
+  for (const a of auras) for (const b of a.boosts ?? []) addTalent(b.talent)
 
-  // Either-or talents, when either brings an aura: the other is what a member gives up for it.
+  // Either-or talents, when either brings or strengthens an aura: the other is what a member gives up for it.
   const choices: [number, number][] = []
   for (const c of source.talentChoices ?? []) {
     const ids = c.talents.map((t) => t.id)

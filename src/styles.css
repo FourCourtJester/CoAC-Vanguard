@@ -92,17 +92,6 @@ a {
   height: 26px;
 }
 
-.alpha-badge {
-  padding: 1px 8px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  color: var(--accent);
-  font-size: 0.75em;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 .app-header {
   flex: none;
 }
@@ -215,11 +204,34 @@ a {
   gap: 16px;
 }
 
-.app-status {
+/* In the middle of the page under the header: the loading and error messages, and the first page. */
+.app-status,
+.welcome {
+  margin: auto;
+}
+
+/* With no plan yet: start one, or open a link. */
+.panel.welcome {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(20px, 6vw, 40px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 480px;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.panel.welcome h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.welcome .button-primary {
+  padding: 10px 20px;
+  font-size: 1.1rem;
 }
 
 @media (max-width: 1200px) {
@@ -323,29 +335,174 @@ button:disabled {
 
 /* ---------- Plans ---------- */
 
-/* One row: the plan's controls, then the import box taking what's left. */
+/* The raid panel's heading: the plan's name, then its menu, share, delete and New plan. */
 .plan-bar {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 4px;
 }
 
-.plan-bar form {
-  flex: 1 1 360px;
+.plan-bar .icon-button {
+  flex: none;
+  width: 30px;
+  height: 30px;
 }
 
-.plan-row {
+.panel .plan-name {
+  min-width: 0;
+  margin: 0;
+}
+
+/* The name looks like any panel's title, and like a field once pointed at. */
+.plan-name button,
+.plan-name-input {
+  box-sizing: border-box;
+  height: 30px;
+  margin-left: -9px;
+  padding: 0 8px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.plan-name button {
+  display: block;
+  max-width: calc(100% + 9px);
+  overflow: hidden;
+  border-color: transparent;
+  background: transparent;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.plan-name button:hover {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+.plan-name-input {
+  flex: 0 1 320px;
+  min-width: 0;
+  width: 320px;
+  font-size: 1.3rem;
+}
+
+.plan-menu-button {
+  margin-left: -6px;
+  border-color: transparent;
+}
+
+.plan-name-input + .plan-menu-button {
+  margin-left: 0;
+}
+
+.plan-menu-button[aria-expanded='true'] {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+/* The list of plans: a popover, placed under its button by PlanMenu.tsx. */
+.plan-menu {
+  position: absolute;
+  inset: auto;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: min(360px, 60vh);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+.plan-menu-item {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.plan-import {
+.plan-menu-item:hover,
+.plan-menu-item:focus-visible {
+  outline: none;
+  background: var(--surface-2);
+}
+
+.plan-menu-item[aria-checked='true'] {
+  color: var(--accent);
+}
+
+.plan-menu-check {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+}
+
+.plan-menu-name {
   flex: 1;
-  min-width: 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-menu-count {
+  flex: none;
+  margin-left: 12px;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-new {
+  flex: none;
+  height: 30px;
+  margin-left: 6px;
+  padding: 0 10px;
+}
+
+/* Short of room in the raid panel, the name comes before the hint (the open slots light up anyway). */
+@container raid (max-width: 900px) {
+  .raid-hint {
+    display: none;
+  }
+}
+
+/* Shorter, New plan is just its plus. */
+@container raid (max-width: 720px) {
+  .plan-new-text {
+    display: none;
+  }
+
+  .plan-new {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* Shorter still, the raid's size and roles go under the plan. */
+@container raid (max-width: 560px) {
+  .raid-head {
+    flex-wrap: wrap;
+  }
+
+  .plan-bar {
+    flex: 1 1 100%;
+  }
 }
 
 /* ---------- Support links, in a side box as in Masterwork ---------- */
@@ -422,7 +579,7 @@ button:disabled {
   --warn: #e0a64a;
 }
 
-/* Masterwork's sheet: 300px columns either side of the raid, filling the height below the plan bar. */
+/* Masterwork's sheet: 300px columns either side of the raid, filling the height below the header. */
 .planner {
   flex: 1;
   min-height: 0;
@@ -756,6 +913,7 @@ button:disabled {
 .raid.panel {
   position: relative;
   isolation: isolate;
+  container: raid / inline-size;
 }
 
 .panel-video {
@@ -778,13 +936,18 @@ button:disabled {
 
 .raid-head {
   display: flex;
-  align-items: baseline;
-  gap: 16px;
-  margin-bottom: 10px;
+  align-items: center;
+  gap: 8px 16px;
+  margin: -2px 0 9px;
 }
 
-.raid-head .panel-title {
-  margin: 0;
+.raid-hint {
+  flex: none;
+}
+
+.raid-count {
+  margin-right: 6px;
+  white-space: nowrap;
 }
 
 .raid-count strong {
@@ -795,8 +958,8 @@ button:disabled {
 .raid-roles {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 14px;
-  align-self: center;
   margin-left: auto;
 }
 
@@ -831,10 +994,16 @@ button:disabled {
      second row's headings keep their place instead of sliding under the first row's slots. */
   grid-template-rows: repeat(2, minmax(min-content, 1fr));
   gap: 18px 10px;
+  /* Out to the panel's edges, under a line, so that what scrolls goes under something and the
+     scrollbar sits at the panel's side. */
+  margin: 0 -16px -16px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
 }
 
 .raid-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto repeat(5, minmax(40px, 1fr));
   gap: 4px;
   min-height: 0;
@@ -948,7 +1117,7 @@ button:disabled {
 /* The side panels share a shape: a title, its controls, then a rule before what follows. */
 .palette > .panel-title,
 .coverage > .panel-title {
-  margin-bottom: 12px;
+  margin-bottom: 7px;
 }
 
 .panel-rule {
@@ -973,7 +1142,6 @@ button:disabled {
 .tabs {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   margin-bottom: 6px;
 }
@@ -1090,6 +1258,26 @@ button:disabled {
   font-weight: 600;
 }
 
+/* An opened debuff line: every debuff that does it. */
+.debuff-options {
+  padding: 0 0 6px 15px;
+}
+
+.debuff-options .detail-heading {
+  margin: 12px 0 8px;
+}
+
+.debuff-option-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.debuff-option-classes {
+  display: block;
+  line-height: 1.4;
+}
+
 .coverage-row.missing .coverage-title {
   color: var(--muted);
 }
@@ -1201,6 +1389,10 @@ button:disabled {
 
 .optional-talents .aura-lines {
   margin: 8px 0 0 28px;
+}
+
+.panel .talent-strengthens {
+  margin: 4px 0 0 28px;
 }
 
 .aura-line {
@@ -1350,6 +1542,13 @@ button:disabled {
   margin: 0 0 10px;
 }
 
+/* The titled panels sit closer to their titles, leaving more room for what's below. */
+.palette.panel,
+.raid.panel,
+.side.panel {
+  padding-top: 11px;
+}
+
 /* ---------- Coverage strip: a tile for each track family and raid stat ---------- */
 
 .strip {
@@ -1360,7 +1559,7 @@ button:disabled {
 
 .strip-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 62px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -1393,7 +1592,7 @@ button:disabled {
   gap: 6px;
   min-width: 0;
   height: 52px;
-  padding: 4px 6px;
+  padding: 4px 2px;
   border-color: var(--border);
   background: transparent;
   color: var(--muted);

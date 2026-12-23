@@ -3,20 +3,17 @@ import { useRaidData } from './data/raidData.ts'
 import { COAC_CREST, COAC_DOMAIN, COAC_SITE, REPO_URL, SIBLING_SITES, siteLogoUrl } from './data/links.ts'
 import { HelpDialog } from './ui/HelpDialog.tsx'
 import { Icon } from './ui/icons.tsx'
-import { SupportBox } from './ui/SupportBox.tsx'
 import { TipLayer } from './ui/TipLayer.tsx'
 import { PlanBar } from './plan/PlanBar.tsx'
-import { linkQuery, parsePlan } from './plan/link.ts'
+import { Welcome } from './plan/Welcome.tsx'
+import { planFromLink } from './plan/link.ts'
 import type { Plan } from './plan/plan.ts'
 import { activePlan, loadStore, saveStore, upsertPlan, type PlanStore } from './plan/storage.ts'
 import { fitToData } from './raid/members.ts'
 import { Planner } from './raid/Planner.tsx'
 
 /** The plan in the page's address (a share link just opened), if it holds one. */
-function planInAddress(): Plan | undefined {
-  const params = linkQuery(window.location.hash)
-  return params && parsePlan(params)
-}
+const planInAddress = (): Plan | undefined => planFromLink(window.location.hash)
 
 /** Takes an imported plan out of the address, so a reload doesn't import it again. */
 function clearAddress(): void {
@@ -61,9 +58,6 @@ export function App() {
             Vanguard<span className="app-title-rest"> Raid Planner</span>
           </span>
         </a>
-        <span className="alpha-badge" data-tip="An early version: expect gaps, and please report what looks wrong.">
-          Alpha
-        </span>
         <div className="app-header-end">
           {raidData.status === 'ready' && (
             <span className="app-data" data-tip={`Spellbook data ${raidData.data.dataVersion}`}>
@@ -106,24 +100,25 @@ export function App() {
       </header>
       {help && <HelpDialog onClose={() => setHelp(false)} />}
       <main className="app-main">
-        <PlanBar store={store} onChange={setStore} />
-        {plan && raidData.status === 'ready' ? (
-          <Planner key={plan.id} data={raidData.data} plan={fitted ?? plan} onChange={(p) => setStore((s) => upsertPlan(s, p))} />
+        {!plan ? (
+          <Welcome onPlan={(p) => setStore((s) => upsertPlan(s, p))} />
+        ) : raidData.status === 'ready' ? (
+          <Planner
+            key={plan.id}
+            data={raidData.data}
+            plan={fitted ?? plan}
+            planBar={<PlanBar store={store} plan={plan} onChange={setStore} />}
+            onChange={(p) => setStore((s) => upsertPlan(s, p))}
+          />
         ) : (
           <div className="app-status">
-            {!plan ? (
-              <section className="panel">
-                <h2>No raid plans yet</h2>
-                <p className="muted">Start a new plan, or paste a plan link someone shared with you.</p>
-              </section>
-            ) : raidData.status === 'error' ? (
+            {raidData.status === 'error' ? (
               <p className="error-text" role="alert">
                 Couldn't load the class data ({raidData.message}). Reload to try again.
               </p>
             ) : (
               <p className="muted">Loading the class data…</p>
             )}
-            <SupportBox />
           </div>
         )}
       </main>

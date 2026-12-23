@@ -1,26 +1,33 @@
 /**
  * What a member brings: the auras its class and spec always have, the optional talents that bring
- * more (on until switched off, one of an either-or pair), and a support's track.
+ * more or strengthen what it has (on until switched off, one of an either-or pair), and a support's
+ * track. A kit's auras are the member's own, as strong as its talents make them.
  */
-import type { GroupRule, RaidAura, RaidFile, RaidProvider, RaidTalent, TrackOption, TrackTier } from '../data/raidFile.ts'
+import type { GroupRule, RaidAura, RaidBoost, RaidFile, RaidProvider, RaidTalent, TrackOption, TrackTier } from '../data/raidFile.ts'
 import type { Member } from '../plan/plan.ts'
+import { strengthen, type KitAura } from './strengthen.ts'
 
 export interface OptionalTalent {
   talent: RaidTalent
-  auras: RaidAura[]
+  /** The auras it brings. */
+  auras: KitAura[]
+  /** The member's auras it makes stronger. */
+  strengthens: { aura: RaidAura; boost: RaidBoost }[]
 }
 
 export interface Kit {
-  always: RaidAura[]
+  always: KitAura[]
   optional: OptionalTalent[]
   /** A support spec's track; empty for every other spec. */
   track: TrackTier[]
+  /** The auras its talents strengthen, as it brings them, by aura ID. */
+  strong: Map<number, KitAura>
 }
 
 type How = { how: 'always' } | { how: 'optional'; talent: RaidTalent } | { how: 'track'; talent: RaidTalent } | { how: 'none' }
 
-/** How a provider gives a member an aura. */
-function howProvided(data: RaidFile, member: Member, p: RaidProvider): How {
+/** How a provider gives a member an aura, or a talent what it adds to one. */
+function howProvided(data: RaidFile, member: Member, p: Pick<RaidProvider, 'classId' | 'specs' | 'talent'>): How {
   if (p.classId !== member.classId) return { how: 'none' }
   if (p.specs) {
     if (member.specId === undefined || !p.specs.includes(member.specId)) return { how: 'none' }
@@ -37,6 +44,11 @@ function howProvided(data: RaidFile, member: Member, p: RaidProvider): How {
 export function kitOf(data: RaidFile, member: Member): Kit {
   const always: RaidAura[] = []
   const optional = new Map<number, OptionalTalent>()
+  const entryOf = (talent: RaidTalent) => {
+    const entry = optional.get(talent.id) ?? { talent, auras: [], strengthens: [] }
+    optional.set(talent.id, entry)
+    return entry
+  }
   for (const aura of data.auras) {
     const hows = aura.providers.map((p) => howProvided(data, member, p))
     if (hows.some((h) => h.how === 'always')) {
@@ -45,18 +57,40 @@ export function kitOf(data: RaidFile, member: Member): Kit {
     }
     for (const h of hows) {
       if (h.how !== 'optional') continue
-      const entry = optional.get(h.talent.id) ?? { talent: h.talent, auras: [] }
+      const entry = entryOf(h.talent)
       if (!entry.auras.includes(aura)) entry.auras.push(aura)
-      optional.set(h.talent.id, entry)
     }
   }
   const spec = data.classes.find((c) => c.id === member.classId)?.specs.find((s) => s.id === member.specId)
-  return {
-    always,
-    optional: [...optional.values()].sort((a, b) => a.talent.name.localeCompare(b.talent.name)),
-    track: spec?.track ?? [],
+  const track = spec?.track ?? []
+
+  // The talents that strengthen what it can bring: some it always has, the rest are optional.
+  const brings = new Set([
+    ...always,
+    ...[...optional.values()].flatMap((o) => o.auras),
+    ...track.flatMap((tier) => tier.options.flatMap((o) => optionAuras(data, o.talent))),
+  ])
+  const boosts = [...brings].flatMap((aura) =>
+    (aura.boosts ?? []).flatMap((boost) => {
+      const talent = data.talents[boost.talent]
+      const h = talent ? howProvided(data, member, { classId: talent.classId, talent: talent.id }) : { how: 'none' as const }
+      if (h.how === 'optional') entryOf(h.talent).strengthens.push({ aura, boost })
+      return h.how === 'always' || h.how === 'optional' ? [{ aura, boost, how: h.how }] : []
+    }),
+  )
+
+  const kit: Kit = { always, optional: [...optional.values()].sort((a, b) => a.talent.name.localeCompare(b.talent.name)), track, strong: new Map() }
+  for (const aura of brings) {
+    const at = boosts.filter((b) => b.aura === aura && (b.how === 'always' || talentOn(data, member, kit, b.boost.talent)))
+    if (at.length) kit.strong.set(aura.id, strengthen(data, aura, at.map((b) => b.boost)))
   }
+  kit.always = always.map((a) => ownAura(kit, a))
+  for (const o of kit.optional) o.auras = o.auras.map((a) => ownAura(kit, a))
+  return kit
 }
+
+/** An aura as the kit's member brings it. */
+export const ownAura = (kit: Kit, aura: RaidAura): KitAura => kit.strong.get(aura.id) ?? aura
 
 /** Track options by talent, built once per data file. */
 const optionCache = new WeakMap<RaidFile, Map<number, TrackOption>>()
@@ -96,6 +130,9 @@ export function talentOn(data: RaidFile, member: Member, kit: Kit, talentId: num
 export function optionAuras(data: RaidFile, talentId: number): RaidAura[] {
   return data.auras.filter((a) => a.providers.some((p) => p.talent === talentId))
 }
+
+/** The same, as a kit's member brings them. */
+export const ownOptionAuras = (data: RaidFile, kit: Kit, talentId: number): KitAura[] => optionAuras(data, talentId).map((a) => ownAura(kit, a))
 
 /**
  * Stacking rules under which a caster keeps only one aura of the group up: the server's
@@ -146,7 +183,7 @@ export function oneOfSets(data: RaidFile, auras: RaidAura[]): RaidAura[][] {
  * it keeps one aura of each set it can have only one of: the picked one, else the set's first.
  * Without, it has every aura it could put up.
  */
-export function activeAuras(data: RaidFile, member: Member, kit: Kit, trackPicks: number[], buffPicks?: number[]): RaidAura[] {
+export function activeAuras(data: RaidFile, member: Member, kit: Kit, trackPicks: number[], buffPicks?: number[]): KitAura[] {
   const auras = new Set(kit.always)
   for (const o of kit.optional) if (talentOn(data, member, kit, o.talent.id)) for (const a of o.auras) auras.add(a)
   if (buffPicks)
@@ -154,7 +191,7 @@ export function activeAuras(data: RaidFile, member: Member, kit: Kit, trackPicks
       const keep = set.find((a) => buffPicks.includes(a.id)) ?? set[0]
       for (const a of set) if (a !== keep) auras.delete(a)
     }
-  for (const pick of trackPicks) for (const a of optionAuras(data, pick)) auras.add(a)
+  for (const pick of trackPicks) for (const a of ownOptionAuras(data, kit, pick)) auras.add(a)
   return [...auras]
 }
 

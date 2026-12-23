@@ -10,11 +10,15 @@ CoAC has 21 classes and over 70 specs. Many buffs exist, and many of them are mu
 
 Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJester/CoAC-Spellbook) generates, the game data Masterwork and Hourglass read too. Spellbook is a git submodule at `coac-spellbook/`, pinned to a data tag (`data-<version>`). `npm run data` (`scripts/cut-data.ts`) reads its `data/items.json` (classes, specs, talents) and `data/auras.json` (schema 1: auras, their exclusive groups and clashes), or those of the checkout given, and writes the part Vanguard uses to `public/data/raid.json`:
 
-- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, debuffs that help only the caster, and effects of 0 beside one with a value are left out;
+- auras that reach the raid, a party or allies around the caster with a friendly effect, and auras on enemies with a hostile one. Procs, damage and heals over time, threat, movement, crowd control, spell modifiers, dummies, effects on only the caster or its pet, debuffs that help only the caster (or the enemy), and effects of 0 beside one with a value are left out. Cheaper resource costs and shared damage, which Spellbook files under `other`, are kept;
 - the exclusive groups and clashes between them (clashes from the same caster only are left out);
 - which effects count only their largest server-wide (the data's `largestOnly` list), with what
   they're compared by: the aura type alone, or per school;
 - the talents that bring them, and the talent trees' either-or pairs that touch them;
+- the talents that strengthen them for good (`boosts` on an aura, from `scripts/boosts.ts`): Devotee
+  adds 20% to a Sun Cleric's Greater Devotions. Spellbook's auras carry only the plain amounts, so
+  these come from the talents' own spell modifiers in its `data/spells.json`. A talent whose modifier
+  runs out, or that can't change the amount (0, or already 100% less), is left out;
 - the classes and specs, with each support spec's track (the data's `tracks`) as tiers sorted
   by level: both options, the spells that say what they do, their family and any lockout.
 
@@ -37,7 +41,8 @@ The two files must come from the same data version. Icons and the companion site
 - No backend and no accounts. Raid plans are saved in the browser's localStorage, as Masterwork saves
   its characters, and leave the browser only as share links (`src/plan/storage.ts`).
 - A share link carries the whole plan in the address after `#/?` (`src/plan/link.ts`). Opening it, or
-  pasting it into the import box, adds the plan, or replaces the copy with the same plan ID.
+  pasting it into the address bar, adds the plan to the menu, or replaces the copy with the same plan
+  ID. There's no import box, as on Masterwork and Hourglass.
 - Google Translate swaps the page's text for its own, which React doesn't see, so
   `src/ui/translate.ts` puts the text back when it changes. It started as Hourglass's file of the
   same name, and also covers sentences made of several texts and text React replaces whole.
@@ -53,7 +58,9 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The raid is 8 groups of 5. Members are class representations, not players: a class and, once
   chosen, its spec. No player names. A class with no spec yet counts only what every spec of the
   class brings.
-- Several plans per browser, switched from the plan bar (one per raid night, say).
+- Several plans per browser, switched from the menu beside the plan's name (one per raid night, say).
+  With no plan, the page is a single card in the middle, with a button to start one and a line on
+  shared links, and no support box (`src/plan/Welcome.tsx`).
 
 **The page**
 
@@ -99,7 +106,7 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The top bar, the help dialog's About section and the support box follow the spec all three sites
   share (Masterwork's docs/site-chrome.md; the Masterwork session keeps it and passes changes on).
   Left: Vanguard's mark (a war horn, also the favicon: `public/favicon.svg`, `favicon-32.png`,
-  `apple-touch-icon.png`), the title in gold and the Alpha badge. Right: the Spellbook data version,
+  `apple-touch-icon.png`), the title in gold. Right: the Spellbook data version,
   a divider, Masterwork's and Hourglass's logos (from Spellbook's `sites/`), a
   divider, then help, CoAC's crest linking to its site, and GitHub. At 640px and under the data
   version and "Raid Planner" go; at 400px and under the logos, dividers, crest and GitHub go too.
@@ -115,8 +122,9 @@ All agreed, and built in the alpha; to be iterated on from there.
 - One page, no routing: the address is used only for share links.
 - A full-screen app, as Masterwork is: the page never scrolls, and each panel scrolls inside
   itself. It's sized for 1920x1080 (about 1920x950 inside the browser) first, with Masterwork's
-  measures: a 48px header, the plan bar on one row, then 300px columns either side of the raid,
-  16px apart, at most 1680px wide. The raid's slots share the panel's height. Under the palette,
+  measures: a 48px header, then 300px columns either side of the raid, 16px apart, at most 1680px
+  wide. The plan has no row of its own, so the panels get the height: its name is the raid panel's
+  title (click it to rename), beside its menu, share, delete and New plan (`src/plan/PlanBar.tsx`, `PlanMenu.tsx`). The raid's slots share the panel's height. Under the palette,
   as under Masterwork's left column and in one row with the coverage strip, are two side boxes: the
   changelog's latest entry (click it for them all; `src/changelog.ts`, an entry for each change
   players would notice) and the support links. Smaller screens come after;
@@ -151,8 +159,18 @@ All agreed, and built in the alpha; to be iterated on from there.
   auras of 5 to 60 seconds are cooldowns: listed with who brings them, but they don't cover the row
   or waste a lasting buff, and with nothing else the tile reads "Cooldown". Other rows' short
   buffs are kept up in a fight, so this is for Healing taken alone.
-  Party rows are judged per group. Raid buffs, party buffs and
-  debuffs on the enemy each have a tab.
+  Party rows are judged per group. Raid buffs, debuffs on the
+  enemy and party buffs each have a tab, in that order.
+- Debuffs are listed by what they do, not one by one (`src/raid/debuffs.ts`): 17 kinds, those that
+  raise the raid's damage first (armor, damage taken, resistances, crit and hit taken), then those
+  that weaken the boss (attack power, speeds, hit, crit, damage, stats, healing). A debuff with
+  several effects is in several kinds, and a few that fit none are listed after them. Each line is
+  there or missing, never wasted: the data doesn't say whether two different debuffs of a kind add
+  up. Amounts are fully stacked, by Spellbook's `maxStacks` (a text often leaves the count out, or
+  gives another effect's), and shown with how long they last, since some of the largest last 5
+  seconds. Opening a line lists every debuff of the kind. Gains and previews count kinds too, so a
+  spec's number is what the raid lacks, not how many debuffs the spec has. Buffs matter more to a
+  raid than debuffs, so the strip has no tile for them.
 - Hovering or dragging a spec previews what it would add or double, and each palette icon shows how
   many missing groups it would fill. Clicking a missing group highlights the specs that provide it.
 - Each member's buffs are editable in the side panel, by their rule: what the spec always brings is
@@ -161,6 +179,11 @@ All agreed, and built in the alpha; to be iterated on from there.
   first in the data is on, and switching the other on switches it off. Optional picks start **on**: a raid leader turns off what a player doesn't take,
   rather than turning on every talent. A share link stores only the changes (`x<talent>` for a pick
   turned off, `t<talent>` for a track option chosen by hand).
+- Talents that strengthen a buff or debuff are optional picks too, on by default, and those every
+  player has always count. Each member's own amount is used throughout: which source counts, the
+  stats, the debuffs and the previews. Amounts are whole numbers, rounded toward zero (10% and a
+  quarter more is 12%). Texts show the raised number and name the talent; what nobody brings yet
+  shows the plain one and what would make it stronger.
 - Racial buffs aren't counted, Draenei's included.
 
 **Supports**
@@ -198,13 +221,14 @@ All agreed, and built in the alpha; to be iterated on from there.
 
 1. **Skeleton.** Repo, license, deploy and build. Done.
 2. **Roster.** The palette, the groups and the side panel: placing, moving and removing members.
-   Done (alpha).
+   Done.
 3. **Buff model.** Which buffs each class and spec provides, party or raid, their exclusive groups,
-   the optional picks and the support track. Done (alpha), with the gaps in
+   the optional picks and the support track. Done, with the gaps in
    [docs/spellbook-requests.md](docs/spellbook-requests.md).
-4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks. Done
-   (alpha).
-5. **Alpha feedback.** Iterate on the layout and the rules from use, and pick up the data's fixes.
+4. **Coverage.** Missing, covered and doubled buffs, the previews, and the automatic picks. Done.
+5. **Alpha feedback.** The layout and the rules, reworked from use. Done: out of alpha on
+   2026-12-23. The header carries no version number, as on the other sites.
+6. **Upkeep.** Pick up the data's fixes and players' feedback, such as whether party buffs matter.
 
 ## Open questions
 
