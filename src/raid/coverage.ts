@@ -78,7 +78,7 @@ export const FAMILIES: TrackFamily[] = ['burstHaste', 'raidCooldown', 'damageTak
 
 export const FAMILY_LABELS: Record<TrackFamily, string> = {
   burstHaste: 'Burst haste',
-  raidCooldown: 'Raid cooldown',
+  raidCooldown: 'Bonus damage',
   damageTaken: 'Damage taken',
   power: 'Attack and spell power',
   crit: 'Critical strike',
@@ -90,7 +90,7 @@ export const FAMILY_LABELS: Record<TrackFamily, string> = {
 /** Short names, for the coverage panel's grid. */
 export const FAMILY_SHORT: Record<TrackFamily, string> = {
   burstHaste: 'Burst haste',
-  raidCooldown: 'Cooldown',
+  raidCooldown: 'Bonus damage',
   damageTaken: 'Damage taken',
   power: 'Power',
   crit: 'Crit',

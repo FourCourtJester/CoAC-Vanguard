@@ -20,6 +20,13 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-23',
+    headline: 'Cooldown is now Bonus damage',
+    changes: [
+      "The support track's Cooldown tile is now called Bonus damage, after what Neptulon's Wrath and its equivalents do: add damage to everyone's direct hits.",
+    ],
+  },
+  {
+    date: '2026-12-23',
     headline: 'Vanguard is out of alpha',
     changes: [
       'The planner now covers what it set out to: the buffs, debuffs, support tracks and talents of all 21 classes. The Alpha badge is gone.',

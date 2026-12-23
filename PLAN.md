@@ -205,7 +205,8 @@ All agreed, and built in the alpha; to be iterated on from there.
 - The supports are Ancestry Barbarian, Wind Stormbringer, Inspiration Guardian, Fleshweaver
   Bloodmage, Farstrider Ranger and Grovekeeper Primalist.
 - Each option belongs to one of 8 families, from the data: burst haste (Bloodlust and its
-  equivalents), raid cooldown (Neptulon's Wrath and its equivalents, which leave Exhaustion),
+  equivalents), bonus damage (Neptulon's Wrath and its equivalents: added damage on direct hits for
+  15 seconds, then Exhaustion for a minute; the data's key for it is `raidCooldown`),
   damage taken, attack and spell power, crit, haste, hit and armor. Tiers don't line up across
   specs (Ranger's are in another order, and two specs start at 15), so Vanguard picks every
   support's track together: it tries each support's combinations and keeps the one that brings the
