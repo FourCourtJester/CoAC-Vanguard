@@ -515,6 +515,23 @@ describe('buffs a member keeps one of', () => {
     expect(rowOf(c, 'Power Edict').status).toBe('covered')
     expect(rowOf(c, 'Armor Edict').status).toBe('missing')
   })
+
+  const swapsOf = (c: ReturnType<typeof coverageOf>, name: string) => rowOf(c, name).swaps?.map((s) => [s.member, s.aura.name, s.instead.name])
+
+  it('says who could bring a missing row by switching', () => {
+    const c = coverageOf(one, planOf({ classId: 3, specId: 30, group: 1 }))
+    expect(swapsOf(c, 'Stats Edict')).toEqual([[0, 'Stats Edict', 'Armor Edict']])
+    expect(swapsOf(c, 'Armor Edict')).toBeUndefined()
+    expect(swapsOf(coverageOf(one, planOf({ classId: 4, specId: 40, group: 1 })), 'Stats Edict')).toBeUndefined()
+  })
+
+  it('names first the member whose buff now is wasted', () => {
+    const c = coverageOf(one, planOf({ classId: 3, specId: 30, group: 1, buffs: [31] }, { classId: 3, specId: 30, group: 2, buffs: [31] }))
+    expect(swapsOf(c, 'Stats Edict')).toEqual([
+      [1, 'Stats Edict', 'Armor Edict'],
+      [0, 'Stats Edict', 'Armor Edict'],
+    ])
+  })
 })
 
 describe('formatValue', () => {

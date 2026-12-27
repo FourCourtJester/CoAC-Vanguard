@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-27',
+    headline: 'Missing buffs say who could switch',
+    changes: [
+      "When the raid lacks a buff that one of its members could bring instead of another, the coverage list and the Base stats and stat tiles' details now say so. A lone Seraphim that Vanguard gave Greater Devotion of Dawn, for example, can bring Greater Devotion of Emperors instead. Click the line to open that member and switch.",
+    ],
+  },
+  {
     date: '2026-12-23',
     headline: 'Shorter optional talents',
     changes: [

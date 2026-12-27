@@ -81,6 +81,8 @@ All agreed, and built in the alpha; to be iterated on from there.
   set under "One at a time". Hand picks are kept in the plan (`buffs`, `b<aura>` in a share link);
   Vanguard picks the rest member by member, for a row the raid doesn't have yet, then one the pick
   would raise, else the set's first. Buff picks come before the track picks, which then see them.
+  A missing buff that someone in the raid could bring by switching says so in its row ("Your
+  Seraphim Sun Cleric can bring ... instead of ..."), and a click opens them. It stays missing.
 - Coverage is split. A strip under the raid, beside the support box, has a tile for each support
   track family and each raid stat: dark while missing, lit green when covered, amber when a source
   is wasted, dashed while a hovered spec would add it. Clicking a tile shows its details in the side

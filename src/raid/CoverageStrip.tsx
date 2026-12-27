@@ -1,10 +1,10 @@
 import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
-import { FAMILY_LABELS, FAMILY_SHORT, type Coverage } from './coverage.ts'
+import { FAMILY_LABELS, FAMILY_SHORT, type Coverage, type RowCoverage } from './coverage.ts'
 import type { Preview } from './CoveragePanel.tsx'
 import { formatValue } from './format.ts'
-import { memberName } from './labels.ts'
+import { memberName, pickName } from './labels.ts'
 import { ATTRIBUTES_KEY, attributeRows, familyKey, rowDescription, stripRows } from './rowText.ts'
 
 export interface CoverageStripProps {
@@ -47,6 +47,11 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
     const adds = keys.some((k) => preview?.adds.has(k))
     const doubles = !adds && keys.some((k) => preview?.doubles.has(k))
     return `${adds ? ' would-add' : ''}${doubles ? ' would-double' : ''}${highlight === ATTRIBUTES_KEY ? ' highlighted' : ''}`
+  }
+  /** "your Seraphim Sun Cleric can switch to Greater Devotion of Emperors", for a missing row someone could bring. */
+  const swapText = (rc: RowCoverage) => {
+    const swap = rc.swaps?.[0]
+    return swap && `your ${pickName(data, plan.members[swap.member]!)} can switch to ${swap.aura.name}`
   }
   const toggle = (key: string) => onHighlight(highlight === key ? undefined : key)
 
@@ -94,7 +99,8 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
           {stats.map((rc) => {
             const key = rc.row.key
             const description = rowDescription(rc)
-            const tip = [rc.row.title, ...(description ? [description] : []), '', 'Click for the details.'].join('\n')
+            const swap = swapText(rc)
+            const tip = [rc.row.title, ...(description ? [description] : []), ...(swap ? [`Missing: ${swap}.`] : []), '', 'Click for the details.'].join('\n')
             return (
               <button key={key} type="button" className={`strip-tile ${rc.status}${marks(key)}`} onClick={() => toggle(key)} aria-pressed={highlight === key} data-tip={tip}>
                 <span className="strip-tile-text">
@@ -115,7 +121,8 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
                 '',
                 ...attributes.map((rc) => {
                   const counting = rc.sources.find((s) => s.state === 'counts')
-                  return `${rc.row.title}: ${counting ? `${formatValue(rc.row, rc.best)}, ${counting.aura.name}${rc.status === 'redundant' ? ' (doubled up)' : ''}` : STATUS_TEXT.missing}`
+                  const swap = swapText(rc)
+                  return `${rc.row.title}: ${counting ? `${formatValue(rc.row, rc.best)}, ${counting.aura.name}${rc.status === 'redundant' ? ' (doubled up)' : ''}` : `${STATUS_TEXT.missing}${swap ? `, but ${swap}` : ''}`}`
                 }),
                 '',
                 'Click for the details.',

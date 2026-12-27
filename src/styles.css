@@ -1258,6 +1258,23 @@ button:disabled {
   font-weight: 600;
 }
 
+/* A missing row that someone in the raid could bring by switching: a click opens them. */
+.swap-hint {
+  align-self: flex-start;
+  margin-left: 15px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.swap-hint:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
 /* An opened debuff line: every debuff that does it. */
 .debuff-options {
   padding: 0 0 6px 15px;

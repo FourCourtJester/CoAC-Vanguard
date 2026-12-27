@@ -98,7 +98,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <li>
             Some buffs a player can only keep one of up at a time, such as a Witch Hunter&rsquo;s Edicts or a Sun
             Cleric&rsquo;s Devotions. They&rsquo;re under <strong>One at a time</strong>: Vanguard picks the one the raid
-            lacks most (dashed), and you can choose another.
+            lacks most (dashed), and you can choose another. A missing buff says when someone in the raid could switch to
+            it.
           </li>
         </ul>
       </section>

@@ -209,7 +209,7 @@ function StatDetail({ data, plan, rc, onSelectMember }: { data: RaidFile; plan: 
             })}
         </ul>
       ) : (
-        <p className="muted small">Nobody in the raid brings it.</p>
+        <p className="muted small">Nobody in the raid brings it{rc.swaps ? ' now' : ''}.</p>
       )}
     </>
   )
