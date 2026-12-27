@@ -81,6 +81,8 @@ All agreed, and built in the alpha; to be iterated on from there.
   set under "One at a time". Hand picks are kept in the plan (`buffs`, `b<aura>` in a share link);
   Vanguard picks the rest member by member, for a row the raid doesn't have yet, then one the pick
   would raise, else the set's first. Buff picks come before the track picks, which then see them.
+  A missing buff that someone in the raid could bring by switching says so in its row ("Your
+  Seraphim Sun Cleric can bring ... instead of ..."), and a click opens them. It stays missing.
 - Coverage is split. A strip under the raid, beside the support box, has a tile for each support
   track family and each raid stat: dark while missing, lit green when covered, amber when a source
   is wasted, dashed while a hovered spec would add it. Clicking a tile shows its details in the side
@@ -163,6 +165,14 @@ All agreed, and built in the alpha; to be iterated on from there.
   auras of 5 to 60 seconds are cooldowns: listed with who brings them, but they don't cover the row
   or waste a lasting buff, and with nothing else the tile reads "Cooldown". Other rows' short
   buffs are kept up in a fight, so this is for Healing taken alone.
+  A buff whose cooldown (Spellbook's `spells.json`, the longer of the spell's own and its category's)
+  is longer than it lasts says so under its name, "10 sec every 5 min" (Scroll of Hope), in the
+  list and the member panel. It still covers its row. Talents that shorten a cooldown aren't
+  counted, and a buff that a proc or another spell sets off has no cooldown in the data, so it says
+  nothing.
+  Percent attack power (a stat tile) and flat attack power (side list) are different server effects
+  that stack, so they have different names, and the tile's tooltip and details say what flat attack
+  power the raid has.
   Party rows are judged per group. Raid buffs, debuffs on the
   enemy and party buffs each have a tab, in that order.
 - Debuffs are listed by what they do, not one by one (`src/raid/debuffs.ts`): 17 kinds, those that

@@ -32,6 +32,16 @@ export interface Source {
 type Found = Omit<Source, 'state' | 'wasted'>
 type Judged = Omit<Source, 'wasted'>
 
+/** A member who could bring a missing row by switching one of its one-at-a-time buffs. */
+export interface Swap {
+  /** The member's index in `plan.members`. */
+  member: number
+  /** The buff that would fill the row. */
+  aura: RaidAura
+  /** The one it keeps up now, which it would give up. */
+  instead: RaidAura
+}
+
 export interface RowCoverage {
   row: Row
   status: 'missing' | 'covered' | 'redundant'
@@ -41,6 +51,8 @@ export interface RowCoverage {
   sources: Source[]
   /** Party rows: the groups (1 to 8) that have it. */
   groups?: number[]
+  /** Missing rows: who could bring it by switching, those who'd give up nothing first. */
+  swaps?: Swap[]
 }
 
 export interface Coverage {
@@ -311,6 +323,22 @@ export function coverageOf(data: RaidFile, plan: Plan): Coverage {
     const status = sources.every((s) => s.state === 'cooldown') ? 'missing' : sources.some((s) => s.wasted) ? 'redundant' : 'covered'
     return { row, status, best, sources, ...(groups && { groups }) }
   })
+
+  // Who could fill a missing row with another buff of a set it keeps one of.
+  const missing = new Map(coverage.filter((c) => c.status === 'missing').map((c) => [c.row.key, c]))
+  buffSets.forEach((sets, member) =>
+    sets.forEach((set) => {
+      const instead = set.find((a) => buffPicks[member]!.includes(a.id))
+      if (!instead) return
+      for (const aura of set)
+        for (const row of lastingRows(allRows, aura)) {
+          const rc = missing.get(row.key)
+          if (rc && aura !== instead && !rc.swaps?.some((s) => s.member === member)) rc.swaps = [...(rc.swaps ?? []), { member, aura, instead }]
+        }
+    }),
+  )
+  const givesUp = (s: Swap) => Number(inUse.has(`${s.member}|${s.instead.id}`))
+  for (const rc of missing.values()) rc.swaps?.sort((a, b) => givesUp(a) - givesUp(b) || a.member - b.member)
 
   const byRow = new Map(coverage.map((c) => [c.row.key, c]))
 

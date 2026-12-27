@@ -1247,6 +1247,7 @@ button:disabled {
 }
 
 /* Under the name: what the buff does, then every aura or class that could bring it. */
+.coverage-uptime,
 .coverage-desc,
 .coverage-names {
   padding-left: 15px;
@@ -1256,6 +1257,23 @@ button:disabled {
 .coverage-desc .num {
   color: var(--text);
   font-weight: 600;
+}
+
+/* A missing row that someone in the raid could bring by switching: a click opens them. */
+.swap-hint {
+  align-self: flex-start;
+  margin-left: 15px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.swap-hint:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 /* An opened debuff line: every debuff that does it. */
@@ -1655,6 +1673,7 @@ button:disabled {
 
 /* A long name ("Damage reduction") takes two lines rather than being cut. */
 .strip-tile-name {
+  text-wrap: balance;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;

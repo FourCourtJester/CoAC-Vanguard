@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-27',
+    headline: 'Missing buffs say who could switch',
+    changes: [
+      "When the raid lacks a buff that one of its members could bring instead of another, the coverage list and the Base stats and stat tiles' details now say so. A lone Seraphim that Vanguard gave Greater Devotion of Dawn, for example, can bring Greater Devotion of Emperors instead. Click the line to open that member and switch.",
+      "Buffs that can't be kept up, such as Scroll of Hope, Moonwell or War Cry, now say so in the coverage list and the member panel: how long they last and how often they can be cast, without talents that shorten the wait.",
+      "Attack power from percentages and flat attack power (Greater Devotion of Dawn, Song of Steel) now have different names, since they stack. The Attack power % tile says when the raid has flat attack power too, so \"Missing\" there doesn't read as no attack power at all.",
+    ],
+  },
+  {
     date: '2026-12-23',
     headline: 'Shorter optional talents',
     changes: [

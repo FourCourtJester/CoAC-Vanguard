@@ -3,9 +3,9 @@ import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { textLines } from '../ui/textLines.ts'
-import type { RowCoverage, Source } from './coverage.ts'
-import { formatValue } from './format.ts'
-import { classOf, memberName } from './labels.ts'
+import type { RowCoverage, Source, Swap } from './coverage.ts'
+import { formatValue, uptimeText } from './format.ts'
+import { classOf, memberName, pickName } from './labels.ts'
 import { rowDescription, rowSourceNames, splitNumbers } from './rowText.ts'
 
 const STATE_TEXT = { counts: 'counts', doubles: 'doubles another', outclassed: 'outclassed', cooldown: 'cooldown' } as const
@@ -70,6 +70,27 @@ export function NumberedText({ text, className }: { text: string; className?: st
   )
 }
 
+/**
+ * Under a missing row's name: someone in the raid could bring it by switching a buff it keeps one
+ * of. A click opens that member, where the buff is chosen.
+ */
+function SwapHint({ data, plan, swaps, onSelectMember }: { data: RaidFile; plan: Plan; swaps: Swap[]; onSelectMember: (index: number) => void }) {
+  const { member, aura, instead } = swaps[0]!
+  const others = swaps.length - 1
+  const line = (s: Swap) => `${memberName(data, plan.members[s.member]!)}: ${s.aura.name} instead of ${s.instead.name}`
+  return (
+    <button
+      type="button"
+      className="swap-hint small"
+      onClick={() => onSelectMember(member)}
+      data-tip={['They keep only one of these up at a time.', ...swaps.map(line), '', 'Click to choose it under One at a time.'].join('\n')}
+    >
+      Your {pickName(data, plan.members[member]!)} can bring {aura.name} instead of {instead.name}
+      {others > 0 && `, and ${others} ${others === 1 ? 'other' : 'others'} could switch too`}.
+    </button>
+  )
+}
+
 export interface CoverageRowProps {
   data: RaidFile
   plan: Plan
@@ -83,10 +104,12 @@ export interface CoverageRowProps {
 
 /**
  * One row of coverage: its status, the classes in the raid that bring it, its name and value; then
- * what it does and every aura (or class) that could bring it.
+ * what it does, who in the raid could switch to it, and every aura (or class) that could bring it.
  */
 export function CoverageRow({ data, plan, rc, marks = '', highlighted, onHighlight, onSelectMember }: CoverageRowProps) {
   const description = rowDescription(rc)
+  const counting = rc.sources.find((s) => s.state === 'counts')
+  const uptime = counting && uptimeText(counting.aura)
   return (
     <li className={`coverage-row ${rc.status}${marks}`}>
       <div className="coverage-row-head">
@@ -107,7 +130,9 @@ export function CoverageRow({ data, plan, rc, marks = '', highlighted, onHighlig
           {rc.groups && <span className="coverage-groups small muted">G{rc.groups.join(', G')}</span>}
         </button>
       </div>
+      {uptime && <span className="coverage-uptime small">{uptime}</span>}
       {description && <NumberedText text={description} className="coverage-desc small muted" />}
+      {rc.swaps && <SwapHint data={data} plan={plan} swaps={rc.swaps} onSelectMember={onSelectMember} />}
       <span className="coverage-names small">
         {rowSourceNames(data, rc).map((n, i) => (
           <Fragment key={n.key}>

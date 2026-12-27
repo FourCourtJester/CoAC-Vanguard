@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Member, Plan } from '../plan/plan.ts'
 import { coverageOf, gains } from './coverage.ts'
-import { auraState, formatValue } from './format.ts'
+import { auraState, formatValue, uptimeText } from './format.ts'
 import { kitOf, talentGroups, talentOn } from './kit.ts'
 import { buildRows } from './rows.ts'
-import { ATTRIBUTES_KEY, attributeRows, auraText, familyOptions, inStrip, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
+import { ATTRIBUTES_KEY, attributeRows, auraText, familyOptions, flatPowerNote, inStrip, isStripKey, raidText, rowDescription, rowSourceNames, splitNumbers, stripRows } from './rowText.ts'
 import { strengthen } from './strengthen.ts'
 
 // Two classes: Warrior-like class 1 (spec 10 support, spec 11 not) and class 2 (spec 20).
@@ -515,6 +515,23 @@ describe('buffs a member keeps one of', () => {
     expect(rowOf(c, 'Power Edict').status).toBe('covered')
     expect(rowOf(c, 'Armor Edict').status).toBe('missing')
   })
+
+  const swapsOf = (c: ReturnType<typeof coverageOf>, name: string) => rowOf(c, name).swaps?.map((s) => [s.member, s.aura.name, s.instead.name])
+
+  it('says who could bring a missing row by switching', () => {
+    const c = coverageOf(one, planOf({ classId: 3, specId: 30, group: 1 }))
+    expect(swapsOf(c, 'Stats Edict')).toEqual([[0, 'Stats Edict', 'Armor Edict']])
+    expect(swapsOf(c, 'Armor Edict')).toBeUndefined()
+    expect(swapsOf(coverageOf(one, planOf({ classId: 4, specId: 40, group: 1 })), 'Stats Edict')).toBeUndefined()
+  })
+
+  it('names first the member whose buff now is wasted', () => {
+    const c = coverageOf(one, planOf({ classId: 3, specId: 30, group: 1, buffs: [31] }, { classId: 3, specId: 30, group: 2, buffs: [31] }))
+    expect(swapsOf(c, 'Stats Edict')).toEqual([
+      [1, 'Stats Edict', 'Armor Edict'],
+      [0, 'Stats Edict', 'Armor Edict'],
+    ])
+  })
 })
 
 describe('formatValue', () => {
@@ -593,4 +610,44 @@ describe('talents that strengthen', () => {
     const flat = [{ talent: 301, flat: 5, effects: [0] }]
     expect(auraText(file, strengthen(file, file.auras[0]!, flat))).toBe('Raises crit by 15% for 30 min.\nIncludes 5 from Devotee.')
   })
+})
+
+describe('attack power', () => {
+  const power = (id: number, name: string, auraName: string, value: number, category: string, sameEffectGroup?: number) =>
+    aura(id, name, value, {
+      providers: [{ classId: id === 70 ? 1 : 2, via: 'class' }],
+      effects: [{ aura: 1, auraName, misc: 0, value, target: 'raid', category, ...(sameEffectGroup !== undefined && { sameEffectGroup }) }],
+    })
+  const file: RaidFile = {
+    ...data,
+    auras: [
+      power(70, 'Percent', 'MOD_ATTACK_POWER_PCT', 10, 'attackPower', 901),
+      power(71, 'Dawn', 'MOD_ATTACK_POWER', 232, 'attackPower', 902),
+      power(72, 'Wuju', 'MOD_ATTACK_POWER', 200, 'attackPower', 902),
+    ],
+    groups: {
+      901: { id: 901, rule: 'exclusiveSameEffect', auraTypeNames: ['MOD_ATTACK_POWER_PCT'] },
+      902: { id: 902, rule: 'exclusiveSameEffect', auraTypeNames: ['MOD_ATTACK_POWER'] },
+    },
+  }
+  const noteFor = (members: Member[]) => {
+    const c = coverageOf(file, plan(members))
+    return { titles: c.rows.map((r) => r.row.title), notes: c.rows.map((r) => flatPowerNote(c, r)) }
+  }
+
+  it('from percentages and flat have their own names, and the first says what the raid has of the second', () => {
+    const { titles, notes } = noteFor([{ classId: 2, specId: 20, group: 1 }])
+    expect(new Set(titles)).toEqual(new Set(['Attack power %', 'Flat attack power']))
+    expect(notes[titles.indexOf('Attack power %')]).toContain('232 from Dawn')
+    expect(notes[titles.indexOf('Flat attack power')]).toBeUndefined()
+  })
+
+  it('says nothing when the raid has no flat attack power', () => {
+    expect(noteFor([{ classId: 1, specId: 11, group: 1 }]).notes.every((n) => n === undefined)).toBe(true)
+  })
+})
+
+it('says how often a buff that can\'t be kept up can be cast', () => {
+  expect(uptimeText(aura(80, 'Scroll', -30, { duration: 10000, cooldown: 300000 }))).toBe('10 sec every 5 min')
+  expect(uptimeText(aura(81, 'Song', 5, { duration: 15000 }))).toBeUndefined()
 })

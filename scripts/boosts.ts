@@ -20,6 +20,9 @@ interface MwSpell {
   spellFamilyFlags?: Three
   /** In ms; missing, or a negative base, when it doesn't run out. */
   duration?: { base: number }
+  /** The spell's own cooldown and the one it shares with its category, in ms. */
+  recoveryTime?: number
+  categoryRecoveryTime?: number
 }
 
 export interface MwSpells {

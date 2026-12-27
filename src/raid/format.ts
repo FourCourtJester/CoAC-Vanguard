@@ -16,6 +16,11 @@ export function formatTime(ms: number): string {
   return sec >= 60 && sec % 60 === 0 ? `${sec / 60} min` : `${sec} sec`
 }
 
+/** "10 sec every 5 min", for a buff that can't be kept up. */
+export function uptimeText(aura: RaidAura): string | undefined {
+  return aura.cooldown !== undefined && aura.duration !== undefined ? `${formatTime(aura.duration)} every ${formatTime(aura.cooldown)}` : undefined
+}
+
 /** Families the server has no group for: that an option is in none says nothing about it. */
 const UNGROUPED = new Set<TrackFamily>(['raidCooldown', 'damageTaken'])
 
