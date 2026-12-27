@@ -244,6 +244,16 @@ function reachingEffects(a: MwAura): MwEffect[] {
   return []
 }
 
+/**
+ * How long until a buff can be cast again, in ms, when that's longer than it lasts: it can't be kept
+ * up. Buffs another spell or a proc sets off have no cooldown of their own.
+ */
+function cooldownOf(a: MwAura, spells: MwSpells): number | undefined {
+  const spell = spells.spells[a.spell]
+  const cooldown = Math.max(spell?.recoveryTime ?? 0, spell?.categoryRecoveryTime ?? 0)
+  return a.kind !== 'debuff' && a.duration !== undefined && a.duration > 0 && cooldown > a.duration ? cooldown : undefined
+}
+
 export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown = { spells: {} }): RaidFile {
   const items = itemsRaw as MwItems
   const source = aurasRaw as MwAuras
@@ -286,6 +296,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown
     const effects = raidEffects(a)
     const text = auraTextOf(a)
     if (!effects.length || !a.providers.length || (a.kind === 'debuff' && usedUp.has(a.spell))) continue
+    const cooldown = cooldownOf(a, spells)
     const boosts = boostsOf({ id: a.id, spell: a.spell, name: a.name.trim(), classIds: a.providers.map((p) => p.classId), effects })
     auras.push({
       id: a.id,
@@ -296,6 +307,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown
       target: a.target,
       targets: a.targets,
       ...(a.duration !== undefined && { duration: a.duration }),
+      ...(cooldown !== undefined && { cooldown }),
       ...((a.maxStacks ?? 1) > 1 && { maxStacks: a.maxStacks! }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
       ...(a.groups?.length && { groups: a.groups }),

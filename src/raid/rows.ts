@@ -45,9 +45,9 @@ export interface Rows {
 }
 
 /** The stats of the server's raid groups, by the aura types they count. */
-const STAT_LABELS: Record<string, string> = {
-  MOD_ATTACK_POWER_PCT: 'Attack power',
-  MOD_RANGED_ATTACK_POWER_PCT: 'Attack power',
+export const STAT_LABELS: Record<string, string> = {
+  MOD_ATTACK_POWER_PCT: 'Attack power %',
+  MOD_RANGED_ATTACK_POWER_PCT: 'Attack power %',
   MOD_CRIT_PCT: 'Critical strike',
   MOD_WEAPON_CRIT_PERCENT: 'Critical strike',
   MOD_SPELL_CRIT_CHANCE: 'Critical strike',
@@ -89,7 +89,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   haste: 'Haste',
   attackSpeedSlow: 'Attack speed slow',
   castSpeedSlow: 'Cast speed slow',
-  attackPower: 'Attack power',
+  // Its percentages have a stat group of their own, and the two stack (see `STAT_LABELS`).
+  attackPower: 'Flat attack power',
   attackPowerReduction: 'Attack power reduction',
   spellPower: 'Spell power',
   damageDone: 'Damage done',

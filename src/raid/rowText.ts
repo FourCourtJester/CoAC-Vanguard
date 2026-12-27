@@ -3,7 +3,7 @@ import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidF
 import type { Coverage, RowCoverage } from './coverage.ts'
 import { effectText, isPercentType, namesEffect } from './effectText.ts'
 import { plainText, textColor } from './format.ts'
-import { ATTRIBUTES, auraValue, isCooldown, rowKind, type Row } from './rows.ts'
+import { ATTRIBUTES, auraValue, isCooldown, rowKind, STAT_LABELS, type Row } from './rows.ts'
 import { boostNote, includedNote, type KitAura } from './strengthen.ts'
 
 /** Whether a row raises a primary stat for the raid: these share one strip tile, Base stats. */
@@ -22,6 +22,18 @@ export const inStrip = (row: Row) => isStripRow(row) || isAttributeRow(row)
 /** The rows the coverage strip shows as tiles: the raid's stats, the largest of each counting. */
 export function stripRows(coverage: Coverage): RowCoverage[] {
   return coverage.rows.filter((r) => isStripRow(r.row))
+}
+
+/**
+ * For the percent attack power row: the flat attack power the raid has besides, whose rows are in the
+ * side list. "Missing" in the one says nothing about the other, and they stack.
+ */
+export function flatPowerNote(coverage: Coverage, rc: RowCoverage): string | undefined {
+  if (rc.row.scope !== 'raid' || rc.row.title !== STAT_LABELS.MOD_ATTACK_POWER_PCT) return undefined
+  const flat = coverage.rows.filter((r) => r.row.scope === 'raid' && r.row.category === 'attackPower' && r.status !== 'missing')
+  if (!flat.length) return undefined
+  const has = flat.map((r) => `${r.best} from ${r.sources.find((s) => s.state === 'counts')!.aura.name}`)
+  return `Flat attack power is a separate buff that stacks with this one: the raid has ${has.join(' and ')}.`
 }
 
 /** The key the Base stats tile highlights with. */

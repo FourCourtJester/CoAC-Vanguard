@@ -8,7 +8,7 @@ import { DebuffRow } from './DebuffRow.tsx'
 import { debuffKey, type DebuffHalf } from './debuffs.ts'
 import { formatValue, optionText, textColor } from './format.ts'
 import { classOf, memberName, pickIcon } from './labels.ts'
-import { ATTRIBUTES_KEY, attributeRows, familyKey, familyOptions, inStrip, isStripKey } from './rowText.ts'
+import { ATTRIBUTES_KEY, attributeRows, familyKey, familyOptions, flatPowerNote, inStrip, isStripKey } from './rowText.ts'
 import { rowKind, type RowKind, type RowScope } from './rows.ts'
 
 export interface Preview {
@@ -73,7 +73,7 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
           ) : highlight!.startsWith('family:') ? (
             <FamilyDetail data={data} plan={plan} family={coverage.families.find((f) => familyKey(f.family) === highlight)!} onSelectMember={onSelectMember} />
           ) : (
-            <StatDetail data={data} plan={plan} rc={coverage.byRow.get(highlight!)!} onSelectMember={onSelectMember} />
+            <StatDetail data={data} plan={plan} rc={coverage.byRow.get(highlight!)!} note={flatPowerNote(coverage, coverage.byRow.get(highlight!)!)} onSelectMember={onSelectMember} />
           )}
         </div>
       </section>
@@ -175,12 +175,13 @@ export function CoveragePanel({ data, plan, coverage, preview, highlight, onHigh
 const STATE_TEXT = { counts: 'Counts', doubles: 'Doubles another', outclassed: 'Outclassed', cooldown: 'Cooldown' } as const
 
 /** A raid stat's tile, opened: the row as in the list, then who in the raid brings it. */
-function StatDetail({ data, plan, rc, onSelectMember }: { data: RaidFile; plan: Plan; rc: RowCoverage; onSelectMember: (index: number) => void }) {
+function StatDetail({ data, plan, rc, note, onSelectMember }: { data: RaidFile; plan: Plan; rc: RowCoverage; note?: string; onSelectMember: (index: number) => void }) {
   return (
     <>
       <ul className="coverage-rows detail-rows">
         <CoverageRow data={data} plan={plan} rc={rc} highlighted onHighlight={() => {}} onSelectMember={onSelectMember} />
       </ul>
+      {note && <p className="muted small">{note}</p>}
       <h3 className="detail-heading">In the raid</h3>
       {rc.sources.length ? (
         <ul className="detail-list">

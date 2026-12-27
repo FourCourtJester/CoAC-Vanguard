@@ -165,6 +165,14 @@ All agreed, and built in the alpha; to be iterated on from there.
   auras of 5 to 60 seconds are cooldowns: listed with who brings them, but they don't cover the row
   or waste a lasting buff, and with nothing else the tile reads "Cooldown". Other rows' short
   buffs are kept up in a fight, so this is for Healing taken alone.
+  A buff whose cooldown (Spellbook's `spells.json`, the longer of the spell's own and its category's)
+  is longer than it lasts says so under its name, "10 sec every 5 min" (Scroll of Hope), in the
+  list and the member panel. It still covers its row. Talents that shorten a cooldown aren't
+  counted, and a buff that a proc or another spell sets off has no cooldown in the data, so it says
+  nothing.
+  Percent attack power (a stat tile) and flat attack power (side list) are different server effects
+  that stack, so they have different names, and the tile's tooltip and details say what flat attack
+  power the raid has.
   Party rows are judged per group. Raid buffs, debuffs on the
   enemy and party buffs each have a tab, in that order.
 - Debuffs are listed by what they do, not one by one (`src/raid/debuffs.ts`): 17 kinds, those that

@@ -4,7 +4,7 @@ import type { Plan } from '../plan/plan.ts'
 import { GameIcon } from '../ui/GameIcon.tsx'
 import { textLines } from '../ui/textLines.ts'
 import type { RowCoverage, Source, Swap } from './coverage.ts'
-import { formatValue } from './format.ts'
+import { formatValue, uptimeText } from './format.ts'
 import { classOf, memberName, pickName } from './labels.ts'
 import { rowDescription, rowSourceNames, splitNumbers } from './rowText.ts'
 
@@ -108,6 +108,8 @@ export interface CoverageRowProps {
  */
 export function CoverageRow({ data, plan, rc, marks = '', highlighted, onHighlight, onSelectMember }: CoverageRowProps) {
   const description = rowDescription(rc)
+  const counting = rc.sources.find((s) => s.state === 'counts')
+  const uptime = counting && uptimeText(counting.aura)
   return (
     <li className={`coverage-row ${rc.status}${marks}`}>
       <div className="coverage-row-head">
@@ -128,6 +130,7 @@ export function CoverageRow({ data, plan, rc, marks = '', highlighted, onHighlig
           {rc.groups && <span className="coverage-groups small muted">G{rc.groups.join(', G')}</span>}
         </button>
       </div>
+      {uptime && <span className="coverage-uptime small">{uptime}</span>}
       {description && <NumberedText text={description} className="coverage-desc small muted" />}
       {rc.swaps && <SwapHint data={data} plan={plan} swaps={rc.swaps} onSelectMember={onSelectMember} />}
       <span className="coverage-names small">

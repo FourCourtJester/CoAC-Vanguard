@@ -140,6 +140,8 @@ export interface RaidAura {
   target: AuraTarget
   targets: AuraTarget[]
   duration?: number
+  /** A buff that can't be kept up: how long until it can be cast again, in ms (always longer than it lasts). */
+  cooldown?: number
   /** The most stacks it builds to; missing when it doesn't stack. The effects' values are for one. */
   maxStacks?: number
   stacksFromSeveralCasters: boolean

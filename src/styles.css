@@ -1247,6 +1247,7 @@ button:disabled {
 }
 
 /* Under the name: what the buff does, then every aura or class that could bring it. */
+.coverage-uptime,
 .coverage-desc,
 .coverage-names {
   padding-left: 15px;
@@ -1672,6 +1673,7 @@ button:disabled {
 
 /* A long name ("Damage reduction") takes two lines rather than being cut. */
 .strip-tile-name {
+  text-wrap: balance;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;

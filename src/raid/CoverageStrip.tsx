@@ -5,7 +5,7 @@ import { FAMILY_LABELS, FAMILY_SHORT, type Coverage, type RowCoverage } from './
 import type { Preview } from './CoveragePanel.tsx'
 import { formatValue } from './format.ts'
 import { memberName, pickName } from './labels.ts'
-import { ATTRIBUTES_KEY, attributeRows, familyKey, rowDescription, stripRows } from './rowText.ts'
+import { ATTRIBUTES_KEY, attributeRows, familyKey, flatPowerNote, rowDescription, stripRows } from './rowText.ts'
 
 export interface CoverageStripProps {
   data: RaidFile
@@ -100,7 +100,8 @@ export function CoverageStrip({ data, plan, coverage, preview, highlight, onHigh
             const key = rc.row.key
             const description = rowDescription(rc)
             const swap = swapText(rc)
-            const tip = [rc.row.title, ...(description ? [description] : []), ...(swap ? [`Missing: ${swap}.`] : []), '', 'Click for the details.'].join('\n')
+            const flat = flatPowerNote(coverage, rc)
+            const tip = [rc.row.title, ...(description ? [description] : []), ...(swap ? [`Missing: ${swap}.`] : []), ...(flat ? [flat] : []), '', 'Click for the details.'].join('\n')
             return (
               <button key={key} type="button" className={`strip-tile ${rc.status}${marks(key)}`} onClick={() => toggle(key)} aria-pressed={highlight === key} data-tip={tip}>
                 <span className="strip-tile-text">

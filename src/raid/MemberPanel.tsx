@@ -5,7 +5,7 @@ import { Icon } from '../ui/icons.tsx'
 import { RoleIcon } from '../ui/RoleIcon.tsx'
 import { FAMILY_LABELS, rowsOf, type Coverage } from './coverage.ts'
 import { auraValue } from './rows.ts'
-import { auraState, formatValue, optionText, textColor } from './format.ts'
+import { auraState, formatValue, optionText, textColor, uptimeText } from './format.ts'
 import { ownOptionAuras, partnerOf, talentGroups, talentOn, type OptionalTalent } from './kit.ts'
 import { classOf, pickIcon, pickName, ROLE_LABELS, specOf } from './labels.ts'
 import { groupIsFull, removeMember, updateMember } from './members.ts'
@@ -58,6 +58,7 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
     const state = auraState(data, plan, coverage, index, aura)
     const row = state.row
     const note = from ? `from ${from}` : row && row.title !== aura.name ? row.title : undefined
+    const uptime = uptimeText(aura)
     return {
       state: state.state,
       cells: (
@@ -68,7 +69,10 @@ export function MemberPanel({ data, plan, coverage, index, onChange, onClose }: 
             {note && <span className="muted small"> · {note}</span>}
           </span>
           {row && <span className="aura-value small">{formatValue(row, auraValue(aura, row))}</span>}
-          <span className={`aura-state small ${state.state}`}>{state.text}</span>
+          <span className={`aura-state small ${state.state}`}>
+            {state.text}
+            {uptime && <span className="muted"> · {uptime}</span>}
+          </span>
         </>
       ),
     }

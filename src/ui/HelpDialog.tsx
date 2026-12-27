@@ -125,6 +125,10 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             <strong>Stats</strong> stack on the server, but only the largest of each counts; of the buffs under{' '}
             <strong>one of each</strong> a single source is enough; <strong>other buffs</strong> are one spell each.
           </li>
+          <li>
+            &ldquo;10 sec every 5 min&rdquo; under a buff&rsquo;s name means that it can&rsquo;t be kept up: how long it lasts, and how often it
+            can be cast.
+          </li>
           <li>Clicking a tile or a row dims the specs that don&rsquo;t bring it. Hovering a spec shows what adding it would change.</li>
         </ul>
       </section>

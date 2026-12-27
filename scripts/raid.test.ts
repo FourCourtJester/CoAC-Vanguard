@@ -49,6 +49,14 @@ describe('cutRaid', () => {
     expect(cut(abyssal, brambles, every).map((a) => a.name)).toEqual(['Every School'])
   })
 
+  it('gives a buff its cooldown only when it can\'t be kept up', () => {
+    const spells = { 20: { id: 20, recoveryTime: 300000 }, 21: { id: 21, categoryRecoveryTime: 60000 }, 22: { id: 22, recoveryTime: 10000 } }
+    const timed = (id: number, duration?: number) => buff(id, `Buff ${id}`, [effect('MOD_CRIT_PCT', 5, 'crit')], duration ? { duration } : {})
+    const cooldowns = cutWith({ spells }, timed(20, 10000), timed(21, 10000), timed(22, 20000), timed(23, 15000)).map((a) => a.cooldown)
+    expect(cooldowns).toEqual([300000, 60000, undefined, undefined])
+    expect(cutWith({ spells }, timed(20))[0]!.cooldown).toBeUndefined()
+  })
+
   it('leaves out effects on the caster or its pet, and keeps what the raid gets', () => {
     const own = buff(9, 'Heroic Deeds', [effect('MOD_DAMAGE_PERCENT_TAKEN', -3, 'damageReduction', { target: 'self' })], { targets: ['self', 'allyArea'] })
     const pet = buff(10, 'Presence', [effect('MOD_DAMAGE_PERCENT_DONE', 150, 'damageDone', { target: 'pet' }), effect('MOD_HEALING_DONE_PERCENT', 10, 'healing')])
