@@ -89,6 +89,15 @@ interface MwLargestOnly {
   per: LargestOnlyPer
 }
 
+interface MwProvider {
+  classId: number
+  specs?: number[]
+  talent?: number
+  via: string
+  /** The class scripts that cast it. */
+  scripts?: string[]
+}
+
 interface MwAura {
   id: number
   spell: number
@@ -102,7 +111,7 @@ interface MwAura {
   maxStacks?: number | null
   stacksFromSeveralCasters: boolean
   groups?: number[]
-  providers: { classId: number; specs?: number[]; talent?: number; via: string }[]
+  providers: MwProvider[]
   effects: MwEffect[]
 }
 
@@ -254,6 +263,16 @@ function cooldownOf(a: MwAura, spells: MwSpells): number | undefined {
   return a.kind !== 'debuff' && a.duration !== undefined && a.duration > 0 && cooldown > a.duration ? cooldown : undefined
 }
 
+/**
+ * An aura's providers, without a whole class that has it only because a script names the spell, when
+ * a talent of that class casts it from the same script: Divine Fury is the Zealot's, not every
+ * Templar's.
+ */
+function providersOf(a: MwAura): MwProvider[] {
+  const byTalent = (p: MwProvider) => a.providers.some((o) => o.talent !== undefined && o.classId === p.classId && o.scripts?.some((s) => p.scripts?.includes(s)))
+  return a.providers.filter((p) => p.via !== 'script' || p.talent !== undefined || p.specs?.length || !byTalent(p))
+}
+
 export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown = { spells: {} }): RaidFile {
   const items = itemsRaw as MwItems
   const source = aurasRaw as MwAuras
@@ -311,7 +330,7 @@ export function cutRaid(itemsRaw: unknown, aurasRaw: unknown, spellsRaw: unknown
       ...((a.maxStacks ?? 1) > 1 && { maxStacks: a.maxStacks! }),
       stacksFromSeveralCasters: a.stacksFromSeveralCasters,
       ...(a.groups?.length && { groups: a.groups }),
-      providers: a.providers.map((p) => ({
+      providers: providersOf(a).map((p) => ({
         classId: p.classId,
         ...(p.specs?.length && { specs: p.specs }),
         ...(p.talent !== undefined && { talent: p.talent }),

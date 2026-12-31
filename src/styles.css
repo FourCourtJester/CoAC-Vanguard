@@ -1455,6 +1455,7 @@ button:disabled {
 
 .aura-state.off,
 .aura-state.cooldown,
+.aura-state.shared,
 .aura-line.off .aura-name {
   color: var(--muted);
 }

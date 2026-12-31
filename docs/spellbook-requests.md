@@ -8,6 +8,12 @@ release 2026-12-20+1 the data came from Masterwork, so the answers below were Ma
 
 Vanguard works around all of these; none is urgent.
 
+- Divine Fury (572051), Vulnerable (572056) and Justicar's Wrath (572067) have a class-wide `script`
+  provider beside their talent's since release 2026-12-31+1, when they joined groups 1015 and 1101.
+  Only the talent casts them, from the same script file. The cut drops the class-wide one.
+- Groups 1015 (armor) and 1101 (magic damage taken) leave out Might and Melt, and Untimely
+  Disposition, Touch of the Spirits, Psychic Suppression, Doused and Flurry. Do those add to the
+  strongest, or are they missing from the server's groups? Vanguard says that the data doesn't say.
 - 99 of the auras Vanguard uses have a `text` that is only their name (Enraging Howl, say;
   procs, mostly). `spells.json` has the client's aura tooltip for all but one, Psychic Suppression
   (803746), in `toolTip`. With its values filled in it would do for `text`. Vanguard writes a sentence

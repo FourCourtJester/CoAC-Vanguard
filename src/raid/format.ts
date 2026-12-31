@@ -2,6 +2,7 @@
 import type { RaidAura, RaidFile, TrackFamily, TrackOption } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { rowsOf, type Coverage } from './coverage.ts'
+import { sharesStrongest } from './debuffs.ts'
 import { memberName } from './labels.ts'
 import { isPercent, rowsOfAura, type Row } from './rows.ts'
 
@@ -40,11 +41,12 @@ export function formatValue(row: Row, value: number): string {
   return isPercent(row) ? `${value}%` : String(value)
 }
 
-export type AuraState = { state: 'off' | 'counts' | 'doubles' | 'outclassed' | 'cooldown'; text: string; row?: Row }
+export type AuraState = { state: 'off' | 'counts' | 'doubles' | 'outclassed' | 'cooldown' | 'shared'; text: string; row?: Row }
 
 /**
  * What a member's aura does for the raid right now, and the row it does it in: its own, unless only
- * another it fills counts it.
+ * another it fills counts it. A debuff of which only the strongest counts says so when the raid has
+ * another: which one that is depends on stacks and on what's up.
  */
 export function auraState(data: RaidFile, plan: Plan, coverage: Coverage, member: number, aura: RaidAura): AuraState {
   const filled = rowsOfAura(rowsOf(data), aura.id)
@@ -60,6 +62,7 @@ export function auraState(data: RaidFile, plan: Plan, coverage: Coverage, member
   const other = counting ? memberName(data, plan.members[counting.member]!) : 'another member'
   switch (source.state) {
     case 'counts':
+      if (sharesStrongest(coverage.debuffs, aura)) return { state: 'shared', text: 'Only the strongest counts', row }
       return { state: 'counts', text: row.scope === 'party' ? `Counts for group ${group}` : 'Counts', row }
     case 'cooldown':
       return { state: 'cooldown', text: 'Cooldown', row }

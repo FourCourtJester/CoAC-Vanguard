@@ -89,7 +89,7 @@ export function Planner({ data, plan, planBar, onChange }: PlannerProps) {
     if (!after) return undefined
     const adds = new Set(gains(coverage, after.coverage))
     const doubles = new Set(
-      // Whether a second debuff of a kind adds up isn't known, so none is said to double.
+      // A second debuff of a kind may add up, or last when the strongest doesn't, so none is said to double.
       after.coverage.rows.filter((r) => !adds.has(r.row.key) && !isGroupedDebuff(r.row) && r.sources.some((s) => s.member === after.index && s.wasted)).map((r) => r.row.key),
     )
     return { name: pickName(data, previewPick), adds, doubles }
