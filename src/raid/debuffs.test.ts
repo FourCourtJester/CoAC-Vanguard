@@ -96,8 +96,8 @@ describe('kinds of which only the strongest counts', () => {
 
   it('reads the rule from the data, with the debuffs it leaves out', () => {
     const all = [grouped(20, 'Ram', -20), grouped(21, 'Pierced', -10), might]
-    expect(strongestOnly(kind('armor'), all)).toEqual({ except: ['Might'] })
-    expect(strongestNote(kind('armor'), all)).toBe("Only the strongest counts, but the game data doesn't say whether Might adds to it.")
+    expect(strongestOnly(kind('armor'), all)).toEqual({ except: ['Might'], onTop: true })
+    expect(strongestNote(kind('armor'), all)).toBe('Only the strongest counts, but Might counts on top of it.')
     expect(strongestNote(kind('armor'), all.slice(0, 2))).toBe('Only the strongest counts.')
   })
 

@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2027-01-01',
+    headline: 'Debuffs that count on top',
+    changes: [
+      "Of armor and magic damage taken only the strongest debuff counts, but a few count on top of it: Might and Melt for armor, and Untimely Disposition, Psychic Suppression, Touch of the Spirits, Doused and Flurry for magic damage taken. Their lines on the Debuffs tab now say so.",
+      "New on the Debuffs tab: Attack power %. The Domination Reaper's Essence Binder lowers the boss's attack power by 10%, where the other attack power debuffs take off a flat amount.",
+    ],
+  },
+  {
     date: '2026-12-31',
     headline: "Debuffs that don't add up",
     changes: [
