@@ -51,6 +51,7 @@ export const DEBUFF_KINDS: DebuffKind[] = [
   { id: 'spellHitTaken', half: 'damage', title: 'Spell hit taken', hint: 'Spells miss less often.', percent: true, up: true, is: ofType('MOD_ATTACKER_SPELL_HIT_CHANCE') },
   { id: 'hitTaken', half: 'damage', title: 'Melee and ranged hit taken', hint: 'Melee and ranged attacks miss less often.', percent: true, up: true, is: ofType('MOD_ATTACKER_MELEE_HIT_CHANCE', 'MOD_ATTACKER_RANGED_HIT_CHANCE') },
   { id: 'attackPower', half: 'weaker', title: 'Attack power', hint: 'The boss hits tanks for less.', percent: false, is: ofType('ASCENSION_MOD_ATTACK_POWER_FLAT', 'MOD_ATTACK_POWER') },
+  { id: 'attackPowerPct', half: 'weaker', title: 'Attack power %', hint: 'The boss hits tanks for less.', percent: true, is: ofType('MOD_ATTACK_POWER_PCT') },
   { id: 'attackSpeed', half: 'weaker', title: 'Attack speed', hint: 'The boss attacks less often.', percent: true, is: ofType('MOD_MELEE_RANGED_HASTE') },
   { id: 'castingSpeed', half: 'weaker', title: 'Casting speed', hint: 'The boss casts slower.', percent: true, is: ofType('MOD_CASTING_SPEED_NOT_STACK', 'HASTE_SPELLS') },
   { id: 'hitChance', half: 'weaker', title: 'Chance to hit', hint: 'The boss misses more often.', percent: true, is: ofType('ASCENSION_MOD_HIT_CHANCE_ALL_PCT', 'MOD_HIT_CHANCE') },
@@ -84,10 +85,12 @@ const tieOf = (e: RaidEffect): string | undefined => (e.sameEffectGroup !== unde
 
 /**
  * Whether only the strongest of a kind's debuffs counts, by the data's own rules: undefined when it
- * has no such rule for the kind, else the names of the kind's debuffs that the rule leaves out.
- * Whether those add to the strongest, the data doesn't say.
+ * has no such rule for the kind, else the names of the kind's debuffs that the rule leaves out, and
+ * whether those count on top of the strongest. Beside a group they do: the server multiplies each
+ * ungrouped effect, then the strongest of each group. Beside a largest-only kind, the data doesn't
+ * say.
  */
-export function strongestOnly(kind: DebuffKind, auras: RaidAura[]): { except: string[] } | undefined {
+export function strongestOnly(kind: DebuffKind, auras: RaidAura[]): { except: string[]; onTop: boolean } | undefined {
   const ofKind = auras.filter((a) => debuffAmount(kind, a) !== undefined)
   const names = new Map<string, Set<string>>()
   for (const a of ofKind)
@@ -95,9 +98,10 @@ export function strongestOnly(kind: DebuffKind, auras: RaidAura[]): { except: st
       const tie = e.hostile && kind.is(e) ? tieOf(e) : undefined
       if (tie) names.set(tie, (names.get(tie) ?? new Set()).add(a.name))
     }
-  const tied = [...names.values()].reduce<Set<string>>((most, set) => (set.size > most.size ? set : most), new Set())
+  const [tie, tied] = [...names].reduce<[string, Set<string>]>((most, entry) => (entry[1].size > most[1].size ? entry : most), ['', new Set()])
   if (tied.size < 2) return undefined
-  return { except: [...new Set(ofKind.map((a) => a.name))].filter((n) => !tied.has(n)).sort((a, b) => a.localeCompare(b)) }
+  const except = [...new Set(ofKind.map((a) => a.name))].filter((n) => !tied.has(n)).sort((a, b) => a.localeCompare(b))
+  return { except, onTop: tie.startsWith('G') }
 }
 
 const listOf = new Intl.ListFormat('en', { type: 'conjunction' })
@@ -106,8 +110,9 @@ const listOf = new Intl.ListFormat('en', { type: 'conjunction' })
 export function strongestNote(kind: DebuffKind, auras: RaidAura[]): string | undefined {
   const rule = strongestOnly(kind, auras)
   if (!rule) return undefined
-  const { except } = rule
+  const { except, onTop } = rule
   if (!except.length) return 'Only the strongest counts.'
+  if (onTop) return `Only the strongest counts, but ${listOf.format(except)} ${except.length > 1 ? 'count' : 'counts'} on top of it.`
   return `Only the strongest counts, but the game data doesn't say whether ${listOf.format(except)} ${except.length > 1 ? 'add' : 'adds'} to it.`
 }
 

@@ -8,12 +8,6 @@ release 2026-12-20+1 the data came from Masterwork, so the answers below were Ma
 
 Vanguard works around all of these; none is urgent.
 
-- Divine Fury (572051), Vulnerable (572056) and Justicar's Wrath (572067) have a class-wide `script`
-  provider beside their talent's since release 2026-12-31+1, when they joined groups 1015 and 1101.
-  Only the talent casts them, from the same script file. The cut drops the class-wide one.
-- Groups 1015 (armor) and 1101 (magic damage taken) leave out Might and Melt, and Untimely
-  Disposition, Touch of the Spirits, Psychic Suppression, Doused and Flurry. Do those add to the
-  strongest, or are they missing from the server's groups? Vanguard says that the data doesn't say.
 - 99 of the auras Vanguard uses have a `text` that is only their name (Enraging Howl, say;
   procs, mostly). `spells.json` has the client's aura tooltip for all but one, Psychic Suppression
   (803746), in `toolTip`. With its values filled in it would do for `text`. Vanguard writes a sentence
@@ -31,6 +25,18 @@ Vanguard works around all of these; none is urgent.
   tooltip is about the Venomancer's Wilt critting. Which is right?
 - Resource cost reductions (`MOD_POWER_COST_SCHOOL_PCT`) and shared damage (`SPLIT_DAMAGE_PCT`) have
   category `other`. The cut gives them `costReduction` and `damageShared`.
+
+## Answered in release 2026-12-31+3
+
+- Divine Fury (572051), Vulnerable (572056) and Justicar's Wrath (572067) had a class-wide `script`
+  provider beside their talent's since release 2026-12-31+1. It's gone, and so is the cut's
+  workaround. Pierced (570216) lost its extra one too.
+- Groups 1015 (armor) and 1101 (magic damage taken) leave out Might and Melt, and Untimely
+  Disposition, Touch of the Spirits, Psychic Suppression, Doused and Flurry. Each of those counts in
+  full beside the group's strongest: the server multiplies every ungrouped effect, then the highest
+  of each group (read from the code, not tested in game). That Doused and Flurry are left out looks
+  like an oversight on the server, which may change it. Melt's real amount, 4% armor per Demonfire
+  consumed, is set by a script; the data's 1 is a placeholder.
 
 ## Answered in release 2026-12-22+1
 

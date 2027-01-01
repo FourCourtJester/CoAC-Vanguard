@@ -119,7 +119,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             <strong>Debuffs</strong> are grouped by what they do to the boss: first those that make the raid hit harder, then
             those that weaken the boss. Click one for every debuff that does it. Amounts are
             at full stacks. Of armor, magic damage taken and healing received, only the strongest debuff counts, with a few
-            exceptions the line names. For the rest, the game data doesn&rsquo;t say whether two different debuffs add up.
+            exceptions the line names: those to armor and magic damage taken count on top of it. For the rest, the game data doesn&rsquo;t say whether two different debuffs add up.
           </li>
           <li>
             <strong>Stats</strong> stack on the server, but only the largest of each counts; of the buffs under{' '}

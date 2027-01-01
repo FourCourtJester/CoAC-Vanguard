@@ -40,11 +40,11 @@ describe('raid.json', () => {
 
   it('has the kinds of debuff of which only the strongest counts', () => {
     // The help dialog names these three. A change here wants a look at its text.
-    const rules = DEBUFF_KINDS.flatMap((k) => (strongestOnly(k, data.auras) ? [[k.id, strongestOnly(k, data.auras)!.except]] : []))
+    const rules = DEBUFF_KINDS.flatMap((k) => (strongestOnly(k, data.auras) ? [[k.id, strongestOnly(k, data.auras)]] : []))
     expect(rules).toEqual([
-      ['armor', ['Melt', 'Might']],
-      ['magicTaken', ['Doused', 'Flurry', 'Psychic Suppression', 'Touch of the Spirits', 'Untimely Disposition']],
-      ['healing', ['Dismemberment', 'Drown', 'Harrowing Melody', "Mak'gora"]],
+      ['armor', { except: ['Melt', 'Might'], onTop: true }],
+      ['magicTaken', { except: ['Doused', 'Flurry', 'Psychic Suppression', 'Touch of the Spirits', 'Untimely Disposition'], onTop: true }],
+      ['healing', { except: ['Dismemberment', 'Drown', 'Harrowing Melody', "Mak'gora"], onTop: false }],
     ])
   })
 
