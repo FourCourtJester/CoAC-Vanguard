@@ -1,12 +1,14 @@
 /**
  * Debuffs on the boss, by what they do. Some 130 debuffs come down to a few effects (armor, magic
  * damage taken, attack speed and so on), so the side panel lists the effects. An effect is there or
- * it isn't: the data doesn't say whether two different debuffs of one effect add up, so a second
- * one is never called wasted here.
+ * it isn't. Of some effects the server counts only the strongest (see `strongestOnly`), and an
+ * opened line says so. Of the others the data doesn't say whether two different debuffs add up. A
+ * second one is never called wasted here: the strongest may last only 5 seconds.
  */
 import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
 import { effectText } from './effectText.ts'
 import { formatTime, plainText } from './format.ts'
+import { largestKey } from './rows.ts'
 import { boostNote, type KitAura } from './strengthen.ts'
 
 /** The halves of the list, the one a raid cares for most first. */
@@ -76,6 +78,48 @@ export function debuffAmount(kind: DebuffKind, aura: RaidAura): number | undefin
 
 /** The kinds an aura is of: none, one or several. */
 export const debuffKindsOf = (aura: RaidAura): DebuffKind[] => DEBUFF_KINDS.filter((k) => debuffAmount(k, aura) !== undefined)
+
+/** What ties an effect to others of which only the strongest counts: its exclusiveSameEffect group, or its largest-only kind. */
+const tieOf = (e: RaidEffect): string | undefined => (e.sameEffectGroup !== undefined ? `G${e.sameEffectGroup}` : largestKey(e))
+
+/**
+ * Whether only the strongest of a kind's debuffs counts, by the data's own rules: undefined when it
+ * has no such rule for the kind, else the names of the kind's debuffs that the rule leaves out.
+ * Whether those add to the strongest, the data doesn't say.
+ */
+export function strongestOnly(kind: DebuffKind, auras: RaidAura[]): { except: string[] } | undefined {
+  const ofKind = auras.filter((a) => debuffAmount(kind, a) !== undefined)
+  const names = new Map<string, Set<string>>()
+  for (const a of ofKind)
+    for (const e of a.effects) {
+      const tie = e.hostile && kind.is(e) ? tieOf(e) : undefined
+      if (tie) names.set(tie, (names.get(tie) ?? new Set()).add(a.name))
+    }
+  const tied = [...names.values()].reduce<Set<string>>((most, set) => (set.size > most.size ? set : most), new Set())
+  if (tied.size < 2) return undefined
+  return { except: [...new Set(ofKind.map((a) => a.name))].filter((n) => !tied.has(n)).sort((a, b) => a.localeCompare(b)) }
+}
+
+const listOf = new Intl.ListFormat('en', { type: 'conjunction' })
+
+/** The rule in words, for an opened line: undefined when the data has none for the kind. */
+export function strongestNote(kind: DebuffKind, auras: RaidAura[]): string | undefined {
+  const rule = strongestOnly(kind, auras)
+  if (!rule) return undefined
+  const { except } = rule
+  if (!except.length) return 'Only the strongest counts.'
+  return `Only the strongest counts, but the game data doesn't say whether ${listOf.format(except)} ${except.length > 1 ? 'add' : 'adds'} to it.`
+}
+
+/**
+ * Whether all an aura does is in groups of which only the strongest counts, and the raid has another
+ * debuff in one of them. One that also does something else (lower resistances) still helps with that.
+ */
+export function sharesStrongest(debuffs: DebuffCoverage[], aura: RaidAura): boolean {
+  if (!aura.effects.every((e) => e.hostile && e.sameEffectGroup !== undefined)) return false
+  const groups = new Set(aura.effects.map((e) => e.sameEffectGroup))
+  return debuffs.some((d) => d.sources.some((s) => s.aura.name !== aura.name && s.aura.effects.some((e) => e.hostile && groups.has(e.sameEffectGroup))))
+}
 
 /** The key a kind highlights with, beside the rows' keys. */
 export const debuffKey = (kind: DebuffKind) => `debuff:${kind.id}`

@@ -57,6 +57,19 @@ describe('cutRaid', () => {
     expect(cutWith({ spells }, timed(20))[0]!.cooldown).toBeUndefined()
   })
 
+  it("credits a debuff a talent's script casts to the talent, not the whole class", () => {
+    const onBoss = { kind: 'debuff', target: 'enemy', targets: ['enemy'] }
+    const sunder = effect('MOD_RESISTANCE_PCT', -5, 'armorReduction', { target: 'enemy', hostile: true })
+    const script = { classId: 1, via: 'script', scripts: ['Abilities.cpp'] }
+    const talent = { classId: 1, talent: 5, specs: [3], via: 'triggered', scripts: ['Abilities.cpp'] }
+    const viaOf = (...providers: unknown[]) => cut(buff(9, 'Fury', [sunder], { ...onBoss, providers }))[0]!.providers.map((p) => p.via)
+    expect(viaOf(script, talent)).toEqual(['triggered'])
+    // Another script or class casts it too, or no talent does: the class keeps it.
+    expect(viaOf(script, { ...talent, scripts: ['Events.cpp'] })).toEqual(['script', 'triggered'])
+    expect(viaOf(script, { ...talent, classId: 2 })).toEqual(['script', 'triggered'])
+    expect(viaOf(script, { classId: 1, via: 'triggered', scripts: ['Abilities.cpp'] })).toEqual(['script', 'triggered'])
+  })
+
   it('leaves out effects on the caster or its pet, and keeps what the raid gets', () => {
     const own = buff(9, 'Heroic Deeds', [effect('MOD_DAMAGE_PERCENT_TAKEN', -3, 'damageReduction', { target: 'self' })], { targets: ['self', 'allyArea'] })
     const pet = buff(10, 'Presence', [effect('MOD_DAMAGE_PERCENT_DONE', 150, 'damageDone', { target: 'pet' }), effect('MOD_HEALING_DONE_PERCENT', 10, 'healing')])

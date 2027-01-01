@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
-import { debuffAmount, debuffCoverage, debuffKindsOf, debuffOptions, debuffText, debuffValue, DEBUFF_KINDS } from './debuffs.ts'
+import { DEBUFF_KINDS, debuffAmount, debuffCoverage, debuffKindsOf, debuffOptions, debuffText, debuffValue, sharesStrongest, strongestNote, strongestOnly } from './debuffs.ts'
 import { strengthen } from './strengthen.ts'
 
 const effect = (auraName: string, misc: number, value: number, extra: Partial<RaidEffect> = {}): RaidEffect => ({
@@ -88,5 +88,31 @@ describe('debuff coverage', () => {
     expect([plain!.amount, debuffText(data, plain!.aura)]).toEqual([10, 'Attack speed reduced by 10%. 50% stronger with Harbinger.'])
     const [strong] = speed([[howl], [strengthen(data, howl, howl.boosts!)]])
     expect([strong!.amount, strong!.members, debuffText(data, strong!.aura)]).toEqual([15, [1, 0], 'Attack speed reduced by 15%. Includes 50% from Harbinger.'])
+  })
+})
+
+describe('kinds of which only the strongest counts', () => {
+  const grouped = (id: number, name: string, value: number, extra = {}) => debuff(id, name, [effect('MOD_RESISTANCE_PCT', 1, value, { sameEffectGroup: 1015, ...extra })])
+
+  it('reads the rule from the data, with the debuffs it leaves out', () => {
+    const all = [grouped(20, 'Ram', -20), grouped(21, 'Pierced', -10), might]
+    expect(strongestOnly(kind('armor'), all)).toEqual({ except: ['Might'] })
+    expect(strongestNote(kind('armor'), all)).toBe("Only the strongest counts, but the game data doesn't say whether Might adds to it.")
+    expect(strongestNote(kind('armor'), all.slice(0, 2))).toBe('Only the strongest counts.')
+  })
+
+  it('has none for a kind the data ties nothing in, or only one debuff', () => {
+    expect(strongestNote(kind('armor'), [might, sunder])).toBeUndefined()
+    expect(strongestNote(kind('armor'), [grouped(20, 'Ram', -20), might])).toBeUndefined()
+  })
+
+  it('says a debuff shares it only when the raid has another, and it does nothing else', () => {
+    const ram = grouped(20, 'Ram', -20)
+    const pierced = grouped(21, 'Pierced', -10)
+    const mixed = debuff(22, 'Blood', [effect('MOD_RESISTANCE_PCT', 1, -5, { sameEffectGroup: 1015 }), effect('MOD_RESISTANCE', 126, -75)])
+    expect(sharesStrongest(debuffCoverage([[ram], [pierced]]), pierced)).toBe(true)
+    expect(sharesStrongest(debuffCoverage([[ram], [ram]]), ram)).toBe(false)
+    expect(sharesStrongest(debuffCoverage([[ram], [might]]), ram)).toBe(false)
+    expect(sharesStrongest(debuffCoverage([[ram], [mixed]]), mixed)).toBe(false)
   })
 })

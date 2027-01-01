@@ -25,7 +25,10 @@ Vanguard reads the data files that [Spellbook](https://github.com/FourCourtJeste
 
 The data credits a buff a class script casts for a talent to that talent and its spec (so only a
 Farstrider Ranger brings Frenzy), and gives each spec its role (tank, healer, damage or support, from
-the client's ChrSpecs.dbc) with an icon for each on Spellbook's site (`role_<role>`).
+the client's ChrSpecs.dbc) with an icon for each on Spellbook's site (`role_<role>`). A few such
+debuffs name the whole class beside the talent again since release 2026-12-31+1 (Divine Fury,
+Vulnerable, Justicar's Wrath); the cut drops the class when one of its talents casts the aura from
+the same script.
 
 Who brings an aura: a provider tied to a talent counts only for that talent's spec (and only while
 the talent is on); a class spell counts for every spec of the class, as every spec learns it.
@@ -179,8 +182,12 @@ All agreed, and built in the alpha; to be iterated on from there.
   raise the raid's damage first (armor, damage taken, resistances, crit and hit taken), then those
   that weaken the boss (attack power, speeds, hit, crit, damage, stats, healing). A debuff with
   several effects is in several kinds, and a few that fit none are listed after them. Each line is
-  there or missing, never wasted: the data doesn't say whether two different debuffs of a kind add
-  up. Amounts are fully stacked, by Spellbook's `maxStacks` (a text often leaves the count out, or
+  there or missing, never wasted. Of armor, magic damage taken and healing received only the
+  strongest counts, by the data's groups 1015 and 1101 and its `largestOnly` list; the opened line
+  says so and names the debuffs the rule leaves out, and the member panel says it of a debuff that
+  shares the rule with another in the raid. A smaller one still isn't called wasted, as the strongest
+  may last only 5 seconds, so those groups don't tie rows as a buff's do (`tieGroup` in
+  `src/raid/rows.ts`). Of the other kinds the data doesn't say whether two debuffs add up. Amounts are fully stacked, by Spellbook's `maxStacks` (a text often leaves the count out, or
   gives another effect's), and shown with how long they last, since some of the largest last 5
   seconds. Opening a line lists every debuff of the kind. Gains and previews count kinds too, so a
   spec's number is what the raid lacks, not how many debuffs the spec has. Buffs matter more to a

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { RaidFile } from '../src/data/raidFile.ts'
 import { coverageOf, gains, isGroupedDebuff } from '../src/raid/coverage.ts'
-import { DEBUFF_KINDS, debuffAmount } from '../src/raid/debuffs.ts'
+import { DEBUFF_KINDS, debuffAmount, strongestOnly } from '../src/raid/debuffs.ts'
 import { auraText, rowDescription } from '../src/raid/rowText.ts'
 import { strengthen } from '../src/raid/strengthen.ts'
 
@@ -36,6 +36,23 @@ describe('raid.json', () => {
     const { rows } = coverageOf(data, { id: 'ptest', name: 'Test', members: [] })
     // A new one here wants a kind, or a look at whether it's a debuff at all.
     expect(rows.filter((r) => r.row.scope === 'enemy' && !isGroupedDebuff(r.row)).map((r) => r.row.title).sort()).toEqual(['Mana Jinx', "Shadra's Gift", 'Spirit Glaive'])
+  })
+
+  it('has the kinds of debuff of which only the strongest counts', () => {
+    // The help dialog names these three. A change here wants a look at its text.
+    const rules = DEBUFF_KINDS.flatMap((k) => (strongestOnly(k, data.auras) ? [[k.id, strongestOnly(k, data.auras)!.except]] : []))
+    expect(rules).toEqual([
+      ['armor', ['Melt', 'Might']],
+      ['magicTaken', ['Doused', 'Flurry', 'Psychic Suppression', 'Touch of the Spirits', 'Untimely Disposition']],
+      ['healing', ['Dismemberment', 'Drown', 'Harrowing Melody', "Mak'gora"]],
+    ])
+  })
+
+  it("credits a talent's debuff to its spec, not the whole class", () => {
+    const names = ['Divine Fury', 'Vulnerable', "Justicar's Wrath"]
+    const found = data.auras.filter((a) => names.includes(a.name) && a.kind === 'debuff')
+    expect(found.map((a) => a.name).sort()).toEqual([...names].sort())
+    for (const a of found) expect(a.providers.every((p) => p.talent !== undefined)).toBe(true)
   })
 
   it('counts what a member adds to the debuffs by kind', () => {

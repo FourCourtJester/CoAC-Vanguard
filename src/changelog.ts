@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-31',
+    headline: "Debuffs that don't add up",
+    changes: [
+      "The game data now says that of most armor debuffs only the strongest counts, and the same for magic damage taken. Open either line on the Debuffs tab to read that, with the few debuffs the data doesn't cover, such as Might. Healing received works the same way and now says so too.",
+      "In the member panel, such a debuff says \"Only the strongest counts\" when the raid has another. It isn't called wasted: some of the largest last only 5 seconds, so a smaller one can still count in between.",
+    ],
+  },
+  {
     date: '2026-12-27',
     headline: 'Missing buffs say who could switch',
     changes: [

@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import type { RaidFile } from '../data/raidFile.ts'
 import type { Plan } from '../plan/plan.ts'
 import { ClassIcons, NumberedText } from './CoverageRow.tsx'
-import { debuffOptions, debuffText, debuffTime, debuffValue, type DebuffCoverage, type DebuffOption } from './debuffs.ts'
+import { debuffOptions, debuffText, debuffTime, debuffValue, strongestNote, type DebuffCoverage, type DebuffOption } from './debuffs.ts'
 import { memberName } from './labels.ts'
 import { rowSourceNames } from './rowText.ts'
 
@@ -55,7 +55,7 @@ export function DebuffRow({ data, plan, dc, marks = '', open, onToggle, onSelect
       )}
       {open && (
         <div className="debuff-options">
-          <span className="small muted">{kind.hint}</span>
+          <span className="small muted">{[kind.hint, strongestNote(kind, data.auras)].filter(Boolean).join(' ')}</span>
           <OptionList data={data} plan={plan} dc={dc} heading="In the raid" options={inRaid} onSelectMember={onSelectMember} />
           <OptionList data={data} plan={plan} dc={dc} heading={inRaid.length ? 'Could also bring it' : 'Could bring it'} options={others} onSelectMember={onSelectMember} />
         </div>

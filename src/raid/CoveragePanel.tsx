@@ -43,11 +43,11 @@ const KIND_HEADINGS: Record<RowKind, { label: string; hint: string }> = {
   single: { label: 'Other buffs', hint: 'One spell each. A second copy from another caster is wasted.' },
 }
 
-const NOT_KNOWN = "The game data doesn't say whether two different debuffs of a kind add up, so a second one is never marked as wasted."
+const STACKING = "Of some kinds only the strongest counts: click one to see. Of the others, the game data doesn't say whether two different debuffs add up."
 
 const HALF_HEADINGS: Record<DebuffHalf, { label: string; hint: string }> = {
-  damage: { label: 'The raid hits harder', hint: `Debuffs that raise the raid's damage on the boss. ${NOT_KNOWN}` },
-  weaker: { label: 'The boss is weaker', hint: `Debuffs that protect the raid. ${NOT_KNOWN}` },
+  damage: { label: 'The raid hits harder', hint: `Debuffs that raise the raid's damage on the boss. ${STACKING}` },
+  weaker: { label: 'The boss is weaker', hint: `Debuffs that protect the raid. ${STACKING}` },
 }
 
 const OTHER_DEBUFFS = { label: 'Other debuffs', hint: 'One spell each.' }
@@ -246,7 +246,7 @@ function FamilyDetail({ data, plan, family, onSelectMember }: { data: RaidFile; 
       </div>
       <p className="muted small">
         {family.family === 'damageTaken'
-          ? "A support track family. The game data doesn't say whether two different options of it add up, so a second one is never marked as wasted."
+          ? "A support track family. Of some options' magic damage taken, only the strongest counts (the Debuffs tab says which). The game data doesn't say whether the rest of what they do adds up, so a second option is never marked as wasted."
           : 'A support track family: its options don’t stack, so one in the raid is enough.'}{' '}
         One support brings 4 of the 8 families.
       </p>

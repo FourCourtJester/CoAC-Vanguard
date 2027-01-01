@@ -3,7 +3,8 @@
  * server keeps them from stacking (a clash from any two casters), or when only the largest of their
  * effects counts though all stay on: effects in the same exclusiveSameEffect group, or of an aura
  * type the server takes the largest of (healing taken, say). The raid needs one of each row, and a
- * second source in a row is wasted.
+ * second source in a row is wasted. Debuffs in an exclusiveSameEffect group keep rows of their own:
+ * the debuff list says that only the strongest counts (see `strongestOnly` in debuffs.ts).
  */
 import type { RaidAura, RaidEffect, RaidFile } from '../data/raidFile.ts'
 import { isPercentType } from './effectText.ts'
@@ -117,6 +118,13 @@ export function largestKey(e: RaidEffect): string | undefined {
   return `L${e.aura}|${e.largestOnly === 'type' ? '' : e.misc}|${e.value < 0 ? '-' : '+'}${e.hostile ? '|enemy' : ''}`
 }
 
+/**
+ * The exclusiveSameEffect group that ties an aura to a row. A debuff's doesn't: which one is the
+ * strongest depends on its stacks and on whether it's up (some of the largest last 5 seconds), so a
+ * smaller one isn't wasted as a smaller buff is.
+ */
+const tieGroup = (e: RaidEffect): number | undefined => (e.hostile ? undefined : e.sameEffectGroup)
+
 /** Row titles for largest-only aura types, by sign. */
 const LARGEST_LABELS: Record<string, [string, string]> = {
   MOD_HEALING_PCT: ['Healing taken', 'Healing taken reduction'],
@@ -184,7 +192,7 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
   const auraById = new Map(data.auras.map((a) => [a.id, a]))
   for (const a of data.auras) {
     parent.set(`a${a.id}`, `a${a.id}`)
-    for (const e of a.effects) if (e.sameEffectGroup !== undefined) union(`a${a.id}`, `g${e.sameEffectGroup}`)
+    for (const e of a.effects) if (tieGroup(e) !== undefined) union(`a${a.id}`, `g${tieGroup(e)}`)
   }
   for (const c of data.clashes) if (auraById.has(c.auras[0]) && auraById.has(c.auras[1])) union(`a${c.auras[0]}`, `a${c.auras[1]}`)
   // Auras of one name from the same classes are versions of one buff (a song at each level, say).
@@ -197,8 +205,8 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
   // with more to give (Moonwell's mana as well as its healing) keeps its own row, and fills the
   // largest-only row besides. A kind only one row gives ties nothing.
   const keysOf = (a: RaidAura) => [...new Set(a.effects.flatMap((e) => largestKey(e) ?? []))]
-  const tied = (e: RaidEffect) => e.sameEffectGroup !== undefined || largestKey(e) !== undefined
-  const wholly = (a: RaidAura, key: string) => a.effects.some((e) => largestKey(e) === key && (e.sameEffectGroup !== undefined || a.effects.every(tied)))
+  const tied = (e: RaidEffect) => tieGroup(e) !== undefined || largestKey(e) !== undefined
+  const wholly = (a: RaidAura, key: string) => a.effects.some((e) => largestKey(e) === key && (tieGroup(e) !== undefined || a.effects.every(tied)))
   const firstRows = new Map<string, RaidAura[]>()
   for (const a of data.auras) {
     const root = find(`a${a.id}`)
@@ -227,9 +235,7 @@ export function buildRows(data: Pick<RaidFile, 'auras' | 'clashes' | 'groups'>):
   const alsoByAura = new Map<number, Row[]>()
   const makeRow = (key: string, auras: RaidAura[], largestKeys: string[]): Row => {
     auras.sort((a, b) => a.id - b.id)
-    const sameEffectGroups = [...new Set(auras.flatMap((a) => a.effects.flatMap((e) => (e.sameEffectGroup !== undefined ? [e.sameEffectGroup] : []))))].sort(
-      (a, b) => a - b,
-    )
+    const sameEffectGroups = [...new Set(auras.flatMap((a) => a.effects.flatMap((e) => tieGroup(e) ?? [])))].sort((a, b) => a - b)
     const stat = sameEffectGroups.flatMap((g) => data.groups[g]?.auraTypeNames ?? []).find((n) => STAT_LABELS[n])
     const tie = largestKeys.length === 1 ? auras.flatMap((a) => a.effects).find((e) => largestKey(e) === largestKeys[0]) : undefined
     const names = [...new Set(auras.map((a) => a.name))]
